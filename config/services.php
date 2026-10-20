@@ -77,4 +77,8 @@ return [
     'catacombian' => [
         'newsletter_token' => env('CATACOMBIAN_NEWSLETTER_TOKEN'),
     ],
+
+    'stats_api' => [
+        'secret' => env('STATS_API_SECRET'),
+    ],
 ];
