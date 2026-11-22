@@ -13,6 +13,9 @@ Route::post('/telegram/webhook', [TelegramWebhookController::class, 'handle'])
 Route::get('/stats/games-created', [GameStatsController::class, 'gamesCreated'])
     ->name('stats.games-created');
 
+Route::get('/stats/user-activity', [GameStatsController::class, 'userActivity'])
+    ->name('stats.user-activity');
+
 // Push subscription management (requires auth)
 Route::middleware('auth')->group(function () {
     Route::post('/push/subscribe', [PushSubscriptionController::class, 'subscribe']);

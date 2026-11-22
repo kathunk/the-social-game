@@ -66,4 +66,82 @@ class GameStatsController extends Controller
             ->where($column, 'like', '%@bot.bot')
             ->orWhereIn($column, self::EXCLUDED_EMAILS);
     }
+
+    public function userActivity(Request $request)
+    {
+        $secret = $request->header('X-Stats-Api-Secret');
+
+        if (! $secret || $secret !== config('services.stats_api.secret')) {
+            return response('Unauthorized', 401);
+        }
+
+        $since = $request->query('since')
+            ? \Carbon\Carbon::parse($request->query('since'))
+            : now()->subDays(30);
+
+        $users = DB::table('users')
+            ->whereNotIn('email', self::EXCLUDED_EMAILS)
+            ->where('email', 'not like', '%@bot.bot')
+            ->where('created_at', '>=', $since)
+            ->orderByDesc('created_at')
+            ->get(['id', 'name', 'email', 'provider_name', 'created_at']);
+
+        $playerRows = DB::table('players')
+            ->whereIn('user_id', $users->pluck('id'))
+            ->get(['id', 'user_id', 'game_id']);
+
+        $playerIdsByUser = $playerRows->groupBy('user_id')->map(fn ($rows) => $rows->pluck('id')->map(fn ($id) => (string) $id));
+        $gameIdsByUser = $playerRows->groupBy('user_id')->map(fn ($rows) => $rows->pluck('game_id')->unique());
+
+        $gameActionTypes = $this->gameActionEventTypes();
+
+        $result = $users->map(function ($user) use ($playerIdsByUser, $gameIdsByUser, $gameActionTypes) {
+            $playerIds = $playerIdsByUser->get($user->id, collect());
+            $gameIds = $gameIdsByUser->get($user->id, collect());
+
+            $playedAction = $playerIds->isNotEmpty() && $this->hasFiredGameAction($playerIds, $gameActionTypes);
+
+            return [
+                'id' => $user->id,
+                'name' => $user->name,
+                'email' => $user->email,
+                'login_provider' => $user->provider_name,
+                'created_at' => $user->created_at,
+                'games_joined' => $gameIds->count(),
+                'played_game_action' => $playedAction,
+            ];
+        })->values();
+
+        return response()->json($result);
+    }
+
+    /**
+     * Game-mode-specific action events live under App\Events\<GameMode>\...,
+     * distinguishing them from generic lobby/account events like App\Events\GameCreated.
+     */
+    private function gameActionEventTypes(): array
+    {
+        return DB::table('verb_events')
+            ->distinct()
+            ->pluck('type')
+            ->filter(fn ($type) => substr_count($type, '\\') >= 3)
+            ->values()
+            ->all();
+    }
+
+    private function hasFiredGameAction($playerIds, array $gameActionTypes): bool
+    {
+        if (empty($gameActionTypes)) {
+            return false;
+        }
+
+        return DB::table('verb_events')
+            ->whereIn('type', $gameActionTypes)
+            ->where(function ($query) use ($playerIds) {
+                foreach ($playerIds as $playerId) {
+                    $query->orWhere('data', 'like', "%{$playerId}%");
+                }
+            })
+            ->exists();
+    }
 }
