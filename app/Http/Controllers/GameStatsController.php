@@ -29,42 +29,55 @@ class GameStatsController extends Controller
             'all_time' => null,
         ];
 
+        return response()->json([
+            'created' => $this->countByGameMode($excludedGameIds, $windows, 'games.created_at'),
+            'completed' => $this->countByGameMode($excludedGameIds, $windows, 'games.updated_at', 'ended'),
+        ]);
+    }
+
+    /**
+     * Games have no ended_at column, so "completed" windows on updated_at —
+     * the timestamp GameEnded::handle() bumps when it sets status to 'ended'.
+     */
+    private function countByGameMode(array $excludedGameIds, array $windows, string $timestampColumn, ?string $status = null): array
+    {
         $result = [];
 
         foreach ($windows as $label => $since) {
             $result[$label] = Game::query()
                 ->leftJoin('game_modes', 'games.game_mode_id', '=', 'game_modes.id')
                 ->whereNotIn('games.id', $excludedGameIds)
-                ->when($since, fn ($query) => $query->where('games.created_at', '>=', $since))
+                ->when($status, fn ($query) => $query->where('games.status', $status))
+                ->when($since, fn ($query) => $query->where($timestampColumn, '>=', $since))
                 ->selectRaw("coalesce(game_modes.name, 'Unknown') as game_mode, count(*) as count")
                 ->groupBy('game_mode')
                 ->orderByDesc('count')
                 ->pluck('count', 'game_mode');
         }
 
-        return response()->json($result);
+        return $result;
     }
 
+    /**
+     * A game is only excluded if it has no real players at all. Admin email
+     * alone isn't a signal: the creating user is always added as both admin
+     * and player, and real hosted games are often bot-filled to top off empty
+     * seats (see FillGameWithBots) without becoming fake games.
+     */
     private function excludedGameIds(): array
     {
-        $fromPlayers = DB::table('players')
+        $gamesWithRealPlayers = DB::table('players')
             ->join('users', 'players.user_id', '=', 'users.id')
-            ->where(fn ($query) => $this->applyEmailFilter($query, 'users.email'))
+            ->where('users.email', 'not like', '%@bot.bot')
+            ->whereNotIn('users.email', self::EXCLUDED_EMAILS)
             ->pluck('players.game_id');
 
-        $fromAdmins = DB::table('game_admins')
-            ->join('users', 'game_admins.user_id', '=', 'users.id')
-            ->where(fn ($query) => $this->applyEmailFilter($query, 'users.email'))
-            ->pluck('game_admins.game_id');
-
-        return $fromPlayers->merge($fromAdmins)->unique()->values()->all();
-    }
-
-    private function applyEmailFilter($query, string $column)
-    {
-        return $query
-            ->where($column, 'like', '%@bot.bot')
-            ->orWhereIn($column, self::EXCLUDED_EMAILS);
+        return DB::table('players')
+            ->whereNotIn('game_id', $gamesWithRealPlayers)
+            ->pluck('game_id')
+            ->unique()
+            ->values()
+            ->all();
     }
 
     public function userActivity(Request $request)
