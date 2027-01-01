@@ -317,26 +317,25 @@ class FarmMap extends BaseModifierClass
         })->toArray();
     }
 
+    /**
+     * FarmActions draws the map, so that the map and what you can do there are one card.
+     */
     public function frontendComponent(Player $player): array
     {
-        if ($player->team_id === null) {
-            return [];
-        }
+        return [];
+    }
 
-        $player_space = $this->playerSpace($player);
-        $accessible_spaces = $this->accessibleSpaces($player, $this->modifier->modifier_data, $player_space);
-        $player_skills = $this->playerSkills($player);
-
-        return $this->form()
-            ->farmMap(
-                spaces: $this->currentSpaces(),
-                player: $player,
-                player_space: $player_space,
-                accessible_spaces: $accessible_spaces,
-                scoutable_spaces: $this->scoutableSpaces($player_space, $player_skills),
-                hud: $this->hud($player),
-            )
-            ->build();
+    /**
+     * Everything that FarmActions needs to draw the map for a player.
+     */
+    public function mapFor(Player $player, array $player_space): array
+    {
+        return [
+            'spaces' => $this->currentSpaces(),
+            'accessible_spaces' => $this->accessibleSpaces($player, $this->modifier->modifier_data, $player_space),
+            'scoutable_spaces' => $this->scoutableSpaces($player_space, $this->playerSkills($player)),
+            'hud' => $this->hud($player),
+        ];
     }
 
     public function frontendComponentForDedicatedPage(Player $player): array

@@ -50,7 +50,7 @@ it('lets a player create a team, see the map, and move', function () {
         ->assertSee('You are here')
         ->set('round_properties.'.FarmMap::key().'.selected_space', $destination)
         ->assertSee('Move')
-        ->call('callClassAction', 'move', 'modifier', FarmMap::key())
+        ->call('callClassAction', 'move', 'modifier', FarmMap::key(), ['elements' => []])
         ->assertHasNoErrors()
         ->assertSee('You are on '.$destination);
 

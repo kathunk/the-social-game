@@ -73,7 +73,7 @@ beforeEach(function () {
     // one step through the dashboard
     $this->step = fn () => ($this->dashboard)()
         ->set('round_properties.'.FarmMap::key().'.selected_space', ($this->here)()['x-index'] === 0 ? 'B1' : 'A1')
-        ->call('callClassAction', 'move', 'modifier', FarmMap::key());
+        ->call('callClassAction', 'move', 'modifier', FarmMap::key(), ['elements' => []]);
 
     // many steps, without rendering the map for each one
     $this->walk = function (int $steps) {

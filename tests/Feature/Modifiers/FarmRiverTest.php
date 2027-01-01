@@ -154,7 +154,7 @@ it('stops players at the river until a builder bridges that side', function () {
         ->set('round_properties.'.FarmMap::key().'.selected_space', farmCoordinate($far))
         ->assertSeeHtml('data-space="'.farmCoordinate($far).'" data-blocked-by-river')
         ->assertDontSee('Build bridge')
-        ->call('callClassAction', 'move', 'modifier', FarmMap::key())
+        ->call('callClassAction', 'move', 'modifier', FarmMap::key(), ['elements' => []])
         ->assertHasErrors('action_error')
         ->assertSee('You are on '.farmCoordinate($near));
 
@@ -187,7 +187,7 @@ it('stops players at the river until a builder bridges that side', function () {
     farmDashboard($this, $player)
         ->set('round_properties.'.FarmMap::key().'.selected_space', farmCoordinate($far))
         ->assertDontSeeHtml('data-space="'.farmCoordinate($far).'" data-blocked-by-river')
-        ->call('callClassAction', 'move', 'modifier', FarmMap::key())
+        ->call('callClassAction', 'move', 'modifier', FarmMap::key(), ['elements' => []])
         ->assertHasNoErrors()
         ->assertSee('You are on '.farmCoordinate($far));
 
@@ -196,7 +196,7 @@ it('stops players at the river until a builder bridges that side', function () {
 
     farmDashboard($this, $rival)
         ->set('round_properties.'.FarmMap::key().'.selected_space', farmCoordinate($near))
-        ->call('callClassAction', 'move', 'modifier', FarmMap::key())
+        ->call('callClassAction', 'move', 'modifier', FarmMap::key(), ['elements' => []])
         ->assertHasNoErrors()
         ->assertSee('You are on '.farmCoordinate($near));
 });
@@ -289,12 +289,4 @@ it('lets a brute destroy any bridge except the ones in town', function () {
 
     placeInFarm($this, $brute, $town->first(fn ($s) => $s['bridge_sides'] !== []));
     farmDashboard($this, $brute)->assertDontSee('Destroy bridge');
-});
-
-it('opens the map zoomed out to show all of it', function () {
-    [$player] = startFarmGame($this);
-
-    farmDashboard($this, $player)
-        ->assertSeeHtml('class="farm-map-view is-whole"')
-        ->assertSee('Close up');
 });

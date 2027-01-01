@@ -202,7 +202,7 @@ it('lets players walk across the river in a drought, but stops the mills', funct
     $cross = function () {
         ($this->dashboard)($this->players[0])
             ->set('round_properties.'.FarmMap::key().'.selected_space', 'D3')
-            ->call('callClassAction', 'move', 'modifier', FarmMap::key());
+            ->call('callClassAction', 'move', 'modifier', FarmMap::key(), ['elements' => []]);
 
         return in_array($this->players[0]->id, ($this->space)('D3')['player_ids']);
     };

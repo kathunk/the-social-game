@@ -104,6 +104,7 @@ class FarmActions extends BaseModifierClass
 
         return $this->form()
             ->farmActions(
+                map: $this->farmMap()->handler()->mapFor($player, $player_space),
                 player_actions: $player_actions,
                 field_ripens_at: $this->momentOf($player_space['field_status']['ripens_at'] ?? null),
                 field_rots_at: $this->momentOf($player_space['field_status']['rots_at'] ?? null),

@@ -40,15 +40,13 @@
 .farm-pips { display: flex; gap: 2px; height: .5rem; }
 .farm-pips i { flex: 1; border-radius: 2px; background: rgb(0 0 0 / .32); }
 .farm-pips i.is-full { background: var(--sun); }
+.farm-pips.is-xp { gap: 3px; } .farm-pips.is-xp i.is-full { background: #ff9f43; } .farm-pips.is-xp i.is-new { animation: farm-new 1.2s ease-out; }
+@keyframes farm-new { 0%, 40% { background: #fff; transform: scaleY(1.9); } }
 .farm-gain { position: absolute; right: .25rem; top: 0; font-weight: 700; color: var(--sun); pointer-events: none; animation: farm-gain 1.4s ease-out forwards; }
 @keyframes farm-gain { from { transform: translateY(4px); opacity: 0; } 20% { opacity: 1; } to { transform: translateY(-22px); opacity: 0; } }
 
 /* The map */
-.farm-map { --columns: 6; container-type: inline-size; background: var(--wood); padding: 0 .375rem .375rem; border-radius: 0 0 .75rem .75rem; }
-.farm-map-view { --cell: calc((100cqw - 1.375rem) / var(--columns)); max-height: calc(var(--cell) * 6 + 1.25rem); overflow: auto; overscroll-behavior: auto; scrollbar-width: none; border-radius: .375rem; background: var(--straw); }
-.farm-map-view::-webkit-scrollbar { display: none; }
-.farm-map-view.is-whole { --cell: calc((100cqw - 1.375rem) / 10); max-height: none; overflow: hidden; }
-@container (min-width: 480px) { .farm-map-view:not(.is-whole) { --columns: 8; } }
+.farm-map { --cell: calc((100cqw - 2.125rem) / 10); padding: 0 .375rem .375rem; }
 .farm-grid { display: grid; grid-template-columns: 1.375rem repeat(10, var(--cell)); width: max-content; }
 .farm-axis { position: sticky; z-index: 7; display: flex; align-items: center; justify-content: center; font-size: .6875rem; font-weight: 700; color: #fff6e0; background: var(--wood); }
 .farm-axis.is-column { top: 0; height: 1.25rem; } .farm-axis.is-row { left: 0; } .farm-axis.is-corner { top: 0; left: 0; z-index: 8; }
@@ -90,22 +88,37 @@
 .farm-bridge.is-north { left: 34%; right: 34%; height: 24%; top: -12%; }
 .farm-bridge.is-west { top: 34%; bottom: 34%; width: 24%; left: -12%; background: repeating-linear-gradient(0deg, #b97a3f 0 4px, #7a4b24 4px 5px); }
 .farm-step { position: absolute; z-index: 5; right: 5px; bottom: 5px; padding: 0 .3125rem; border-radius: 99px; font-size: .6875rem; line-height: 1.125rem; font-weight: 700; color: #fff; background: rgb(40 24 10 / .78); pointer-events: none; }
-.is-whole .farm-step { display: none; }
-.is-whole .farm-cell.is-reachable::before { inset: 1px; }
+.farm-nearby .farm-step { left: 7px; right: auto; bottom: 7px; } .farm-nearby .farm-step.is-label { top: 7px; bottom: auto; background: rgb(40 24 10 / .5); }
+.farm-step.is-too-far { background: var(--brick); }
+.farm-grid .farm-cell.is-reachable::before { inset: 1px; }
 .farm-emoji { position: absolute; font-size: calc(var(--cell) * .24); line-height: 1; pointer-events: none; }
 .farm-no-bridge { display: none; }
 .farm-halo { position: absolute; z-index: 4; left: 20%; right: 20%; bottom: 14%; height: 24%; border-radius: 50%; background: var(--sun); border: 1.5px solid #a16207; pointer-events: none; }
 
-/* What can be done on a space */
-.farm-scene { position: relative; overflow: hidden; border: 6px solid var(--wood); border-radius: .75rem; }
+/* The picture. Your own space is the middle of the nearby ones, close up. */
+.farm-stage { position: relative; container-type: inline-size; background: var(--wood); border-radius: 0 0 .75rem .75rem; }
+.farm-stage.is-moving { cursor: progress; } .farm-stage.is-moving .farm-cell { pointer-events: none; }
+.farm-scene { position: relative; overflow: hidden; border: 6px solid var(--wood); border-radius: .75rem; aspect-ratio: 1; }
+.farm-nearby { --cell: calc((100cqw - 12px) / 3); display: grid; grid-template-columns: repeat(3, var(--cell)); transition: transform .3s ease-out; }
+.farm-nearby.is-close { transform: scale(3); }
+.farm-announcer { z-index: 5; right: 6%; top: 6%; }
+.farm-nearby.is-close .farm-step, .farm-nearby.is-close .farm-announcer, .farm-nearby.is-close .is-reachable::before { display: none; }
+.farm-nearby > .farm-cell { overflow: hidden; transition: visibility .3s; } .farm-nearby.is-close > :not(.is-here) { visibility: hidden; }
+.farm-nearby:not(.is-close) .is-reachable:active { filter: brightness(1.15); }
+.farm-edge { background: var(--wood-dark); }
+/* people would be tiny from up here */
+.farm-viewer, .farm-other { transition: transform .3s ease-out; transform-box: fill-box; transform-origin: 50% 100%; }
+.farm-nearby:not(.is-close) .farm-viewer { transform: scale(1.9); } .farm-nearby:not(.is-close) .farm-other { transform: scale(1.5); }
+.farm-zoom { position: absolute; right: .75rem; bottom: .75rem; z-index: 8; display: flex; padding: 2px; border-radius: .625rem; background: var(--wood); box-shadow: 0 2px 0 var(--wood-dark); }
+.farm-zoom button { display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: .5rem; color: #e6cfa3; cursor: pointer; touch-action: manipulation; }
+.farm-zoom button.is-chosen { background: var(--straw); color: var(--ink); } .farm-zoom svg { width: 1.25rem; height: 1.25rem; }
 .farm-signs { display: contents; }
-.farm-signs > * { position: absolute; z-index: 1; } .farm-signs > :first-child { left: .5rem; top: .5rem; } .farm-signs > a { right: .5rem; bottom: .5rem; }
+.farm-signs > * { position: absolute; z-index: 1; } .farm-signs > :first-child { left: .5rem; top: .5rem; pointer-events: none; } .farm-signs > a { left: .5rem; bottom: .5rem; }
 .farm-sign { display: inline-flex; align-items: center; min-height: 2rem; padding: .25rem .75rem; border-radius: .5rem; font-weight: 700; font-size: .875rem; color: #fff6e0; background: var(--wood); box-shadow: 0 2px 0 var(--wood-dark); }
 /* What the crier says sits right above his head, and grows upwards past the edge of the scene if it's long */
-.farm-stage { container-type: inline-size; }
 .has-news { display: grid; grid-template: auto 44.5cqw auto / 100%; }
 .has-news > .farm-scene { grid-area: 2 / 1 / 4 / 2; }
-.has-news .farm-signs { position: absolute; z-index: 1; inset: auto .375rem .5rem; display: flex; flex-wrap: wrap; justify-content: space-between; gap: .375rem; } .has-news .farm-signs > * { position: static; }
+.has-news .farm-signs > :first-child { top: auto; bottom: .75rem; max-width: calc(100% - 9rem); } .has-news .farm-signs > a { bottom: 3.5rem; }
 .farm-news { grid-area: 1 / 1 / 3 / 2; place-self: end center; z-index: 2; width: calc(100% - 1.75rem); max-width: 30rem; margin-bottom: 12px; padding: .5rem .75rem; border: 2px solid var(--wood); border-radius: .875rem; background: #fffaf0; font-size: .875rem; line-height: 1.35; }
 .farm-news-tail { grid-area: 2 / 1; align-self: end; z-index: 3; width: 24px; height: 16px; margin-left: calc(60.5cqw - 12px); margin-bottom: -2px; fill: #fffaf0; stroke: var(--wood); stroke-width: 2; }
 .farm-person { display: inline-flex; align-items: center; gap: .375rem; padding: .25rem .625rem .25rem .375rem; border-radius: .625rem; background: var(--straw); font-size: .8125rem; line-height: 1.2; }
