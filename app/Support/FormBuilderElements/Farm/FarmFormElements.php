@@ -5,6 +5,7 @@ namespace App\Support\FormBuilderElements\Farm;
 use App\Models\Player;
 use App\Models\Team;
 use App\Modifiers\Farm\FarmActions;
+use App\Modifiers\Farm\FarmMap;
 use App\Support\FormBuilder;
 use App\Support\FormElementProvider;
 use Illuminate\Support\Carbon;
@@ -12,26 +13,291 @@ use Illuminate\Support\Collection;
 
 class FarmFormElements implements FormElementProvider
 {
+    const TYPE_NAMES = [
+        'ash_heap' => 'Ash Heap',
+        'desert' => 'Desert',
+        'fertile_ashland' => 'Fertile Ashland',
+        'grass' => 'Grass',
+        'mountain' => 'Mountain',
+        'swamp' => 'Swamp',
+        'tunnel' => 'Secret Tunnel',
+        'town' => 'Town',
+        'volcano' => 'Volcano',
+    ];
+
     public function farmMap(
         FormBuilder $form,
         array $spaces,
         Player $player,
         array $accessible_spaces,
         array $scoutable_spaces,
-        int $actions,
-        ?array $player_space = null,
+        ?array $player_space,
+        array $hud,
     ): void {
         $form->addElement([
             'type' => 'farm_map',
-            'property_name' => 'farm_map',
-            'spaces' => $spaces,
-            'player_space' => $player_space,
-            'accessible_spaces' => $accessible_spaces,
             'property_name' => 'selected_space',
             'validation_rules' => 'required|in:'.implode(',', $accessible_spaces),
             'validation_messages' => ['required' => 'Space is required', 'in' => 'Space is invalid'],
-            'scoutable_spaces' => $scoutable_spaces,
-            'actions' => $actions,
+            'cells' => $this->mapCells($spaces, $player, $accessible_spaces, $scoutable_spaces, $player_space, $hud['actions']),
+            'hud' => $hud,
+        ]);
+    }
+
+    /**
+     * What this player knows about each space. This is sent to the browser, so it must
+     * never include anything that the player hasn't discovered.
+     */
+    protected function mapCells(
+        array $spaces,
+        Player $player,
+        array $accessible_spaces,
+        array $scoutable_spaces,
+        ?array $player_space,
+        int $actions,
+    ): array {
+        $scoutable_spaces = collect($scoutable_spaces)->keyBy(fn ($space) => FarmMap::label($space));
+        $all_spaces = collect($spaces)->keyBy(fn ($space) => FarmMap::label($space));
+        $players = $player->game->players->keyBy('id');
+        $team_names = $player->game->teams->pluck('name', 'id');
+        $here = $player_space === null ? null : FarmMap::label($player_space);
+        $blocked_sides = $player_space === null ? [] : FarmMap::blockedSides($player_space);
+
+        $has_visited = fn ($space) => in_array($player->id, $space['visited_by_player_ids']);
+        $sees_rivers_of = fn ($space) => $space !== null && ($has_visited($space) || $scoutable_spaces->has(FarmMap::label($space)));
+
+        return $all_spaces->map(function ($space, $label) use ($player, $accessible_spaces, $scoutable_spaces, $player_space, $actions, $all_spaces, $players, $team_names, $here, $blocked_sides, $has_visited, $sees_rivers_of) {
+            $is_here = $label === $here;
+            $in_view = $is_here ? $player_space : $scoutable_spaces->get($label);
+            $is_known = $in_view !== null || $has_visited($space);
+            $is_accessible = in_array($label, $accessible_spaces);
+            $cost = $is_accessible ? FarmMap::costToMove($player_space, $space) : null;
+            $side = $player_space === null ? null : FarmMap::sideBetween($player_space, $space);
+
+            $field = $space['field_status'];
+            $silo = $space['silo_status'];
+            $shows_field = ($field['level'] ?? 0) > 0 && ($in_view !== null || $field['owner_team_id'] === $player->team_id);
+            $shows_silo = ($silo['level'] ?? 0) > 0 && ($in_view !== null || $silo['owner_team_id'] === $player->team_id);
+            $others = collect($space['player_ids'])->reject(fn ($id) => $id === $player->id)->map(fn ($id) => $players->get($id))->filter();
+            $teammates = $others->where('team_id', $player->team_id);
+
+            // each river side is drawn once, by the space south or east of it
+            $rivers = collect($space['river_sides'])
+                ->intersect(['north', 'west'])
+                ->filter(fn ($river_side) => $sees_rivers_of($space) || $sees_rivers_of($all_spaces->get(FarmMap::label([
+                    'x-index' => $space['x-index'] + FarmMap::SIDES[$river_side]['x'],
+                    'y-index' => $space['y-index'] + FarmMap::SIDES[$river_side]['y'],
+                ]))))
+                ->mapWithKeys(fn ($river_side) => [$river_side => in_array($river_side, $space['bridge_sides']) ? 'bridge' : 'river'])
+                ->toArray();
+
+            return [
+                'label' => $label,
+                'x' => $space['x-index'],
+                'y' => $space['y-index'],
+                'type' => $is_known ? $space['type'] : null,
+                'npc' => $is_known ? ($in_view ?? $space)['npc'] ?? null : null,
+                'is_here' => $is_here,
+                'in_view' => $in_view !== null,
+                'field' => $shows_field ? $field['stage'] : null,
+                'silo' => $shows_silo,
+                'mill' => $in_view !== null && $space['mill_exists'],
+                'watchtower' => $in_view !== null && $space['watchtower_exists'],
+                'road' => $in_view !== null && $space['road_exists'],
+                'teammates' => $teammates->isNotEmpty(),
+                'rivals' => $in_view !== null && $others->count() > $teammates->count(),
+                'rivers' => $rivers,
+                'cost' => $cost,
+                'can_move' => $is_accessible && $actions >= $cost,
+                'blocked_by_river' => ! $is_accessible && in_array($side, $blocked_sides),
+                'details' => collect([
+                    $shows_field ? '🌾 Level '.$field['level'].' field, '.$field['stage'].' ('.$team_names->get($field['owner_team_id'], 'no owner').')' : null,
+                    $shows_silo ? '🛖 Level '.$silo['level'].' silo ('.$team_names->get($silo['owner_team_id'], 'no owner').')' : null,
+                    ...($in_view === null ? [] : [
+                        $space['road_exists'] ? '🛤️ Road' : null,
+                        $space['mill_exists'] ? '⚙️ Mill' : null,
+                        $space['watchtower_exists'] ? '🔭 Watchtower' : null,
+                        $space['walls_exist'] ? '🧱 Walls' : null,
+                        ($in_view['npc'] ?? null) === 'crier' ? '📣 Town crier' : null,
+                    ]),
+                    ...($in_view === null ? $teammates : $others)->map(fn ($p) => '👤 '.$p->name),
+                ])->filter()->values()->toArray(),
+            ];
+        })->values()->toArray();
+    }
+
+    /**
+     * A townsperson saying something.
+     */
+    public function farmSpeech(FormBuilder $form, string $image, string $speaker, string $text): void
+    {
+        $form->addElement([
+            'type' => 'farm_speech',
+            'image' => $image,
+            'speaker' => $speaker,
+            'text' => $text,
+        ]);
+    }
+
+    /**
+     * Something on the player's space, introduced by its picture.
+     */
+    public function farmPanel(
+        FormBuilder $form,
+        string $title,
+        string $image,
+        ?int $level = null,
+        ?string $owner = null,
+        array $facts = [],
+        array $notes = [],
+        ?string $stage = null,
+        ?array $storage = null,
+    ): void {
+        $form->addElement([
+            'type' => 'farm_panel',
+            'title' => $title,
+            'image' => $image,
+            'level' => $level,
+            'owner' => $owner,
+            'facts' => $facts,
+            'notes' => array_values(array_filter($notes)),
+            'stage' => $stage,
+            'storage' => $storage,
+        ]);
+    }
+
+    /**
+     * Big illustrated buttons. A cost of null is not shown.
+     *
+     * @param  array<array{action: string, label: string, image: string, cost: ?int}>  $tiles
+     */
+    public function farmTiles(FormBuilder $form, array $tiles, string $class_key, string $class_type = 'modifier'): void
+    {
+        if ($tiles === []) {
+            return;
+        }
+
+        $form->addElement([
+            'type' => 'farm_tiles',
+            'class_type' => $class_type,
+            'class_key' => $class_key,
+            'buttons' => array_map(fn ($tile) => ['type' => 'button', 'cost' => null, ...$tile], array_values($tiles)),
+        ]);
+    }
+
+    /**
+     * Picks a side of the space, and acts on it right away.
+     */
+    public function farmSides(FormBuilder $form, string $label, string $image, string $action, string $property_name, array $sides, int $cost): void
+    {
+        $form->addElement([
+            'type' => 'farm_sides',
+            'label' => $label,
+            'image' => $image,
+            'property_name' => $property_name,
+            'sides' => $sides,
+            'cost' => $cost,
+            'validation_rules' => 'required|in:'.implode(',', $sides),
+            'validation_messages' => ['required' => 'Side is required', 'in' => 'Side is invalid'],
+            'buttons' => [[
+                'type' => 'button',
+                'action' => $action,
+                'properties_to_validate' => [$property_name],
+            ]],
+        ]);
+    }
+
+    /**
+     * Picks an amount of grain or flour to move somewhere.
+     *
+     * @param  array<string, int>  $max  the most of each good the player can move
+     * @param  array<string, int>  $points  what each good is worth, if it's being sold
+     */
+    public function farmGoods(
+        FormBuilder $form,
+        string $label,
+        string $verb,
+        string $action,
+        string $property_name,
+        array $max,
+        int $cost = 0,
+        array $points = [],
+        ?int $grain_per_flour = null,
+    ): void {
+        $max = array_filter($max, fn ($amount) => $amount > 0);
+
+        // making flour only needs an amount, since there's just one thing to make
+        $options = $grain_per_flour === null
+            ? array_keys($this->goodsOptions($max['grain'] ?? 0, $max['flour'] ?? 0))
+            : range(1, $max['flour']);
+
+        $form->addElement([
+            'type' => 'farm_goods',
+            'label' => $label,
+            'verb' => $verb,
+            'property_name' => $property_name,
+            'max' => $max,
+            'cost' => $cost,
+            'points' => $points,
+            'grain_per_flour' => $grain_per_flour,
+            'validation_rules' => 'required|in:'.implode(',', $options),
+            'validation_messages' => ['required' => 'Amount is required', 'in' => 'Amount is invalid'],
+            'buttons' => [[
+                'type' => 'button',
+                'action' => $action,
+                'properties_to_validate' => [$property_name],
+            ]],
+        ]);
+    }
+
+    public function farmSkills(FormBuilder $form, array $skills, array $xp): void
+    {
+        $form->addElement([
+            'type' => 'farm_skills',
+            'property_name' => 'selected_skill_to_upgrade',
+            'validation_rules' => 'required|in:'.collect($skills)->pluck('name')->implode(','),
+            'validation_messages' => ['required' => 'Must select a skill', 'in' => 'Must select a valid skill'],
+            'skills' => $skills,
+            'xp' => $xp,
+            'buttons' => [['type' => 'button', 'action' => 'upgradeSkill']],
+        ]);
+    }
+
+    /**
+     * Builds a team name from an adjective and a noun. Each word is its own property.
+     */
+    public function farmTeamName(FormBuilder $form, array $adjectives, array $nouns): void
+    {
+        $form
+            ->addElement([
+                'type' => 'farm_team_name',
+                'property_name' => 'adjective',
+                'validation_rules' => 'required|min:1',
+                'validation_messages' => ['required' => 'Must select an adjective'],
+                'adjectives' => $adjectives,
+                'nouns' => $nouns,
+                'buttons' => [['type' => 'button', 'action' => 'createTeam']],
+            ])
+            // this one isn't drawn: it only registers the second word
+            ->addElement([
+                'type' => 'farm_team_noun',
+                'property_name' => 'noun',
+                'validation_rules' => 'required|min:1',
+                'validation_messages' => ['required' => 'Must select a noun'],
+            ]);
+    }
+
+    /**
+     * The player's team and anything that's waiting for them on the team page.
+     */
+    public function farmTeamBanner(FormBuilder $form, string $name, array $notices, string $class_key): void
+    {
+        $form->addElement([
+            'type' => 'farm_team_banner',
+            'name' => $name,
+            'notices' => $notices,
+            'class_key' => $class_key,
+            'buttons' => [['type' => 'button', 'action' => 'seeTeams']],
         ]);
     }
 
@@ -45,7 +311,7 @@ class FarmFormElements implements FormElementProvider
             ->map(fn ($points, $good) => ucfirst($good).' is worth '.$points.' '.str('point')->plural($points).' each.')
             ->implode(' ');
 
-        return 'Permanently bank your goods in exchange for victory points. '.$offers
+        return $offers.' Once you bank your goods, those points are yours for good.'
             .(count($prices) < count(FarmActions::GOODS) ? ' The merchant is not buying anything else this round.' : '');
     }
 
@@ -71,14 +337,10 @@ class FarmFormElements implements FormElementProvider
         int $skill_reset_cost,
         bool $river_is_dry,
         array $player_actions,
-        ?Carbon $next_action_at,
         ?Carbon $field_ripens_at,
         ?Carbon $field_rots_at,
-        ?float $seconds_per_action,
-        array $xp,
         array $player_space,
         array $player_skills,
-        array $farm_map,
         array $teams_modifier_data,
         bool $can_plant_field,
         bool $can_harvest_field,
@@ -106,370 +368,204 @@ class FarmFormElements implements FormElementProvider
         array $silo_seize_data,
         bool $can_see_history,
     ): void {
+        $class_key = FarmActions::key();
+        $build_cost = 4 - $player_skills['Builder'];
+
         $form->addElement([
             'type' => 'farm_actions',
-            'property_name' => 'farm_actions',
-            'actions' => $player_actions,
-            'limit' => $player_actions['action_limit'],
-            'next_action_at' => $next_action_at?->getTimestampMs(),
-            'seconds_per_action' => $seconds_per_action,
-            'xp' => $xp,
-            'player_space' => $player_space,
-            'player_skills' => $player_skills,
-            'farm_map' => $farm_map,
-            'can_plant_field' => $can_plant_field,
-            'can_harvest_field' => $can_harvest_field,
-            'can_burn_field' => $can_burn_field,
-            'can_build_silo' => $can_build_silo,
-            'can_build_road' => $can_build_road,
-            'can_build_wall' => $can_build_wall,
-            'can_build_trap' => $can_build_trap,
-            'can_build_watchtower' => $can_build_watchtower,
-            'space_players' => $this->playersOnSpace($player_space, $player, $all_leader_ids),
-            'leader_ids' => $all_leader_ids,
-            'silo_seize_data' => $silo_seize_data,
+            // this is sent to the browser, so leave out anything that should stay hidden
+            'player_space' => collect($player_space)->only([
+                'x-index', 'y-index', 'type', 'npc', 'road_exists', 'walls_exist', 'watchtower_exists',
+                'mill_exists', 'river_sides', 'bridge_sides', 'field_status', 'silo_status', 'trap_status',
+            ])->toArray(),
+            'space_players' => $this->playersOnSpace($player_space, $player, $all_leader_ids, $pickpocketable_opponents),
             'can_see_history' => $can_see_history,
-            'pickpocketable_opponents' => $pickpocketable_opponents,
-            'can_create_stash' => $can_create_stash,
             'can_see_stash' => $can_see_stash,
-            'can_deposit_stash' => $can_deposit_stash,
+            'buttons' => [['type' => 'button', 'action' => 'pickpocketOpponent']],
         ]);
 
-        if ($player_space['field_status']['level'] > 0) {
-            $stage = $player_space['field_status']['stage'];
-            $is_mature = $stage === 'mature';
-
-            $form->divider();
-            $form->title('Field')
-                ->subtitle('📈 Level: '.$player_space['field_status']['level'])
-                ->subtitle('📜 Owner: '.Team::find($player_space['field_status']['owner_team_id'])->name)
-                ->subtitle('🌱 Stage: '.$stage)
-                ->when(in_array($stage, ['seedlings', 'sprouts']), fn ($builder) => $builder->farmCountdown('⏳ Ripe in', $field_ripens_at, 'Won\'t ripen before the game ends'))
-                ->when($is_mature, fn ($builder) => $builder->farmCountdown('⏳ Rots in', $field_rots_at, 'Won\'t rot before the game ends'))
-                ->when($is_mature, function ($builder) use ($player_space, $can_harvest_field, $player_skills) {
-                    $harvest_cost = match ($player_skills['Farmer']) {
-                        0 => '💪💪💪',
-                        1 => '💪💪',
-                        2 => '💪',
-                        3 => '',
-                        default => '',
-                    };
-                    $builder->subtitle('🌾 Grain: '.$player_space['field_status']['quantity'])
-                        ->when($can_harvest_field, function ($builder) use ($harvest_cost) {
-                            $builder->buttonGroup()
-                                ->button('Harvest '.$harvest_cost, 'harvestField')
-                                ->endGroup();
-                        });
-                })
-                ->when($can_burn_field, function ($builder) use ($player_skills) {
-                    $burn_cost = 4 - max($player_skills['Thief'], $player_skills['Brute']);
-
-                    $burn_cost = match ($burn_cost) {
-                        1 => '💪',
-                        2 => '💪💪',
-                        3 => '💪💪💪',
-                        default => '',
-                    };
-
-                    $builder->buttonGroup()
-                        ->button('Burn '.$burn_cost, 'burnField')
-                        ->endGroup();
-                });
-        }
-
         if ($player_space['npc'] === 'professor') {
-            $form->divider()
-                ->title('Welcome to the academy')
-                ->subtitle(($skill_reset_cost > 0 ? 'In exchange for '.$skill_reset_cost.' grain' : 'For free, this round only').', you can reset your skills, and reallocate your XP to other skills.')
-                ->when($can_reset_skills, function ($builder) {
-                    $builder->buttonGroup()
-                        ->button('Reset skills', 'resetSkills')
-                        ->endGroup();
-                });
+            $form
+                ->farmSpeech('academy', 'The professor', 'Welcome to the academy. '.($skill_reset_cost > 0 ? 'In exchange for '.$skill_reset_cost.' grain' : 'For free, this round only').', you can reset your skills, and reallocate your XP to other skills.')
+                ->farmTiles($can_reset_skills ? [
+                    ['action' => 'resetSkills', 'label' => 'Reset skills', 'image' => 'academy'],
+                ] : [], $class_key);
         }
 
         if ($player_space['npc'] === 'broker') {
             $teams = $player->game->teams()->with('players')->get();
 
-            $form->divider()
-                ->title('Welcome to the grain exchange')
-                ->subtitle($this->merchantDescription($merchant_prices))
+            $form
+                ->farmSpeech('market-stall', 'The merchant', $this->merchantDescription($merchant_prices))
                 ->when($merchant_prices_drop_at !== null, fn ($builder) => $builder->farmCountdown('📉 Prices drop in', $merchant_prices_drop_at, ''))
-                ->when($can_bank_grain, function ($builder) use ($player_actions, $merchant_prices) {
-                    $options = $this->goodsOptions(
-                        isset($merchant_prices['grain']) ? $player_actions['grain'] : 0,
-                        isset($merchant_prices['flour']) ? $player_actions['flour'] : 0,
-                    );
+                ->when($can_bank_grain, fn ($builder) => $builder->farmGoods(
+                    label: 'Bank amount',
+                    verb: 'Bank',
+                    action: 'bankGrain',
+                    property_name: 'bank_amount',
+                    max: array_intersect_key(['grain' => $player_actions['grain'], 'flour' => $player_actions['flour']], $merchant_prices),
+                    points: $merchant_prices,
+                ))
+                ->addElement([
+                    'type' => 'farm_standings',
+                    'teams' => $teams->sortByDesc(fn ($t) => $t->score)->map(fn ($team) => [
+                        'name' => $team->name,
+                        'is_yours' => $team->id === $player->team_id,
+                        'score' => $team->score,
+                        'players' => $team->players
+                            ->sortByDesc(fn ($p) => in_array($p->id, $teams_modifier_data['leaders']))
+                            ->map(fn ($p) => (in_array($p->id, $teams_modifier_data['leaders']) ? '👑 ' : '').$p->name)
+                            ->implode(', '),
+                    ])->values()->toArray(),
+                ]);
+        }
 
-                    $builder
-                        ->select(
-                            label: 'Bank amount',
-                            property_name: 'bank_amount',
-                            validation_rules: 'required|in:'.implode(',', array_keys($options)),
-                            validation_messages: ['required' => 'Amount is required', 'numeric' => 'Amount must be a number', 'min' => 'Amount must be greater than 0'],
-                            options: $options,
-                        )->buttonGroup()
-                        ->button('Bank', 'bankGrain', ['bank_amount'])
-                        ->endGroup();
-                })
-                ->divider()
-                ->title('Victory points')
-                ->subtitle('Below is a list of teams and their victory points. You can only see this when you are on this space.')
-                ->table(
-                    headers: ['Team', 'Members', 'Points'],
-                    rows: $teams->sortByDesc(fn ($t) => $t->score)->map(function ($team) use ($teams_modifier_data) {
-                        return [
-                            $team->name,
-                            $team->players
-                                ->sortByDesc(fn ($p) => in_array($p->id, $teams_modifier_data['leaders']))
-                                ->map(function ($p) use ($teams_modifier_data) {
-                                    $leader_prefix = in_array($p->id, $teams_modifier_data['leaders'])
-                                        ? '👑 '
-                                        : '';
+        if ($player_space['field_status']['level'] > 0) {
+            $field = $player_space['field_status'];
+            $is_mature = $field['stage'] === 'mature';
 
-                                    return $leader_prefix.$p->name;
-                                })->implode(', '),
-                            $team->score,
-                        ];
-                    })->toArray()
-                );
+            $form
+                ->farmPanel(
+                    title: 'Field',
+                    image: $is_mature ? 'field-ripe' : 'field-plowed',
+                    level: $field['level'],
+                    owner: Team::find($field['owner_team_id'])->name,
+                    facts: $is_mature ? ['🌾 Grain: '.$field['quantity']] : [],
+                    stage: $field['stage'],
+                )
+                ->when(in_array($field['stage'], ['seedlings', 'sprouts']), fn ($builder) => $builder->farmCountdown('⏳ Ripe in', $field_ripens_at, 'Won\'t ripen before the game ends'))
+                ->when($is_mature, fn ($builder) => $builder->farmCountdown('⏳ Rots in', $field_rots_at, 'Won\'t rot before the game ends'))
+                ->farmTiles([
+                    ...($is_mature && $can_harvest_field ? [['action' => 'harvestField', 'label' => 'Harvest', 'image' => 'field-ripe', 'cost' => 3 - $player_skills['Farmer']]] : []),
+                    ...($can_burn_field ? [['action' => 'burnField', 'label' => 'Burn', 'image' => 'fire', 'cost' => 4 - max($player_skills['Thief'], $player_skills['Brute'])]] : []),
+                ], $class_key);
         }
 
         if ($silo_exists) {
-            $amount_in_silo = $player_space['silo_status']['amount'];
-            $silo_capacity = $player_space['silo_status']['capacity'];
-            $amount_of_flour = $player_space['silo_status']['flour'];
+            $silo = $player_space['silo_status'];
+            $is_yours = $silo['owner_team_id'] === $player->team_id;
             $room_in_sack = $player_actions['grain_capacity'] - FarmActions::carried($player_actions);
-            $room_in_silo = $silo_capacity - FarmActions::stored($player_space['silo_status']);
-            $silo_owner_team_id = $player_space['silo_status']['owner_team_id'];
+            $room_in_silo = $silo['capacity'] - FarmActions::stored($silo);
 
-            $withdrawable_grain = min($amount_in_silo, $room_in_sack);
-            $withdrawable_flour = min($amount_of_flour, $room_in_sack);
-            $depositable_grain = min($player_actions['grain'], $room_in_silo);
-            $depositable_flour = min($player_actions['flour'], $room_in_silo);
-
-            $form->divider()
-                ->title('Silo')
-                ->subtitle('📈 Level: '.$player_space['silo_status']['level'])
-                ->subtitle('📜 Owner: '.Team::find($player_space['silo_status']['owner_team_id'])->name)
-                ->subtitle('🌾 Stored: '.$amount_in_silo.' grain and '.$amount_of_flour.' flour / '.$silo_capacity)
-                ->subtitle($silo_seize_data['defense_description'])
-                ->when($player_space['silo_status']['owner_team_id'] !== $player->team_id, function ($builder) use ($silo_seize_data) {
-                    $builder->subtitle($silo_seize_data['attack_description']);
-                })
-                ->when($can_withdraw_silo, function ($builder) use ($withdrawable_grain, $withdrawable_flour, $silo_owner_team_id, $player, $player_skills) {
-                    $silo_belongs_to_player = $silo_owner_team_id === $player->team_id;
-
-                    $thief_cost = 4 - $player_skills['Thief'];
-
-                    $action_cost = $silo_belongs_to_player ? 0 : $thief_cost;
-
-                    $cost_suffix = match ($action_cost) {
-                        0 => '',
-                        1 => '💪',
-                        2 => '💪💪',
-                        3 => '💪💪💪',
-                        default => '',
-                    };
-
-                    $builder->select(
-                        label: 'Withdraw amount',
-                        property_name: 'withdraw_amount',
-                        validation_rules: 'required|in:'.implode(',', array_keys($this->goodsOptions($withdrawable_grain, $withdrawable_flour))),
-                        validation_messages: ['required' => 'Amount is required', 'numeric' => 'Amount must be a number', 'min' => 'Amount must be greater than 0'],
-                        options: $this->goodsOptions($withdrawable_grain, $withdrawable_flour),
-                        placeholder: 'Select an amount...',
-                    )
-                        ->buttonGroup()
-                        ->button('Withdraw '.$cost_suffix, 'withdrawSilo', ['withdraw_amount'])
-                        ->endGroup();
-                })
-                ->when($can_deposit_silo, function ($builder) use ($depositable_grain, $depositable_flour) {
-                    $builder->select(
-                        label: 'Deposit amount',
-                        property_name: 'deposit_amount',
-                        validation_rules: 'required|in:'.implode(',', array_keys($this->goodsOptions($depositable_grain, $depositable_flour))),
-                        validation_messages: ['required' => 'Amount is required', 'numeric' => 'Amount must be a number', 'min' => 'Amount must be greater than 0'],
-                        options: $this->goodsOptions($depositable_grain, $depositable_flour),
-                        placeholder: 'Select an amount...',
-                    )
-                        ->buttonGroup()
-                        ->button('Deposit', 'depositSilo', ['deposit_amount'])
-                        ->endGroup();
-                })
-                ->when($can_upgrade_silo, function ($builder) {
-                    $builder->buttonGroup()
-                        ->button('Upgrade 💪', 'upgradeSilo')
-                        ->endGroup();
-                })
-                ->when($silo_seize_data['can_seize'], function ($builder) use ($player_skills) {
-                    $cost_prefix = match ($player_skills['Brute']) {
-                        1 => '💪💪💪',
-                        2 => '💪💪',
-                        3 => '💪',
-                        default => '',
-                    };
-
-                    $builder->buttonGroup()
-                        ->button($cost_prefix.' Seize', 'seizeSilo')
-                        ->endGroup();
-                });
+            $form
+                ->farmPanel(
+                    title: 'Silo',
+                    image: 'silo',
+                    level: $silo['level'],
+                    owner: Team::find($silo['owner_team_id'])->name,
+                    notes: [$silo_seize_data['defense_description'], $is_yours ? null : '⚔️ '.$silo_seize_data['attack_description']],
+                    storage: ['grain' => $silo['amount'], 'flour' => $silo['flour'], 'capacity' => $silo['capacity']],
+                )
+                ->when($can_withdraw_silo, fn ($builder) => $builder->farmGoods(
+                    label: 'Withdraw amount',
+                    verb: 'Withdraw',
+                    action: 'withdrawSilo',
+                    property_name: 'withdraw_amount',
+                    max: ['grain' => min($silo['amount'], $room_in_sack), 'flour' => min($silo['flour'], $room_in_sack)],
+                    cost: $is_yours ? 0 : 4 - $player_skills['Thief'],
+                ))
+                ->when($can_deposit_silo, fn ($builder) => $builder->farmGoods(
+                    label: 'Deposit amount',
+                    verb: 'Deposit',
+                    action: 'depositSilo',
+                    property_name: 'deposit_amount',
+                    max: ['grain' => min($player_actions['grain'], $room_in_silo), 'flour' => min($player_actions['flour'], $room_in_silo)],
+                ))
+                ->farmTiles([
+                    ...($can_upgrade_silo ? [['action' => 'upgradeSilo', 'label' => 'Upgrade silo', 'image' => 'silo', 'cost' => 1]] : []),
+                    ...($silo_seize_data['can_seize'] ? [['action' => 'seizeSilo', 'label' => 'Seize silo', 'image' => 'silo', 'cost' => 4 - $player_skills['Brute']]] : []),
+                ], $class_key);
         }
 
         if ($player_space['mill_exists']) {
-            $max_flour = intdiv($player_actions['grain'], FarmActions::GRAIN_PER_FLOUR);
-
-            $form->divider()
-                ->title('Mill')
-                ->subtitle('Anyone can grind '.FarmActions::GRAIN_PER_FLOUR.' grain into 1 flour here. It takes up less room in sacks and silos, and is worth just as much in town.')
-                ->when($river_is_dry, fn ($builder) => $builder->subtitle('The river is dry, so the mill is not working.'))
-                ->when($can_grind_grain, function ($builder) use ($max_flour) {
-                    $builder->select(
-                        label: 'Flour to make',
-                        property_name: 'grind_amount',
-                        validation_rules: 'required|in:'.implode(',', range(1, $max_flour)),
-                        validation_messages: ['required' => 'Amount is required', 'in' => 'Amount is invalid'],
-                        options: collect(range(1, $max_flour))->mapWithKeys(fn ($flour) => [
-                            $flour => $flour.' flour (uses '.$flour * FarmActions::GRAIN_PER_FLOUR.' grain)',
-                        ])->toArray(),
-                        placeholder: 'Select an amount...',
-                    )
-                        ->buttonGroup()
-                        ->button('Grind grain', 'grindGrain', ['grind_amount'])
-                        ->endGroup();
-                });
+            $form
+                ->farmPanel(
+                    title: 'Mill',
+                    image: 'mill',
+                    notes: $river_is_dry
+                        ? ['The river is dry, so the mill is not working.']
+                        : ['Anyone can grind '.FarmActions::GRAIN_PER_FLOUR.' grain into 1 flour here. It takes up less room, and is worth just as much in town.'],
+                )
+                ->when($can_grind_grain, fn ($builder) => $builder->farmGoods(
+                    label: 'Flour to make',
+                    verb: 'Grind grain',
+                    action: 'grindGrain',
+                    property_name: 'grind_amount',
+                    max: ['flour' => intdiv($player_actions['grain'], FarmActions::GRAIN_PER_FLOUR)],
+                    grain_per_flour: FarmActions::GRAIN_PER_FLOUR,
+                ));
         }
 
         if ($player_space['trap_status']['level'] > 0) {
-            $form->divider()
-                ->title('Trap')
-                ->when($player_space['trap_status']['status'] === 'set', function ($builder) use ($player_space) {
-                    $builder
-                        ->subtitle('📈 Level: '.$player_space['trap_status']['level'].' (removes '.$player_space['trap_status']['level'].' actions from opponent when triggered)')
-                        ->subtitle('📜 Owner: '.Team::find($player_space['trap_status']['owner_team_id'])->name)
-                        ->subtitle('🪤 Status: '.$player_space['trap_status']['status']);
-                })
-                ->when($player_space['trap_status']['status'] === 'sprung', function ($builder) {
-                    $builder
-                        ->subtitle('Trap sprung, and will disappear soon.');
-                });
+            $trap = $player_space['trap_status'];
+
+            $form->farmPanel(
+                title: 'Trap',
+                image: 'log',
+                level: $trap['status'] === 'set' ? $trap['level'] : null,
+                owner: $trap['status'] === 'set' ? Team::find($trap['owner_team_id'])->name : null,
+                notes: [$trap['status'] === 'set'
+                    ? '🪤 Set. The next opponent to step here loses '.$trap['level'].' '.str('action')->plural($trap['level']).'.'
+                    : 'Trap sprung, and will disappear soon.'],
+            );
         }
 
         if ($can_see_stash) {
-            $amount_in_stash = $player_space['stash_status']['amount'];
-            $stash_owner_player = Player::find($player_space['stash_status']['player_owner_id']);
+            $stash = $player_space['stash_status'];
 
-            $form->divider()
-                ->title('Hidden stash')
-                ->subtitle('📜 Created by: '.($stash_owner_player?->name ?: 'A brave wanderer'))
-                ->subtitle('🌾 Stored: '.$amount_in_stash.' grain and '.$player_space['stash_status']['flour'].' flour')
-                ->when(FarmActions::stored($player_space['stash_status']) > 0, function ($builder) {
-                    $builder->buttonGroup()
-                        ->button('Take stash', 'stealStash')
-                        ->endGroup();
-                })
-                ->when($can_deposit_stash, function ($builder) use ($player_actions) {
-                    $builder->select(
-                        label: 'Deposit amount',
-                        property_name: 'deposit_stash_amount',
-                        validation_rules: 'required|in:'.implode(',', array_keys($this->goodsOptions($player_actions['grain'], $player_actions['flour']))),
-                        validation_messages: ['required' => 'Amount is required', 'numeric' => 'Amount must be a number', 'min' => 'Amount must be greater than 0'],
-                        options: $this->goodsOptions($player_actions['grain'], $player_actions['flour']),
-                        placeholder: 'Select an amount...',
-                    )
-                        ->buttonGroup()
-                        ->button('Stash goods', 'depositStash', ['deposit_stash_amount'])
-                        ->endGroup();
-                });
-        }
-
-        if (count($bridgeable_sides) > 0) {
-            $bridge_cost = str_repeat('💪', 4 - $player_skills['Builder']);
-
-            $form->divider()
-                ->title('River')
-                ->subtitle('Build a bridge so that anyone can cross one side of this space.')
-                ->select(
-                    label: 'Side to bridge',
-                    property_name: 'bridge_side',
-                    options: collect($bridgeable_sides)->mapWithKeys(fn ($side) => [$side => ucfirst($side)])->toArray(),
-                    validation_rules: 'required|in:'.implode(',', $bridgeable_sides),
-                    validation_messages: ['required' => 'Side is required', 'in' => 'Side is invalid'],
-                    placeholder: 'Select a side...',
+            $form
+                ->farmPanel(
+                    title: 'Hidden stash',
+                    image: 'log',
+                    owner: Player::find($stash['player_owner_id'])?->name ?: 'A brave wanderer',
+                    facts: ['🌾 '.$stash['amount'].' grain and '.$stash['flour'].' flour'],
                 )
-                ->buttonGroup()
-                ->button('Build bridge '.$bridge_cost, 'buildBridge', ['bridge_side'])
-                ->endGroup();
+                ->farmTiles(FarmActions::stored($stash) > 0 ? [
+                    ['action' => 'stealStash', 'label' => 'Take stash', 'image' => 'log'],
+                ] : [], $class_key)
+                ->when($can_deposit_stash, fn ($builder) => $builder->farmGoods(
+                    label: 'Deposit amount',
+                    verb: 'Stash',
+                    action: 'depositStash',
+                    property_name: 'deposit_stash_amount',
+                    max: ['grain' => $player_actions['grain'], 'flour' => $player_actions['flour']],
+                ));
         }
 
-        if (count($smashable_sides) > 0) {
-            $smash_cost = str_repeat('💪', 4 - $player_skills['Brute']);
+        $builds = [
+            ...($can_plant_field ? [['action' => 'plantField', 'label' => 'Plant field', 'image' => 'field-plowed', 'cost' => 4 - $player_skills['Farmer']]] : []),
+            ...($can_build_silo ? [['action' => 'buildSilo', 'label' => 'Build silo', 'image' => 'silo', 'cost' => $build_cost]] : []),
+            ...($can_build_mill ? [['action' => 'buildMill', 'label' => 'Build mill', 'image' => 'mill', 'cost' => $build_cost]] : []),
+            ...($can_build_road ? [['action' => 'buildRoad', 'label' => 'Build road', 'image' => 'road', 'cost' => $build_cost]] : []),
+            ...($can_build_wall ? [['action' => 'buildWall', 'label' => 'Build wall', 'image' => 'rocks', 'cost' => $build_cost]] : []),
+            ...($can_build_trap ? [['action' => 'buildTrap', 'label' => 'Build trap', 'image' => 'log', 'cost' => $build_cost]] : []),
+            ...($can_build_watchtower ? [['action' => 'buildWatchtower', 'label' => 'Build watchtower', 'image' => 'watchtower', 'cost' => $build_cost]] : []),
+            ...($can_create_stash ? [['action' => 'createStash', 'label' => 'Create hidden stash', 'image' => 'berry-bush', 'cost' => 4 - max($player_skills['Thief'], $player_skills['Scout'])]] : []),
+        ];
 
-            $form->divider()
-                ->title('Bridge')
-                ->subtitle('Destroy a bridge so that nobody can cross that side of this space.')
-                ->select(
-                    label: 'Bridge to destroy',
-                    property_name: 'smash_side',
-                    options: collect($smashable_sides)->mapWithKeys(fn ($side) => [$side => ucfirst($side)])->toArray(),
-                    validation_rules: 'required|in:'.implode(',', $smashable_sides),
-                    validation_messages: ['required' => 'Side is required', 'in' => 'Side is invalid'],
-                    placeholder: 'Select a side...',
-                )
-                ->buttonGroup()
-                ->button('Destroy bridge '.$smash_cost, 'destroyBridge', ['smash_side'])
-                ->endGroup();
+        if ($builds !== []) {
+            $form
+                ->addElement(['type' => 'farm_heading', 'text' => 'Get to work'])
+                ->farmTiles($builds, $class_key);
         }
 
-        if ($can_plant_field || $can_build_silo || $can_build_mill || $can_build_road || $can_build_wall || $can_build_trap || $can_build_watchtower || $can_create_stash) {
-            $plant_cost = match ($player_skills['Farmer']) {
-                1 => '💪💪💪',
-                2 => '💪💪',
-                3 => '💪',
-                default => '',
-            };
-
-            $build_cost = match ($player_skills['Builder']) {
-                1 => '💪💪💪',
-                2 => '💪💪',
-                3 => '💪',
-                default => '',
-            };
-
-            $create_stash_cost = match (max($player_skills['Thief'], $player_skills['Scout'])) {
-                1 => '💪💪💪',
-                2 => '💪💪',
-                3 => '💪',
-                default => '',
-            };
-
-            $form->buttonGroup()
-                ->when($can_plant_field, function ($builder) use ($plant_cost) {
-                    $builder->button('Plant field '.$plant_cost, 'plantField');
-                })
-                ->when($can_build_silo, function ($builder) use ($build_cost) {
-                    $builder->button('Build silo '.$build_cost, 'buildSilo');
-                })
-                ->when($can_build_mill, function ($builder) use ($build_cost) {
-                    $builder->button('Build mill '.$build_cost, 'buildMill');
-                })
-                ->when($can_build_road, function ($builder) use ($build_cost) {
-                    $builder->button('Build road '.$build_cost, 'buildRoad');
-                })
-                ->when($can_build_wall, function ($builder) use ($build_cost) {
-                    $builder->button('Build wall '.$build_cost, 'buildWall');
-                })
-                ->when($can_build_trap, function ($builder) use ($build_cost) {
-                    $builder->button('Build trap '.$build_cost, 'buildTrap');
-                })
-                ->when($can_build_watchtower, function ($builder) use ($build_cost) {
-                    $builder->button('Build watchtower '.$build_cost, 'buildWatchtower');
-                })
-                ->when($can_create_stash, function ($builder) use ($create_stash_cost) {
-                    $builder->button('Create hidden stash '.$create_stash_cost, 'createStash');
-                })
-                ->endGroup();
-        }
+        $form
+            ->when(count($bridgeable_sides) > 0, fn ($builder) => $builder->farmSides(
+                label: 'Build bridge',
+                image: 'log',
+                action: 'buildBridge',
+                property_name: 'bridge_side',
+                sides: $bridgeable_sides,
+                cost: $build_cost,
+            ))
+            ->when(count($smashable_sides) > 0, fn ($builder) => $builder->farmSides(
+                label: 'Destroy bridge',
+                image: 'fire',
+                action: 'destroyBridge',
+                property_name: 'smash_side',
+                sides: $smashable_sides,
+                cost: 4 - $player_skills['Brute'],
+            ));
     }
 
     /**
@@ -488,9 +584,9 @@ class FarmFormElements implements FormElementProvider
     /**
      * Everyone standing on the space, with the viewer first and a color for each team
      */
-    protected function playersOnSpace(array $player_space, Player $player, array $leader_ids): array
+    protected function playersOnSpace(array $player_space, Player $player, array $leader_ids, Collection $pickpocketable_opponents): array
     {
-        $players = Player::findMany($player_space['player_ids']);
+        $players = Player::with('team')->findMany($player_space['player_ids']);
 
         $rival_colors = $players->pluck('team_id')
             ->reject(fn ($team_id) => $team_id === $player->team_id)
@@ -501,8 +597,14 @@ class FarmFormElements implements FormElementProvider
         return $players
             ->sortByDesc(fn ($p) => $p->id === $player->id)
             ->map(fn ($p) => [
+                // a string, because JavaScript can't hold a number this long
+                'id' => (string) $p->id,
                 'name' => $p->name,
+                'team' => $p->team?->name ?? 'No team',
                 'is_viewer' => $p->id === $player->id,
+                'is_teammate' => $p->team_id === $player->team_id,
+                'is_leader' => in_array($p->id, $leader_ids),
+                'can_pickpocket' => $pickpocketable_opponents->contains('id', $p->id),
                 'image' => (in_array($p->id, $leader_ids) ? 'leader-' : 'player-').($rival_colors[$p->team_id] ?? 'blue'),
             ])
             ->values()

@@ -1,6 +1,7 @@
 @props(['element'])
 
 <div
+    class="farm mt-2"
     wire:key="farm-countdown-{{ $element['label'] }}-{{ $element['moment'] }}"
     x-data="{
         moment: {{ $element['moment'] ?? 'null' }},
@@ -33,10 +34,10 @@
     }"
 >
     @if ($element['moment'])
-        <x-subheading>{{ $element['label'] }} <span x-text="countdown"></span>@if ($element['show_time'] ?? false)
+        <span class="farm-chip">{{ $element['label'] }} <span x-text="countdown"></span>@if ($element['show_time'] ?? false)
                 (<span x-text="new Date(moment).toLocaleString([], { weekday: 'long', hour: 'numeric', minute: '2-digit', second: '2-digit' })"></span>)
-            @endif</x-subheading>
+            @endif</span>
     @else
-        <x-subheading>⏳ {{ $element['never'] }}</x-subheading>
+        <span class="farm-chip">⏳ {{ $element['never'] }}</span>
     @endif
 </div>

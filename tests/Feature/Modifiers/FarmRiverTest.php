@@ -152,7 +152,7 @@ it('stops players at the river until a builder bridges that side', function () {
 
     farmDashboard($this, $player)
         ->set('round_properties.'.FarmMap::key().'.selected_space', farmCoordinate($far))
-        ->assertSee('The river is in the way')
+        ->assertSeeHtml('data-space="'.farmCoordinate($far).'" data-blocked-by-river')
         ->assertDontSee('Build bridge')
         ->call('callClassAction', 'move', 'modifier', FarmMap::key())
         ->assertHasErrors('action_error')
@@ -186,7 +186,7 @@ it('stops players at the river until a builder bridges that side', function () {
 
     farmDashboard($this, $player)
         ->set('round_properties.'.FarmMap::key().'.selected_space', farmCoordinate($far))
-        ->assertDontSee('The river is in the way')
+        ->assertDontSeeHtml('data-space="'.farmCoordinate($far).'" data-blocked-by-river')
         ->call('callClassAction', 'move', 'modifier', FarmMap::key())
         ->assertHasNoErrors()
         ->assertSee('You are on '.farmCoordinate($far));
