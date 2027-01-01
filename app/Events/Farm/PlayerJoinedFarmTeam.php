@@ -89,6 +89,10 @@ class PlayerJoinedFarmTeam extends Event
             $previous_team->addToScoreHistory('🫥', -$amount_to_transfer, $requester->name.' left team and took all their points with them.');
         }
 
+        if ($this->requester_previous_team_id !== null) {
+            $this->state(GameState::class)->currentChallenge()->handler()->onPlayerRecruited($requester, $this->team_id);
+        }
+
         $team->addToScoreHistory('👋', $amount_to_transfer, $requester->name.' joined team and brought '.$amount_to_transfer.' points with them.');
     }
 
@@ -99,6 +103,7 @@ class PlayerJoinedFarmTeam extends Event
         ]);
         $this->game()->teams->each(fn ($t) => $t->updateModelWithStateData());
         $this->game()->modifiers->each(fn ($m) => $m->updateModelWithStateData());
+        $this->game()->currentChallenge?->updateModelWithStateData();
 
         if ($this->player_is_last_on_team) {
             $previous_team = Team::find($this->requester_previous_team_id);

@@ -395,8 +395,7 @@ class FarmMap extends BaseModifierClass
 
     public function resolveMidRoundEvents(): void
     {
-        $volcano = collect($this->modifier->modifier_data)->firstWhere('type', 'volcano');
-        $next_eruption_at = $volcano['erupts_at'][$volcano['eruptions'] ?? 0] ?? null;
+        $next_eruption_at = $this->nextEruptionAt();
 
         if ($next_eruption_at === null || FarmClock::now($this->modifier->game->state()) < $next_eruption_at) {
             return;
@@ -411,6 +410,13 @@ class FarmMap extends BaseModifierClass
         Verbs::commit();
 
         event(new GameUpdatedForReverb($this->modifier->game->fresh()));
+    }
+
+    public function nextEruptionAt(): ?float
+    {
+        $volcano = collect($this->modifier->modifier_data)->firstWhere('type', 'volcano');
+
+        return $volcano['erupts_at'][$volcano['eruptions'] ?? 0] ?? null;
     }
 
     /**
@@ -637,7 +643,8 @@ class FarmMap extends BaseModifierClass
                 })->toArray();
         }
 
-        $blocked_sides = self::blockedSides($player_space);
+        $river_is_dry = $this->modifier->game->currentChallenge->handler()->riverIsDry();
+        $blocked_sides = $river_is_dry ? [] : self::blockedSides($player_space);
 
         // adjacent spaces that aren't across an unbridged river
         return collect($spaces)

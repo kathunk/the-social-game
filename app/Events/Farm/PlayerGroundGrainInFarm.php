@@ -50,6 +50,11 @@ class PlayerGroundGrainInFarm extends Event
         );
 
         $this->assert(
+            ! $game->currentChallenge()->handler()->riverIsDry(),
+            'The mill is not working, because the river is dry',
+        );
+
+        $this->assert(
             $this->flour_amount > 0,
             'Must grind at least 1 flour',
         );

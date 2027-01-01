@@ -15,6 +15,8 @@ class PlayerResetSkillsInFarm extends Event
 {
     use HasActivePlayer, HasGame, HasModifier;
 
+    public int $cost = 20;
+
     public function validate()
     {
         $game = $this->state(GameState::class);
@@ -22,9 +24,10 @@ class PlayerResetSkillsInFarm extends Event
         $player_actions = $actions_state->modifier_data[$this->player_id];
 
         $player_grain = $player_actions['grain'];
+        $this->cost = $game->currentChallenge()->handler()->skillResetCost();
         $this->assert(
-            $player_grain === 20,
-            'Player does not have 20 grain to reset skills',
+            $player_grain >= $this->cost,
+            'Player does not have '.$this->cost.' grain to reset skills',
         );
     }
 
@@ -36,7 +39,7 @@ class PlayerResetSkillsInFarm extends Event
                     return $data;
                 }
 
-                $data['grain'] -= 20;
+                $data['grain'] -= $this->cost;
 
                 return $data;
             })

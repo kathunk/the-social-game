@@ -67,7 +67,7 @@ class PlayerMovedInFarm extends Event
         $side = FarmMap::sideBetween($this->origin_space, $this->destination_space);
 
         $this->assert(
-            $origin_is_tunnel || ! in_array($side, FarmMap::blockedSides($space_containing_player)),
+            $origin_is_tunnel || $this->state(GameState::class)->currentChallenge()->handler()->riverIsDry() || ! in_array($side, FarmMap::blockedSides($space_containing_player)),
             'The river is in the way, and there is no bridge',
         );
     }
