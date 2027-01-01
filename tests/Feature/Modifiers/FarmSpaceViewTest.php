@@ -159,6 +159,32 @@ it('hides a trap on the next space, but shows who is there', function () {
     expect(json_encode($nearby))->not->toContain('trap');
 });
 
+it('keeps roads on the map once the player has visited the space, but hides other buildings they cannot see', function () {
+    // B2 is diagonal from the player on A1, so it's out of their scouting range
+    $look_at_diagonal = function (array $visited_by) {
+        ($this->look)([]);
+        $map = $this->game->fresh()->modifiers->firstWhere('class_key', FarmMap::key());
+        $state = ModifierState::load($map->id);
+        $state->modifier_data = collect($state->modifier_data)->map(fn ($s) => FarmMap::label($s) === 'B2'
+            ? [...$s, 'type' => 'grass', 'road_exists' => true, 'mill_exists' => true, 'visited_by_player_ids' => $visited_by]
+            : $s
+        )->toArray();
+        $map->updateModelWithStateData();
+
+        return ($this->dashboard)($this->viewer);
+    };
+
+    $page = $look_at_diagonal([$this->viewer->id])
+        ->assertSeeHtml('data-farm="road-north-south"')
+        ->assertDontSeeHtml('data-farm="mill"');
+    $cell = collect($page->get('modifier_components')[FarmActions::key()]['elements'][0]['cells'])->firstWhere('label', 'B2');
+    expect($cell)->in_view->toBeFalse()->road->toBeTrue()->mill->toBeFalse()->details->toBe(['🛤️ Road']);
+
+    $page = $look_at_diagonal([$this->rival->id])->assertDontSeeHtml('data-farm="road-north-south"');
+    $cell = collect($page->get('modifier_components')[FarmActions::key()]['elements'][0]['cells'])->firstWhere('label', 'B2');
+    expect($cell)->type->toBeNull()->road->toBeFalse()->details->toBe([]);
+});
+
 it('draws the town as one place, with a landmark on each of its spaces', function () {
     $town = collect($this->game->fresh()->modifiers->firstWhere('class_key', FarmMap::key())->modifier_data)->where('type', 'town');
     $page = ($this->dashboard)($this->viewer);

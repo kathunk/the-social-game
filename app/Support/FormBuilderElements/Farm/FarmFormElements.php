@@ -92,7 +92,8 @@ class FarmFormElements implements FormElementProvider
                 'silo' => $shows_silo,
                 'mill' => $in_view !== null && $space['mill_exists'],
                 'watchtower' => $in_view !== null && $space['watchtower_exists'],
-                'road' => $in_view !== null && $space['road_exists'],
+                // like rivers and bridges, roads stay on the map once the player has visited the space
+                'road' => $is_known && $space['road_exists'],
                 'teammates' => $teammates->isNotEmpty(),
                 'rivals' => $in_view !== null && $others->count() > $teammates->count(),
                 'rivers' => $rivers,
@@ -110,8 +111,8 @@ class FarmFormElements implements FormElementProvider
                 'details' => collect([
                     $shows_field ? '🌾 Level '.$field['level'].' field, '.$field['stage'].' ('.$team_names->get($field['owner_team_id'], 'no owner').')' : null,
                     $shows_silo ? '🛖 Level '.$silo['level'].' silo ('.$team_names->get($silo['owner_team_id'], 'no owner').')' : null,
+                    $is_known && $space['road_exists'] ? '🛤️ Road' : null,
                     ...($in_view === null ? [] : [
-                        $space['road_exists'] ? '🛤️ Road' : null,
                         $space['mill_exists'] ? '⚙️ Mill' : null,
                         $space['watchtower_exists'] ? '🔭 Watchtower' : null,
                         $space['walls_exist'] ? '🧱 Walls' : null,
