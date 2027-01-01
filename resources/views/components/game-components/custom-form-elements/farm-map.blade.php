@@ -103,7 +103,7 @@
                     $isPlayerSpace = $player_space && ($x === $player_space['x-index'] && $y === $player_space['y-index']);
                     $isAccessible = $accessible_coordinates->contains(fn($coord) => $coord['x'] === $x && $coord['y'] === $y);
                     $coordinate = chr(65 + $x) . ($y + 1); // Convert x,y to A1 format
-                    $selectedValue = $this->round_properties[\App\Modifiers\Classes\FarmMap::key()][$element['property_name']] ?? null;
+                    $selectedValue = $this->round_properties[\App\Modifiers\Farm\FarmMap::key()][$element['property_name']] ?? null;
                     $isSelected = $selectedValue === $coordinate;
                     $isScoutable = collect($element['scoutable_spaces'])->contains(fn($space) => $space['x-index'] === $x && $space['y-index'] === $y);
                     $isClickable = $isAccessible || $isScoutable;
@@ -149,7 +149,7 @@
                 <div
                     wire:key="farm-map-cell-{{ $x }}-{{ $y }}"
                     style="{{ $border }} padding: 1px; min-height: 10px; display: flex; align-items: center; justify-content: center; {{ $bgColor }} cursor: pointer;"
-                    wire:click="$set('round_properties.{{ \App\Modifiers\Classes\FarmMap::key() }}.{{ $element['property_name'] }}', '{{ $coordinate }}')"
+                    wire:click="$set('round_properties.{{ \App\Modifiers\Farm\FarmMap::key() }}.{{ $element['property_name'] }}', '{{ $coordinate }}')"
                     x-on:click="selectedScoutSpace = {{ $isScoutable && $spaceData ? json_encode($spaceData) : 'null' }}"
                 >
                     @if(isset($grid[$y][$x]))
@@ -181,7 +181,7 @@
     <!-- Move/Spawn Button -->
     <div class="flex flex-wrap gap-2 mt-4 justify-end">
         @php
-            $selectedValue = $this->round_properties[\App\Modifiers\Classes\FarmMap::key()][$element['property_name']] ?? null;
+            $selectedValue = $this->round_properties[\App\Modifiers\Farm\FarmMap::key()][$element['property_name']] ?? null;
             $isAccessibleSpace = !empty($selectedValue) && in_array($selectedValue, $element['accessible_spaces']);
             $cost = 1;
             $cost_suffix = '';
@@ -190,7 +190,7 @@
             if (!empty($selectedValue) && $player_space) {
                 $x = ord(strtoupper($selectedValue[0])) - 65;
                 $y = intval(substr($selectedValue, 1)) - 1;
-                $cost = \App\Modifiers\Classes\FarmMap::costToMove($player_space, $grid[$y][$x]);
+                $cost = \App\Modifiers\Farm\FarmMap::costToMove($player_space, $grid[$y][$x]);
                 $can_afford_to_move = $element['actions'] >= $cost;
                 $cost_suffix = $cost > 0 ? '💪'.str_repeat('💪', $cost - 1) : '';
             }
@@ -198,18 +198,18 @@
         @if($player_space && $isAccessibleSpace && $can_afford_to_move)
             <x-button
                 wire:loading.attr="disabled"
-                wire:key="button-{{ \App\Modifiers\Classes\FarmMap::key() }}-move"
+                wire:key="button-{{ \App\Modifiers\Farm\FarmMap::key() }}-move"
                 variant="primary"
-                wire:click="callClassAction('move', 'modifier', '{{ \App\Modifiers\Classes\FarmMap::key() }}', null)"
+                wire:click="callClassAction('move', 'modifier', '{{ \App\Modifiers\Farm\FarmMap::key() }}', null)"
             >
                 {{ $cost_suffix }} Move
             </x-button>
         @elseif(!$player_space && !empty($selectedValue))
             <x-button
                 wire:loading.attr="disabled"
-                wire:key="button-{{ \App\Modifiers\Classes\FarmMap::key() }}-spawn"
+                wire:key="button-{{ \App\Modifiers\Farm\FarmMap::key() }}-spawn"
                 variant="primary"
-                wire:click="callClassAction('move', 'modifier', '{{ \App\Modifiers\Classes\FarmMap::key() }}', null)"
+                wire:click="callClassAction('move', 'modifier', '{{ \App\Modifiers\Farm\FarmMap::key() }}', null)"
             >
                 🏠 Spawn
             </x-button>
