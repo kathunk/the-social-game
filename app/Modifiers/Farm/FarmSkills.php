@@ -23,24 +23,27 @@ class FarmSkills extends BaseModifierClass
     const SKILLS = [
         'brute' => [
             'name' => 'Brute',
-            'level_1' => 'Seize and defend Silos and Fields',
+            'level_1' => 'Seize and defend Silos and Fields, and destroy Bridges',
             'level_2' => '+2 Seize and defense of structures, and spend fewer actions to seize',
             'level_3' => '+3 Seize and defense of structures, and spend fewer actions to seize',
             'long_description' => "You are strong, and make all of your teammates more powerful. 
                 Each of them gains special actions when on a space with you. You can seize and defend 
                 Silos and Fields. Currently you have +1 Attack and Defense. By standing on a space with 
                 one of your team's structures, you passively add to its defense. In order to seize an 
-                opponent's structure, you must have more Attack than it has defense. You also have some 
+                opponent's structure, you must have more Attack than it has defense. You can destroy any bridge 
+                next to your space, except in town. You also have some 
                 special collaborative abilities. If you and an ally Thief are on a space with an oppoenent's 
                 field, you may burn it.",
         ],
         'builder' => [
             'name' => 'Builder',
-            'level_1' => 'Build Roads, Silos, Watchtowers, and Traps',
+            'level_1' => 'Build Bridges, Mills, Roads, Silos, Watchtowers, and Traps',
             'level_2' => 'Build larger Silos, and spend fewer actions to build',
             'level_3' => 'Build larger Silos, and spend fewer actions to build',
             'long_description' => "You build the infrastructure your team will use to thrive. You can build Silos 
-                on your own, which your team can use to stockpile grain. When on a space with an ally Farmer, you 
+                on your own, which your team can use to stockpile grain. You can also bridge the river on your own, one side
+                of a space at a time, but any team can cross your bridges. Your mills
+                let anyone grind grain into flour, which takes up half the room. When on a space with an ally Farmer, you 
                 can build roads on grass and desert, to move longer distances. When on a space with an ally Brute 
                 (strong as an ox), you can build walls that add defense to your team's structures. When on a space
                 with an ally Thief, you can build traps that rob opponents of 3 actions. When on a space with an 

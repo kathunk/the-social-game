@@ -159,7 +159,7 @@ class FarmTeams extends BaseModifierClass
 
         if ($rival_leaders_on_space->isNotEmpty() && ! $existing_request) {
             $form->divider()->subtitle('A rival leader is on your space. You may request to join their team.')
-                ->subtitle('If they accept, you will switch teams and your '.$grain_in_possession.' grain in your grain sack will count towards your new team.')
+                ->subtitle('If they accept, you will switch teams and take the '.$grain_in_possession.' grain in your grain sack with you.')
                 ->when($other_players_on_team->isNotEmpty(), function ($form) {
                     $form->subtitle("Grain in your current team's silos will remain with them.");
                 })

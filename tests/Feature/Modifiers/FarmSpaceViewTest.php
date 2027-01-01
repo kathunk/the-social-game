@@ -1,0 +1,104 @@
+<?php
+
+use App\Challenges\Farm\FarmRound;
+use App\Livewire\GameDashboard;
+use App\Modifiers\Farm\FarmActions;
+use App\Modifiers\Farm\FarmMap;
+use App\Modifiers\Farm\FarmSkills;
+use App\Modifiers\Farm\FarmTeams;
+use App\States\ModifierState;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Livewire\Livewire;
+use Thunk\Verbs\Facades\Verbs;
+
+uses(RefreshDatabase::class);
+
+beforeEach(function () {
+    Verbs::commitImmediately();
+
+    $this->mockGameTemplate(
+        challenges: [['challenge_keys' => [FarmRound::key()], 'duration' => 1000]],
+        type: 'team',
+        modifiers: [FarmMap::key(), FarmActions::key(), FarmSkills::key(), FarmTeams::key()],
+        scoreboard_type: 'hide_until_end',
+    );
+
+    $this->createGame();
+    $this->viewer = $this->createPlayer();
+    $this->rival = $this->createPlayer();
+    $this->game->start();
+
+    $this->dashboard = fn ($player) => Livewire::actingAs($player->user->fresh())
+        ->test(GameDashboard::class, ['game' => $this->game->fresh()]);
+
+    foreach ([[$this->viewer, 'Turnips'], [$this->rival, 'Wombats']] as [$player, $noun]) {
+        ($this->dashboard)($player)
+            ->set('round_properties.'.FarmTeams::key().'.adjective', 'Jejune')
+            ->set('round_properties.'.FarmTeams::key().'.noun', $noun)
+            ->call('callClassAction', 'createTeam', 'modifier', FarmTeams::key())
+            ->assertHasNoErrors();
+    }
+
+    // put both players on one space with the given contents
+    $this->look = function (array $contents) {
+        $map = $this->game->fresh()->modifiers->firstWhere('class_key', FarmMap::key());
+        $state = ModifierState::load($map->id);
+        $state->modifier_data = collect($state->modifier_data)->map(fn ($s) => $s['x-index'] === 0 && $s['y-index'] === 0
+            ? [...$s, 'river_sides' => [], 'bridge_sides' => [], 'type' => 'grass', ...$contents, 'player_ids' => [$this->viewer->id, $this->rival->id]]
+            : [...$s, 'player_ids' => []]
+        )->toArray();
+        $map->updateModelWithStateData();
+
+        return ($this->dashboard)($this->viewer);
+    };
+});
+
+it('draws the river and bridges on the correct sides of the space', function () {
+    ($this->look)(['river_sides' => ['north', 'east'], 'bridge_sides' => ['east']])
+        ->assertSeeHtml('data-farm="river-north"')
+        ->assertSeeHtml('data-farm="river-east"')
+        ->assertSeeHtml('data-farm="bridge-east"')
+        ->assertDontSeeHtml('data-farm="bridge-north"')
+        ->assertDontSeeHtml('data-farm="river-south"')
+        ->assertDontSeeHtml('data-farm="river-west"');
+});
+
+it('draws everything built on the space, and who is there', function () {
+    $team_id = $this->rival->fresh()->team_id;
+
+    ($this->look)([])
+        ->assertSeeHtml('data-farm="viewer"')
+        ->assertSeeHtml('data-farm="leader-red"')
+        ->assertDontSeeHtml('data-farm="mill"')
+        ->assertDontSeeHtml('data-farm="silo"');
+
+    ($this->look)([
+        'road_exists' => true,
+        'walls_exist' => true,
+        'watchtower_exists' => true,
+        'mill_exists' => true,
+        'silo_status' => ['level' => 2, 'owner_team_id' => $team_id, 'amount' => 0, 'flour' => 0, 'capacity' => 40],
+        'field_status' => ['level' => 3, 'owner_team_id' => $team_id, 'stage' => 'sprouts', 'quantity' => 0],
+        'trap_status' => ['level' => 1, 'owner_team_id' => $team_id, 'status' => 'set'],
+        'stash_status' => ['player_owner_id' => $this->rival->id, 'amount' => 5, 'flour' => 0],
+    ])
+        ->assertSeeHtml('data-farm="road"')
+        ->assertSeeHtml('data-farm="walls"')
+        ->assertSeeHtml('data-farm="watchtower"')
+        ->assertSeeHtml('data-farm="mill"')
+        ->assertSeeHtml('data-farm="silo"')
+        ->assertSeeHtml('data-farm="field-sprouts"')
+        ->assertSeeHtml('data-farm="trap"')
+        ->assertDontSeeHtml('data-farm="stash"'); // hidden from a player who can't spot it
+});
+
+it('draws every kind of terrain with images that exist', function (string $type) {
+    $html = ($this->look)(['type' => $type])->assertSeeHtml('data-farm-space="'.$type.'"')->html();
+
+    preg_match_all('#images/farm/medieval-rts/[a-z-]+\.png#', $html, $images);
+
+    expect($images[0])->not->toBeEmpty();
+    foreach ($images[0] as $image) {
+        expect(file_exists(public_path($image)))->toBeTrue("{$image} is missing");
+    }
+})->with(['grass', 'desert', 'swamp', 'mountain', 'volcano', 'fertile_ashland', 'tunnel', 'town']);

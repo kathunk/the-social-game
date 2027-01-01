@@ -63,6 +63,7 @@ class PlayerCreatedStash extends Event
             if ($space['x-index'] === $this->x_index && $space['y-index'] === $this->y_index) {
                 $space['stash_status']['player_owner_id'] = $this->player_id;
                 $space['stash_status']['amount'] = 0;
+                $space['stash_status']['flour'] = 0;
                 $space['history'][] = [
                     'round_number' => $game->currentChallenge()->round_number,
                     'emoji' => '🤫',

@@ -53,7 +53,7 @@ Grid-based simulation with movement, harvesting, building, and team coordination
 - Challenges: `app/Challenges/Farm/`
 - Modifiers: `app/Modifiers/Farm/` (FarmTeams, FarmActions, FarmSkills, FarmMap)
 - Events: `app/Events/Farm/`
-- Custom UI: `app/Support/FormBuilderElements/Farm/FarmFormElements.php` → blade components for `farm-map`, `farm-actions`, and `farm-space-elements/{field,stash,trap}`
+- Custom UI: `app/Support/FormBuilderElements/Farm/FarmFormElements.php` → blade components for `farm-map`, `farm-actions`, and `farm-space` (the top-down view of a space, using the CC0 art in `public/images/farm/medieval-rts/`)
 - Seeder: `database/seeders/Farm/FarmSeeder.php`
 
 ### ChooseSafetyOrDanger

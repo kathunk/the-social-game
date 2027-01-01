@@ -24,9 +24,17 @@ class PlayerWithdrewFromSilo extends Event
 
     public int $amount;
 
+    public string $good = 'grain';
+
     public function validate()
     {
         $game = $this->state(GameState::class);
+
+        $this->assert(
+            in_array($this->good, FarmActions::GOODS),
+            'Only grain and flour can be moved',
+        );
+
         $map_state = $game->modifiers()->firstWhere('class_key', FarmMap::key());
         $actions_state = $game->modifiers()->firstWhere('class_key', FarmActions::key());
         $player_data = $actions_state->modifier_data[$this->player_id];
@@ -46,11 +54,11 @@ class PlayerWithdrewFromSilo extends Event
         );
 
         // Player has enough capacity
-        $player_grain = $player_data['grain'];
+        $player_carried = FarmActions::carried($player_data);
         $player_capacity = $player_data['grain_capacity'];
         $this->assert(
-            $player_grain + $this->amount <= $player_capacity,
-            'Player does not have enough capacity (has '.$player_grain.'/'.$player_capacity.', trying to withdraw '.$this->amount.')',
+            $player_carried + $this->amount <= $player_capacity,
+            'Player does not have enough capacity (has '.$player_carried.'/'.$player_capacity.', trying to withdraw '.$this->amount.')',
         );
 
         // Silo is in space
@@ -60,11 +68,11 @@ class PlayerWithdrewFromSilo extends Event
             'There is no silo in this space',
         );
 
-        // Silo has enough grain to withdraw
-        $silo_amount = $player_space['silo_status']['amount'];
+        // Silo has enough to withdraw
+        $silo_amount = $player_space['silo_status'][FarmActions::storageKey($this->good)];
         $this->assert(
             $silo_amount >= $this->amount,
-            'Silo does not have enough grain (has '.$silo_amount.', trying to withdraw '.$this->amount.')',
+            'Silo does not have enough '.$this->good.' (has '.$silo_amount.', trying to withdraw '.$this->amount.')',
         );
 
         $silo_belongs_to_player = $player_space['silo_status']['owner_team_id'] === $this->team_id;
@@ -92,11 +100,11 @@ class PlayerWithdrewFromSilo extends Event
 
         $map_state->modifier_data = collect($map_state->modifier_data)->map(function ($space) use ($game) {
             if ($space['x-index'] === $this->x_index && $space['y-index'] === $this->y_index) {
-                $space['silo_status']['amount'] -= $this->amount;
+                $space['silo_status'][FarmActions::storageKey($this->good)] -= $this->amount;
                 $space['history'][] = [
                     'round_number' => $game->currentChallenge()->round_number,
                     'emoji' => '📉',
-                    'message' => $this->state(PlayerState::class)->name.' withdrew '.$this->amount.' grain from silo',
+                    'message' => $this->state(PlayerState::class)->name.' withdrew '.$this->amount.' '.$this->good.' from silo',
                 ];
             }
 
@@ -118,7 +126,7 @@ class PlayerWithdrewFromSilo extends Event
                 $action_cost = $silo_belongs_to_player ? 0 : $thief_cost;
 
                 $data['actions'] -= $action_cost;
-                $data['grain'] += $this->amount;
+                $data[$this->good] += $this->amount;
 
                 return $data;
             })->toArray();

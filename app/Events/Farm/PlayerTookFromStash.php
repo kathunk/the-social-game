@@ -43,7 +43,7 @@ class PlayerTookFromStash extends Event
         );
 
         // Stash is in space
-        $stash_exists = $player_space['stash_status']['amount'] > 0 || $player_space['stash_status']['player_owner_id'] !== null;
+        $stash_exists = FarmActions::stored($player_space['stash_status']) > 0 || $player_space['stash_status']['player_owner_id'] !== null;
         $this->assert(
             $stash_exists,
             'There is no stash in this space',
@@ -68,18 +68,20 @@ class PlayerTookFromStash extends Event
             $stash_owner_player = null;
         }
 
-        $player_capacity = $player_data['grain_capacity'] - $player_data['grain'];
-        $stash_amount = $stash_data['amount'];
+        $room_in_sack = $player_data['grain_capacity'] - FarmActions::carried($player_data);
 
-        $amount_to_take = min($player_capacity, $stash_amount);
+        // flour is worth more, so it goes first
+        $flour_to_take = min($room_in_sack, $stash_data['flour']);
+        $grain_to_take = min($room_in_sack - $flour_to_take, $stash_data['amount']);
 
-        $map_state->modifier_data = collect($map_state->modifier_data)->map(function ($space) use ($game, $amount_to_take) {
+        $map_state->modifier_data = collect($map_state->modifier_data)->map(function ($space) use ($game, $grain_to_take, $flour_to_take) {
             if ($space['x-index'] === $this->x_index && $space['y-index'] === $this->y_index) {
-                $space['stash_status']['amount'] -= $amount_to_take;
+                $space['stash_status']['amount'] -= $grain_to_take;
+                $space['stash_status']['flour'] -= $flour_to_take;
                 $space['history'][] = [
                     'round_number' => $game->currentChallenge()->round_number,
                     'emoji' => '📉',
-                    'message' => $this->state(PlayerState::class)->name.' took '.$amount_to_take.' grain from a hidden stash',
+                    'message' => $this->state(PlayerState::class)->name.' took '.$grain_to_take.' grain and '.$flour_to_take.' flour from a hidden stash',
                 ];
             }
 
@@ -88,37 +90,16 @@ class PlayerTookFromStash extends Event
 
         $actions_state = $game->modifiers()->firstWhere('class_key', FarmActions::key());
         $actions_state->modifier_data = collect($actions_state->modifier_data)
-            ->map(function ($data, $player_id) use ($amount_to_take) {
+            ->map(function ($data, $player_id) use ($grain_to_take, $flour_to_take) {
                 if ($player_id !== $this->player_id) {
                     return $data;
                 }
 
-                $data['grain'] += $amount_to_take;
+                $data['grain'] += $grain_to_take;
+                $data['flour'] += $flour_to_take;
 
                 return $data;
             })->toArray();
-
-        // if ($stash_owner_player?->team_id === $this->team_id) {
-        //     return;
-        // }
-
-        // $player_team = $this->state(TeamState::class);
-
-        // $player_team->addToScoreHistory(
-        //     icon: '🤫',
-        //     points: $amount_to_take,
-        //     description: $this->state(PlayerState::class)->name.' took '.$amount_to_take.' grain from a hidden stash.',
-        // );
-
-        // if (! $stash_owner_player) {
-        //     return;
-        // }
-
-        // $stash_owner_player->team()->addToScoreHistory(
-        //     icon: '🤫',
-        //     points: -$amount_to_take,
-        //     description: $this->state(PlayerState::class)->name.' took '.$amount_to_take.' grain from a hidden stash.',
-        // );
     }
 
     public function handle()

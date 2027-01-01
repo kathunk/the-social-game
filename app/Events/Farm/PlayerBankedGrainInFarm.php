@@ -20,9 +20,16 @@ class PlayerBankedGrainInFarm extends Event
 
     public int $amount;
 
+    public string $good = 'grain';
+
     public function validate()
     {
         $game = $this->state(GameState::class);
+
+        $this->assert(
+            in_array($this->good, FarmActions::GOODS),
+            'Only grain and flour can be moved',
+        );
 
         $actions_state = $game->modifiers()->firstWhere('class_key', FarmActions::key());
         $map_state = $game->modifiers()->firstWhere('class_key', FarmMap::key());
@@ -34,10 +41,10 @@ class PlayerBankedGrainInFarm extends Event
             'Player is not on the broker space',
         );
 
-        $player_grain = $actions_state->modifier_data[$this->player_id]['grain'];
+        $player_amount = $actions_state->modifier_data[$this->player_id][$this->good];
         $this->assert(
-            $player_grain >= $this->amount,
-            'Player does not have enough grain to bank',
+            $player_amount >= $this->amount,
+            'Player does not have enough '.$this->good.' to bank',
         );
     }
 
@@ -50,7 +57,7 @@ class PlayerBankedGrainInFarm extends Event
                     return $data;
                 }
 
-                $data['grain'] = $data['grain'] - $this->amount;
+                $data[$this->good] -= $this->amount;
 
                 return $data;
             })->toArray();
@@ -58,7 +65,9 @@ class PlayerBankedGrainInFarm extends Event
 
     public function applyToTeam(TeamState $team)
     {
-        $team->addToScoreHistory('🌾', $this->amount, $this->state(PlayerState::class)->name.' banked '.$this->amount.' grain.');
+        $points = $this->amount * FarmActions::POINTS[$this->good];
+
+        $team->addToScoreHistory('🌾', $points, $this->state(PlayerState::class)->name.' banked '.$this->amount.' '.$this->good.'.');
     }
 
     public function handle()

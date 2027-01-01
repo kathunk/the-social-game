@@ -17,6 +17,14 @@ class FarmMap extends BaseModifierClass
 
     const TYPE = 'team';
 
+    // 'north' is up on the map. Each entry is the step to the neighboring space and the side it touches.
+    const SIDES = [
+        'north' => ['x' => 0, 'y' => -1, 'opposite' => 'south'],
+        'east' => ['x' => 1, 'y' => 0, 'opposite' => 'west'],
+        'south' => ['x' => 0, 'y' => 1, 'opposite' => 'north'],
+        'west' => ['x' => -1, 'y' => 0, 'opposite' => 'east'],
+    ];
+
     public static function key(): string
     {
         return 'farm_map';
@@ -55,8 +63,11 @@ class FarmMap extends BaseModifierClass
                     'stage' => null,
                     'quantity' => 0,
                 ],
+                'river_sides' => [],
+                'bridge_sides' => [],
                 'road_exists' => false,
                 'walls_exist' => false,
+                'mill_exists' => false,
                 'watchtower_exists' => false,
                 'trap_status' => [
                     'owner_team_id' => null,
@@ -67,11 +78,13 @@ class FarmMap extends BaseModifierClass
                     'level' => null,
                     'owner_team_id' => null,
                     'amount' => 0,
+                    'flour' => 0,
                     'capacity' => 0,
                 ],
                 'stash_status' => [
                     'player_owner_id' => null,
                     'amount' => rand(1, 10) > 9 ? rand(1, 20) : 0,
+                    'flour' => 0,
                 ],
                 'npc' => null,
                 'visited_by_player_ids' => [],
@@ -170,7 +183,118 @@ class FarmMap extends BaseModifierClass
             return $space;
         });
 
-        return $spaces->toArray();
+        $river_path = self::generateRiverPath(
+            columns: $spaces_per_row,
+            rows: intdiv($map_size, $spaces_per_row),
+            town_center: [$town_anchor_space['x-index'] + 1, $town_anchor_space['y-index'] + 1],
+        );
+
+        return self::addRiver($spaces->toArray(), $river_path);
+    }
+
+    public static function removeBridge(array $spaces, int $x, int $y, string $side): array
+    {
+        $step = self::SIDES[$side];
+
+        return collect($spaces)->map(function ($space) use ($x, $y, $side, $step) {
+            if ($space['x-index'] === $x && $space['y-index'] === $y) {
+                $space['bridge_sides'] = array_values(array_diff($space['bridge_sides'], [$side]));
+            }
+
+            if ($space['x-index'] === $x + $step['x'] && $space['y-index'] === $y + $step['y']) {
+                $space['bridge_sides'] = array_values(array_diff($space['bridge_sides'], [$step['opposite']]));
+            }
+
+            return $space;
+        })->toArray();
+    }
+
+    /**
+     * The river runs along the borders between spaces, so its path is a list of corners:
+     * corner [x, y] is the top-left corner of the space at x-index x, y-index y.
+     *
+     * It wanders at random from the west edge to the east edge without touching itself or
+     * the north and south edges. Wanders that get stuck or miss the town are thrown away
+     * (about 13 in 14), which keeps every valid river possible without steering it.
+     */
+    public static function generateRiverPath(int $columns, int $rows, array $town_center): array
+    {
+        while (true) {
+            $y = rand(1, $rows - 1);
+            $path = [[0, $y], [1, $y]];
+
+            while (true) {
+                [$x, $y] = end($path);
+
+                if ($x === $columns) {
+                    break;
+                }
+
+                $options = collect([[$x + 1, $y], [$x - 1, $y], [$x, $y + 1], [$x, $y - 1]])
+                    ->filter(fn ($corner) => $corner[0] > 0
+                        && $corner[1] > 0
+                        && $corner[1] < $rows
+                        && ! in_array($corner, $path)
+                    );
+
+                if ($options->isEmpty()) {
+                    continue 2;
+                }
+
+                $path[] = $options->random();
+            }
+
+            if (in_array($town_center, $path)) {
+                return $path;
+            }
+        }
+    }
+
+    public static function addRiver(array $spaces, array $river_path): array
+    {
+        foreach (array_slice($river_path, 1) as $index => [$x, $y]) {
+            [$previous_x, $previous_y] = $river_path[$index];
+
+            // a horizontal stretch has spaces above and below it, a vertical one has spaces left and right
+            [$space_x, $space_y, $side] = $previous_y === $y
+                ? [min($previous_x, $x), $y, 'north']
+                : [$x, min($previous_y, $y), 'west'];
+
+            $spaces = self::addToSide($spaces, $space_x, $space_y, $side, 'river_sides');
+        }
+
+        // the town builds its own bridges
+        foreach ($spaces as $space) {
+            if ($space['type'] !== 'town') {
+                continue;
+            }
+
+            foreach ($space['river_sides'] as $side) {
+                $spaces = self::addToSide($spaces, $space['x-index'], $space['y-index'], $side, 'bridge_sides');
+            }
+        }
+
+        return $spaces;
+    }
+
+    /**
+     * A river or bridge belongs to the border between two spaces, so both of them record it.
+     */
+    public static function addToSide(array $spaces, int $x, int $y, string $side, string $property): array
+    {
+        $step = self::SIDES[$side];
+
+        return collect($spaces)->map(function ($space) use ($x, $y, $side, $property, $step) {
+            if ($space['x-index'] === $x && $space['y-index'] === $y) {
+                $space[$property] = array_values(array_unique([...$space[$property], $side]));
+            }
+
+            if ($space['x-index'] === $x + $step['x'] && $space['y-index'] === $y + $step['y']) {
+                $space[$property] = array_values(array_unique([...$space[$property], $step['opposite']]));
+            }
+
+            return $space;
+        })->toArray();
     }
 
     public function frontendComponent(Player $player): array
@@ -307,6 +431,7 @@ class FarmMap extends BaseModifierClass
                 $field_quantity = $space['field_status']['quantity'];
                 $silo_level = $space['silo_status']['level'];
                 $silo_amount = $space['silo_status']['amount'];
+                $silo_flour = $space['silo_status']['flour'];
                 $road_exists = $space['road_exists'];
                 $walls_exist = $space['walls_exist'];
                 $watchtower_exists = $space['watchtower_exists'];
@@ -326,7 +451,7 @@ class FarmMap extends BaseModifierClass
                     $space['history'][] = [
                         'round_number' => $game_state->currentChallenge()->round_number,
                         'emoji' => '🌋',
-                        'message' => 'Volcano destroyed a level '.$silo_level.' silo with '.$silo_amount.' grain owned by '.$silo_owner->name.'.',
+                        'message' => 'Volcano destroyed a level '.$silo_level.' silo with '.$silo_amount.' grain and '.$silo_flour.' flour owned by '.$silo_owner->name.'.',
                     ];
                 }
 
@@ -335,6 +460,14 @@ class FarmMap extends BaseModifierClass
                         'round_number' => $game_state->currentChallenge()->round_number,
                         'emoji' => '🌋',
                         'message' => 'Volcano destroyed a road.',
+                    ];
+                }
+
+                if ($space['mill_exists']) {
+                    $space['history'][] = [
+                        'round_number' => $game_state->currentChallenge()->round_number,
+                        'emoji' => '🌋',
+                        'message' => 'Volcano destroyed a mill.',
                     ];
                 }
 
@@ -371,10 +504,12 @@ class FarmMap extends BaseModifierClass
                 $space['silo_status']['level'] = null;
                 $space['silo_status']['owner_team_id'] = null;
                 $space['silo_status']['amount'] = 0;
+                $space['silo_status']['flour'] = 0;
                 $space['silo_status']['capacity'] = 0;
 
                 $space['road_exists'] = false;
                 $space['walls_exist'] = false;
+                $space['mill_exists'] = false;
                 $space['watchtower_exists'] = false;
                 $space['trap_status']['owner_team_id'] = null;
                 $space['trap_status']['level'] = null;
@@ -387,9 +522,79 @@ class FarmMap extends BaseModifierClass
 
             return $space;
         })->toArray();
+
+        if ($explosion) {
+            $modifier_state->modifier_data = $this->destroyBridgesTouchingAshland(
+                $modifier_state->modifier_data,
+                $game_state->currentChallenge()->round_number,
+            );
+        }
+    }
+
+    public function destroyBridgesTouchingAshland(array $spaces, int $round_number): array
+    {
+        $ashland = collect($spaces)
+            ->filter(fn ($space) => $space['type'] === 'fertile_ashland')
+            ->map(fn ($space) => [$space['x-index'], $space['y-index']]);
+
+        return collect($spaces)->map(function ($space) use ($ashland, $round_number) {
+            $is_ashland = $ashland->contains([$space['x-index'], $space['y-index']]);
+
+            $destroyed = collect($space['bridge_sides'])->filter(fn ($side) => $is_ashland || $ashland->contains([
+                $space['x-index'] + self::SIDES[$side]['x'],
+                $space['y-index'] + self::SIDES[$side]['y'],
+            ]));
+
+            foreach ($destroyed as $side) {
+                $space['history'][] = [
+                    'round_number' => $round_number,
+                    'emoji' => '🌋',
+                    'message' => 'Volcano destroyed the '.$side.' bridge.',
+                ];
+            }
+
+            $space['bridge_sides'] = collect($space['bridge_sides'])->diff($destroyed)->values()->toArray();
+
+            return $space;
+        })->toArray();
     }
 
     // data helpers
+
+    /**
+     * Sides of a space that have river and no bridge.
+     */
+    public static function blockedSides(array $space): array
+    {
+        return array_values(array_diff($space['river_sides'], $space['bridge_sides']));
+    }
+
+    /**
+     * Sides of a space with a bridge that players can destroy. Town bridges are protected.
+     */
+    public static function smashableSides(array $space, array $spaces): array
+    {
+        $town = collect($spaces)->where('type', 'town');
+
+        if ($space['type'] === 'town') {
+            return [];
+        }
+
+        return array_values(array_filter(
+            $space['bridge_sides'],
+            fn ($side) => ! $town->contains(fn ($town_space) => self::sideBetween($space, $town_space) === $side),
+        ));
+    }
+
+    /**
+     * The side of the origin that touches the destination, or null if they aren't adjacent.
+     */
+    public static function sideBetween(array $origin_space, array $destination_space): ?string
+    {
+        return collect(self::SIDES)->search(fn ($step) => $origin_space['x-index'] + $step['x'] === $destination_space['x-index']
+            && $origin_space['y-index'] + $step['y'] === $destination_space['y-index']
+        ) ?: null;
+    }
 
     public function playerActions(Player $player)
     {
@@ -448,29 +653,20 @@ class FarmMap extends BaseModifierClass
                 })->toArray();
         }
 
-        $player_x = $player_space['x-index'];
-        $player_y = $player_space['y-index'];
+        $blocked_sides = self::blockedSides($player_space);
 
-        // Create a map for quick space lookup by coordinates
-        $space_map = collect($spaces)->keyBy(function ($space) {
-            return $space['x-index'].','.$space['y-index'];
-        });
+        // adjacent spaces that aren't across an unbridged river
+        return collect($spaces)
+            ->filter(function ($space) use ($player_space, $blocked_sides) {
+                $side = self::sideBetween($player_space, $space);
 
-        $immediate_adjacent = [
-            ['x' => $player_x + 1, 'y' => $player_y],
-            ['x' => $player_x - 1, 'y' => $player_y],
-            ['x' => $player_x, 'y' => $player_y + 1],
-            ['x' => $player_x, 'y' => $player_y - 1],
-        ];
+                return $side !== null && ! in_array($side, $blocked_sides);
+            })
+            ->mapWithKeys(function ($space) {
+                $pretty = chr(65 + $space['x-index']).($space['y-index'] + 1);
 
-        // Convert immediate adjacent spaces to pretty format
-        return collect($immediate_adjacent)->mapWithKeys(function ($coords) use ($space_map) {
-            $pretty = chr(65 + $coords['x']).($coords['y'] + 1);
-
-            $space = $space_map->get($coords['x'].','.$coords['y']);
-
-            return [$pretty => $pretty];
-        })->toArray();
+                return [$pretty => $pretty];
+            })->toArray();
     }
 
     // actions

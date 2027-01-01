@@ -16,8 +16,8 @@ it('auto-discovers every game mode\'s form element provider methods', function (
 });
 
 it('does not register protected provider helpers as element methods', function () {
-    // FarmFormElements has protected sprite-config helpers that must stay internal
-    expect(FormElementRegistry::getAll())->not->toHaveKey('buildSpaceSpriteConfig');
+    // FarmFormElements has protected helpers that must stay internal
+    expect(FormElementRegistry::getAll())->not->toHaveKey('playersOnSpace');
 });
 
 it('resolves provider methods through FormBuilder::__call with named arguments', function () {
