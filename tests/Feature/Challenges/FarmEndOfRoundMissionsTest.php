@@ -119,7 +119,7 @@ it('rewards the team with a silo where the king wants it', function () {
     ($this->editSpace)($target, ['silo_status' => ['level' => 1, 'owner_team_id' => $this->players[1]->fresh()->team_id, 'amount' => 0, 'flour' => 0, 'capacity' => 20]]);
     ($this->endRound)();
 
-    expect(($this->scores)())->toBe([0, 10, 0]);
+    expect(($this->scores)())->toBe([0, 20, 0]);
 });
 
 it('gives pilgrims bonus actions in the next round', function () {
@@ -138,6 +138,7 @@ it('pays by team size for players in the four far corners', function () {
     ($this->start)(FarmFourWinds::key());
     ($this->endRound)();
     ($this->hear)($this->players[0])->assertSee('one of the 4 far corners');
+    ($this->goTo)($this->players[0], 'C3');
 
     // half of a team of 2, all of a team of 1, and somebody on an edge
     ($this->goTo)($this->helper, 'A1');
@@ -145,7 +146,7 @@ it('pays by team size for players in the four far corners', function () {
     ($this->goTo)($this->players[2], 'A19');
     ($this->endRound)();
 
-    expect(($this->scores)())->toBe([5, 10, 0]);
+    expect(($this->scores)())->toBe([15, 30, 0]);
 });
 
 it('pays depending on how many teams are in town', function (int $teams_in_town, array $scores) {
@@ -169,9 +170,10 @@ it('rewards teams that are all together', function () {
     ($this->start)(FarmFamilyReunion::key());
     ($this->endRound)();
     ($this->hear)($this->players[0])->assertSee('every player on your team is on the same space');
+    ($this->goTo)($this->players[0], 'H8');
     ($this->endRound)();
 
-    // the first player was still with the crier, and the other teams only have one player
+    // the first player is away from their teammate, and the other teams only have one player
     expect(($this->scores)())->toBe([0, 10, 10]);
 });
 
@@ -277,9 +279,10 @@ it('rewards teams when every player is with a partner', function () {
         ->assertSee('These teams are partners this round')
         ->assertSee('Jejune Turnips')
         ->assertSee('Jejune Wombats');
+    ($this->goTo)($this->players[0], 'H8');
     ($this->endRound)();
 
-    // the helper is with the other team, but their teammate is still with the crier
+    // the helper is with the other team, but their teammate is somewhere else
     expect(($this->scores)())->toBe([0, 50]);
 });
 

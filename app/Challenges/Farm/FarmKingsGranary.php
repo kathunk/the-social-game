@@ -10,9 +10,9 @@ class FarmKingsGranary extends FarmRound
 {
     const NAME = 'The King\'s Granary';
 
-    const DESCRIPTION = 'The team that controls a silo on a chosen space at the end of the round gets 10 points.';
+    const DESCRIPTION = 'The team that controls a silo on a chosen space at the end of the round gets 20 points.';
 
-    const POINTS = 10;
+    const POINTS = 20;
 
     public static function key(): string
     {
