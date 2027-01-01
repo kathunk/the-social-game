@@ -19,3 +19,7 @@
 
 	Follow on Twitter for updates:
 	@KenneyNL
+
+
+academy-blue.png, inn-gold.png and market-stall-red.png are recolored copies of the
+originals, made for this app.

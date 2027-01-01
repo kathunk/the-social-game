@@ -304,13 +304,13 @@
                                     'farm-cell' => true,
                                     'is-here' => $cell['is_here'],
                                     'is-unknown' => ! $cell['type'],
-                                    'is-memory' => $cell['type'] && ! $cell['in_view'],
+                                    'is-memory' => $cell['type'] && ! $cell['in_view'] && $cell['type'] !== 'town',
                                     'is-reachable' => $cell['can_move'],
                                 ])
                             >
                                 @if ($cell['is_here'])
                                     @include('components.game-components.custom-form-elements.farm-space', [
-                                        'space' => $space,
+                                        'space' => [...$space, 'town_edges' => $cell['town_edges']],
                                         'label' => $cell['label'],
                                         'players' => $element['space_players'],
                                         'can_see_stash' => $element['can_see_stash'],
@@ -358,8 +358,6 @@
 
                 @foreach ($cells as $cell)
                     @php
-                        // a little variety, so that a stretch of grass doesn't look like wallpaper
-                        $variety = ['is-a', '', 'is-b', ''][($cell['x'] * 7 + $cell['y'] * 5 + $cell['x'] * $cell['y']) % 4];
                         $name = $cell['type'] ? $type_names[$cell['type']] : null;
                         $about = array_filter([
                             'name' => $name,
@@ -403,9 +401,10 @@
                         @class([
                             'farm-cell',
                             'is-unknown' => ! $name,
-                            'farm-'.$cell['type'].' '.$variety => $name,
+                            'farm-'.$cell['type'] => $name,
                             'is-'.$cell['npc'] => $cell['npc'],
-                            'is-memory' => $name && ! $cell['in_view'],
+                            'is-memory' => $name && ! $cell['in_view'] && $cell['type'] !== 'town',
+                            ...array_map(fn ($side) => 'has-edge-'.$side, $cell['town_edges']),
                             'is-reachable' => $cell['can_move'],
                         ])
                     >@foreach ($cell['rivers'] as $side => $crossing)<div class="farm-river farm-bank is-{{ $side }}"></div><div class="farm-river is-{{ $side }}" data-river="{{ $cell['label'] }}-{{ $side }}{{ $crossing === 'bridge' ? '-bridge' : '' }}"></div><div class="farm-{{ $crossing === 'bridge' ? 'bridge' : 'no-bridge' }} is-{{ $side }}"></div>@endforeach

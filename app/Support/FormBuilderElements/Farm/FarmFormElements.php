@@ -53,9 +53,9 @@ class FarmFormElements implements FormElementProvider
         $blocked_sides = FarmMap::blockedSides($player_space);
 
         $has_visited = fn ($space) => in_array($player->id, $space['visited_by_player_ids']);
-        $sees_rivers_of = fn ($space) => $space !== null && ($has_visited($space) || $scoutable_spaces->has(FarmMap::label($space)));
+        $knows = fn ($space) => $space !== null && ($has_visited($space) || $scoutable_spaces->has(FarmMap::label($space)));
 
-        return $all_spaces->map(function ($space, $label) use ($player, $accessible_spaces, $scoutable_spaces, $player_space, $actions, $all_spaces, $players, $team_names, $here, $blocked_sides, $has_visited, $sees_rivers_of) {
+        return $all_spaces->map(function ($space, $label) use ($player, $accessible_spaces, $scoutable_spaces, $player_space, $actions, $all_spaces, $players, $team_names, $here, $blocked_sides, $has_visited, $knows) {
             $is_here = $label === $here;
             $in_view = $is_here ? $player_space : $scoutable_spaces->get($label);
             $is_known = $in_view !== null || $has_visited($space);
@@ -73,7 +73,7 @@ class FarmFormElements implements FormElementProvider
             // each river side is drawn once, by the space south or east of it
             $rivers = collect($space['river_sides'])
                 ->intersect(['north', 'west'])
-                ->filter(fn ($river_side) => $sees_rivers_of($space) || $sees_rivers_of($all_spaces->get(FarmMap::label([
+                ->filter(fn ($river_side) => $knows($space) || $knows($all_spaces->get(FarmMap::label([
                     'x-index' => $space['x-index'] + FarmMap::SIDES[$river_side]['x'],
                     'y-index' => $space['y-index'] + FarmMap::SIDES[$river_side]['y'],
                 ]))))
@@ -96,6 +96,14 @@ class FarmFormElements implements FormElementProvider
                 'teammates' => $teammates->isNotEmpty(),
                 'rivals' => $in_view !== null && $others->count() > $teammates->count(),
                 'rivers' => $rivers,
+                // the town is drawn as one place, with a border around all 4 of its spaces
+                'town_edges' => $is_known && $space['type'] === 'town'
+                    ? collect(FarmMap::SIDES)->filter(function ($step) use ($space, $all_spaces, $knows) {
+                        $neighbor = $all_spaces->get(FarmMap::label(['x-index' => $space['x-index'] + $step['x'], 'y-index' => $space['y-index'] + $step['y']]));
+
+                        return $knows($neighbor) && $neighbor['type'] !== 'town';
+                    })->keys()->all()
+                    : [],
                 'cost' => $cost,
                 'can_move' => $is_accessible && $actions >= $cost,
                 'blocked_by_river' => ! $is_accessible && in_array($side, $blocked_sides),
@@ -146,6 +154,7 @@ class FarmFormElements implements FormElementProvider
                     'npc' => $cell['npc'],
                     'river_sides' => $space['river_sides'],
                     'bridge_sides' => $space['bridge_sides'],
+                    'town_edges' => $cell['town_edges'],
                     'road_exists' => $cell['road'],
                     'walls_exist' => $cell['in_view'] && $space['walls_exist'],
                     'watchtower_exists' => $cell['watchtower'],

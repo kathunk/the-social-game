@@ -50,10 +50,10 @@
 .farm-grid { display: grid; grid-template-columns: 1.375rem repeat(10, var(--cell)); width: max-content; }
 .farm-axis { position: sticky; z-index: 7; display: flex; align-items: center; justify-content: center; font-size: .6875rem; font-weight: 700; color: #fff6e0; background: var(--wood); }
 .farm-axis.is-column { top: 0; height: 1.25rem; } .farm-axis.is-row { left: 0; } .farm-axis.is-corner { top: 0; left: 0; z-index: 8; }
-.farm-cell { position: relative; width: var(--cell); height: var(--cell); cursor: pointer; touch-action: manipulation; background-color: #b7ccd5; background-position: center; background-repeat: no-repeat; }
-/* clouds hang over land that the player hasn't discovered */
-.farm-cell.is-unknown { background-image: radial-gradient(ellipse at 30% 38%, #dfeaee 0 24%, transparent 25%), radial-gradient(ellipse at 52% 30%, #dfeaee 0 20%, transparent 21%), radial-gradient(ellipse at 66% 70%, #cfdee4 0 22%, transparent 23%); box-shadow: inset 0 0 0 .5px #a3bac4; }
-.farm-cell:not(.is-unknown) { box-shadow: inset 0 0 0 .5px rgb(0 0 0 / .22); }
+.farm-cell { position: relative; width: var(--cell); height: var(--cell); cursor: pointer; touch-action: manipulation; background-color: #8b9193; background-position: center; background-repeat: no-repeat; }
+/* land that the player hasn't discovered is plain gray */
+.farm-cell.is-unknown { background: #8b9193; }
+.farm-cell:not(.is-unknown) { box-shadow: inset 0 0 0 .5px rgb(0 0 0 / .1); }
 .farm-cell > img { position: absolute; pointer-events: none; user-select: none; }
 /* land the player remembers, but can't see right now */
 .farm-cell.is-memory::after { content: ''; position: absolute; inset: 0; background: rgb(240 226 192 / .36); pointer-events: none; }
@@ -61,23 +61,20 @@
 .farm-chosen-cell { z-index: 6; margin: -1px; border: 4px solid var(--sun); border-radius: 5px; filter: drop-shadow(0 0 2px rgb(0 0 0 / .9)); pointer-events: none; }
 .farm-cell:focus-visible { outline: 3px solid #016fbc; outline-offset: -3px; }
 
+/* On the map, each kind of land is its ground and at most one thing on it */
 .farm-grass { background-image: {!! $art('tile-grass') !!}; background-size: 100% 100%; }
-.farm-grass.is-a { background-image: {!! $art('tree') !!}, {!! $art('sprout') !!}, {!! $art('tile-grass') !!}; background-size: 15% auto, 15% auto, 100% 100%; background-position: 10% 12%, 88% 90%, 0 0; }
-.farm-grass.is-b { background-image: {!! $art('pine') !!}, {!! $art('tree') !!}, {!! $art('tile-grass') !!}; background-size: 17% auto, 15% auto, 100% 100%; background-position: 92% 12%, 8% 85%, 0 0; }
-.farm-desert { background-image: {!! $art('red-rock-small') !!}, {!! $art('tile-sand') !!}; background-size: 20% auto, 100% 100%; background-position: 88% 86%, 0 0; }
-.farm-desert.is-a { background-image: {!! $art('red-rocks') !!}, {!! $art('tile-sand') !!}; background-size: 36% auto, 100% 100%; background-position: 8% 12%, 0 0; }
-.farm-desert.is-b { background-image: {!! $art('tile-sand') !!}; background-size: 100% 100%; }
-.farm-mountain { background-image: {!! $art('rocks') !!}, {!! $art('rock') !!}, {!! $art('tile-stone') !!}; background-size: 64% auto, 38% auto, 100% 100%; background-position: 20% 22%, 96% 92%, 0 0; }
-.farm-mountain.is-a { background-image: {!! $art('rocks') !!}, {!! $art('pine') !!}, {!! $art('tile-stone') !!}; background-size: 70% auto, 20% auto, 100% 100%; background-position: 85% 50%, 6% 90%, 0 0; }
-.farm-swamp { background-image: {!! $art('stump') !!}, {!! $art('log') !!}, radial-gradient(ellipse at 42% 55%, #3f6b58 0 30%, #55793f 31% 38%, transparent 39%), linear-gradient(rgb(88 98 32 / .62), rgb(88 98 32 / .62)), {!! $art('tile-grass') !!}; background-size: 15% auto, 42% auto, 100% 100%, 100% 100%, 100% 100%; background-position: 88% 18%, 80% 92%, 0 0, 0 0, 0 0; }
-.farm-fertile_ashland { background-image: {!! $art('berry-bush') !!}, {!! $art('berry-bush') !!}, linear-gradient(rgb(43 26 18 / .5), rgb(43 26 18 / .5)), {!! $art('tile-dirt') !!}; background-size: 28% auto, 24% auto, 100% 100%, 100% 100%; background-position: 10% 14%, 90% 88%, 0 0, 0 0; }
-.farm-ash_heap { background-image: {!! $art('rock-small') !!}, {!! $art('stump') !!}, linear-gradient(rgb(38 36 36 / .72), rgb(38 36 36 / .72)), {!! $art('tile-dirt') !!}; background-size: 26% auto, 14% auto, 100% 100%, 100% 100%; background-position: 20% 25%, 80% 80%, 0 0, 0 0; }
-.farm-volcano { background-image: {!! $art('fire') !!}, {!! $art('red-rocks') !!}, {!! $art('red-rock') !!}, linear-gradient(rgb(59 20 16 / .6), rgb(59 20 16 / .6)), {!! $art('tile-dirt') !!}; background-size: 30% auto, 66% auto, 40% auto, 100% 100%, 100% 100%; background-position: 50% 4%, 30% 72%, 96% 92%, 0 0, 0 0; }
-.farm-tunnel { background-image: radial-gradient(ellipse at 50% 58%, #0c0a09 0 26%, #3c3a38 27% 34%, transparent 35%), {!! $art('rocks') !!}, {!! $art('rocks') !!}, {!! $art('tile-stone') !!}; background-size: 100% 100%, 46% auto, 46% auto, 100% 100%; background-position: 0 0, 0 0, 100% 0, 0 0; }
-.farm-town { background-image: {!! $art('house') !!}, {!! $art('chimney-house') !!}, {!! $art('tile-stone') !!}; background-size: 36% auto, 40% auto, 100% 100%; background-position: 8% 10%, 92% 12%, 0 0; }
-.farm-town.is-professor { background-image: {!! $art('academy') !!}, {!! $art('tile-stone') !!}; background-size: 36% auto, 100% 100%; background-position: 50% 12%, 0 0; }
-.farm-town.is-broker { background-image: {!! $art('inn') !!}, {!! $art('market-stall') !!}, {!! $art('tile-stone') !!}; background-size: 48% auto, 28% auto, 100% 100%; background-position: 10% 10%, 92% 30%, 0 0; }
-.farm-town.is-gossip { background-image: {!! $art('house') !!}, {!! $art('market-stall') !!}, {!! $art('tile-stone') !!}; background-size: 42% auto, 32% auto, 100% 100%; background-position: 10% 10%, 90% 20%, 0 0; }
+.farm-desert { background-image: {!! $art('tile-sand') !!}; background-size: 100% 100%; }
+.farm-mountain { background-image: {!! $art('rocks') !!}, {!! $art('tile-stone') !!}; background-size: 62% auto, 100% 100%; }
+.farm-swamp { background-image: radial-gradient(ellipse at 50% 55%, #3f6b58 0 32%, #55793f 33% 40%, transparent 41%), linear-gradient(rgb(88 98 32 / .62), rgb(88 98 32 / .62)), {!! $art('tile-grass') !!}; background-size: 100% 100%; }
+.farm-fertile_ashland { background-image: {!! $art('berry-bush') !!}, linear-gradient(rgb(43 26 18 / .5), rgb(43 26 18 / .5)), {!! $art('tile-dirt') !!}; background-size: 34% auto, 100% 100%, 100% 100%; }
+.farm-ash_heap { background-image: {!! $art('rock-small') !!}, linear-gradient(rgb(38 36 36 / .72), rgb(38 36 36 / .72)), {!! $art('tile-dirt') !!}; background-size: 30% auto, 100% 100%, 100% 100%; }
+.farm-volcano { background-image: {!! $art('fire') !!}, {!! $art('red-rocks') !!}, linear-gradient(rgb(59 20 16 / .6), rgb(59 20 16 / .6)), {!! $art('tile-dirt') !!}; background-size: 30% auto, 70% auto, 100% 100%, 100% 100%; background-position: 50% 4%, 50% 80%, 0 0, 0 0; }
+.farm-tunnel { background-image: radial-gradient(ellipse at 50% 55%, #0c0a09 0 32%, #3c3a38 33% 42%, transparent 43%), {!! $art('tile-stone') !!}; background-size: 100% 100%; }
+/* the town's 4 spaces share paving and a border, and each has its own landmark */
+.farm-town { --landmark: {!! $art('house') !!}; background: var(--landmark) 50% 40% / auto 72% no-repeat #dfc39a; }
+.farm-town.is-professor { --landmark: {!! $art('academy-blue') !!}; } .farm-town.is-broker { --landmark: {!! $art('market-stall-red') !!}; } .farm-town.is-gossip { --landmark: {!! $art('inn-gold') !!}; }
+.farm-cell.farm-town { --n: 0px; --e: 0px; --s: 0px; --w: 0px; box-shadow: inset 0 var(--n) #8f5a3c, inset calc(var(--e) * -1) 0 #8f5a3c, inset 0 calc(var(--s) * -1) #8f5a3c, inset var(--w) 0 #8f5a3c; }
+.has-edge-north { --n: 2px !important; } .has-edge-east { --e: 2px !important; } .has-edge-south { --s: 2px !important; } .has-edge-west { --w: 2px !important; }
 
 /* Rivers run along the borders between spaces, over sandy banks */
 .farm-river { --half: max(2px, calc(var(--cell) * .055)); position: absolute; z-index: 2; background: #3f9be0; pointer-events: none; }
@@ -117,7 +114,8 @@
 .is-walking > .farm-nearby { position: relative; z-index: 2; } .farm-walk > .is-behind { z-index: 1; }
 .farm-walk > .farm-walker { z-index: 4; grid-template-rows: repeat(3, var(--cell)); } .farm-walker > svg { grid-area: 2 / 2; }
 .is-walking .farm-nearby:not(.farm-walker) .farm-viewer, .is-walking .farm-step:not(.is-label), .is-walking .is-reachable::before { visibility: hidden; }
-/* people would be tiny from up here */
+/* fewer trees and rocks from up here, and people would be tiny */
+.farm-detail { transition: opacity .3s; } .farm-nearby:not(.is-close) .farm-detail { opacity: 0; }
 .farm-viewer, .farm-other { transition: transform .3s ease-out; transform-box: fill-box; transform-origin: 50% 100%; }
 .farm-nearby:not(.is-close) .farm-viewer { transform: scale(1.9); } .farm-nearby:not(.is-close) .farm-other { transform: scale(1.5); }
 .farm-controls-rail { position: absolute; inset: .75rem; z-index: 8; display: flex; align-items: flex-end; pointer-events: none; }

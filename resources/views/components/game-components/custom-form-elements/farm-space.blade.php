@@ -15,7 +15,8 @@
 
     $ground = match ($type) {
         'desert' => 'sand',
-        'mountain', 'town' => 'stone',
+        'mountain' => 'stone',
+        'town' => 'sand',
         'volcano', 'fertile_ashland', 'ash_heap' => 'dirt',
         default => 'grass',
     };
@@ -61,11 +62,12 @@
             ['rocks', 540, 700, 170, 157], ['rocks', 760, 690, 170, 157], ['rock', 590, 590, 150, 126],
             ['rock', 740, 580, 150, 126], ['tree', 130, 420, 60, 145], ['pine', 880, 130, 50, 92],
         ],
+        // one landmark each
         'town' => match ($space['npc'] ?? null) {
-            'professor' => [['academy', 400, 130, 200, 327], ['chimney-house', 680, 200, 190, 175], ['house', 150, 690, 170, 185]],
-            'gossip' => [['house', 160, 180, 190, 207], ['chimney-house', 620, 170, 220, 203], ['market-stall', 420, 200, 150, 188]],
-            'broker' => [['inn', 360, 130, 260, 279], ['market-stall', 680, 210, 150, 188], ['market-stall', 150, 210, 150, 188]],
-            default => [['house', 160, 180, 190, 207], ['chimney-house', 620, 170, 220, 203], ['house', 660, 680, 180, 196]],
+            'professor' => [['academy-blue', 385, 60, 230, 376]],
+            'gossip' => [['inn-gold', 330, 90, 320, 343]],
+            'broker' => [['market-stall-red', 360, 80, 280, 350]],
+            default => [['house', 190, 130, 270, 295], ['chimney-house', 540, 130, 300, 277]],
         },
         default => [],
     };
@@ -118,6 +120,12 @@
             <image href="{{ $art('tile-water') }}" width="181" height="181" />
             <rect width="181" height="181" fill="#2563eb" opacity="0.45" />
         </pattern>
+        @if ($type === 'town')
+            <pattern id="farm-paving-{{ $label }}" width="200" height="200" patternUnits="userSpaceOnUse">
+                <rect width="200" height="200" fill="#dfc39a" />
+                <path d="M0 50H200M0 150H200M50 50V150M150 150V200M150 0V50" stroke="#c9a878" stroke-width="8" />
+            </pattern>
+        @endif
         <pattern id="farm-wall-{{ $label }}" width="60" height="60" patternUnits="userSpaceOnUse">
             <rect width="60" height="60" fill="#9aa5a8" />
             <path d="M0 0H60M0 30H60M15 0V30M45 30V60" stroke="#667074" stroke-width="6" />
@@ -137,6 +145,11 @@
         <circle cx="540" cy="360" r="210" fill="#5b2c1d" stroke="#3b1a10" stroke-width="16" />
         <circle cx="540" cy="360" r="150" fill="#d9481c" stroke="#8f2b12" stroke-width="14" />
         <circle cx="540" cy="360" r="85" fill="#fbbf24" />
+    @elseif ($type === 'town')
+        <rect width="1000" height="1000" fill="url(#farm-paving-{{ $label }})" />
+        @foreach ($space['town_edges'] as $side)
+            <rect width="1000" height="36" fill="#8f5a3c" transform="rotate({{ ['north' => 0, 'east' => 90, 'south' => 180, 'west' => 270][$side] }} 500 500)" />
+        @endforeach
     @elseif ($type === 'tunnel')
         <ellipse cx="735" cy="720" rx="130" ry="95" fill="#0b0b0b" />
     @endif
@@ -149,8 +162,8 @@
         </g>
     @endif
 
-    @foreach ($scenery as [$image, $x, $y, $width, $height])
-        <image href="{{ $art($image) }}" x="{{ $x }}" y="{{ $y }}" width="{{ $width }}" height="{{ $height }}" />
+    @foreach (array_values($scenery) as $i => [$image, $x, $y, $width, $height])
+        <image @class(['farm-detail' => $i > 1 && in_array($type, ['grass', 'desert', 'swamp', 'mountain'])]) href="{{ $art($image) }}" x="{{ $x }}" y="{{ $y }}" width="{{ $width }}" height="{{ $height }}" />
     @endforeach
 
     @if ($space['walls_exist'])

@@ -158,6 +158,24 @@ it('hides a trap on the next space, but shows who is there', function () {
     expect(json_encode($nearby))->not->toContain('trap');
 });
 
+it('draws the town as one place, with a landmark on each of its spaces', function () {
+    $town = collect($this->game->fresh()->modifiers->firstWhere('class_key', FarmMap::key())->modifier_data)->where('type', 'town');
+    $page = ($this->dashboard)($this->viewer);
+    $cells = collect($page->get('modifier_components')[FarmActions::key()]['elements'][0]['cells'])->keyBy('label');
+    $here = $cells->firstWhere('is_here', true);
+    $is_left = $here['x'] === $town->min('x-index');
+    $is_top = $here['y'] === $town->min('y-index');
+
+    // the border is only on the 2 sides that face out of town
+    expect($here['town_edges'])->toEqualCanonicalizing([$is_top ? 'north' : 'south', $is_left ? 'west' : 'east']);
+    expect($cells->where('type', '!=', 'town')->pluck('town_edges')->flatten())->toBeEmpty();
+
+    foreach (['professor' => 'academy-blue', 'gossip' => 'inn-gold', 'broker' => 'market-stall-red', null => 'house'] as $npc => $landmark) {
+        ($this->look)(['type' => 'town', 'npc' => $npc ?: null])->assertSeeHtml('medieval-rts/'.$landmark.'.png');
+        expect(file_exists(public_path('images/farm/medieval-rts/'.$landmark.'.png')))->toBeTrue();
+    }
+});
+
 it('opens the whole map in the secret tunnel, since it leads anywhere', function () {
     ($this->look)([])->assertSeeHtml('data-farm-opens-on=""');
     ($this->look)(['type' => 'tunnel'])->assertSeeHtml('data-farm-opens-on="map"');
