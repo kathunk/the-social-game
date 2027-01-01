@@ -52,13 +52,14 @@ class FarmFormElements implements FormElementProvider
     /**
      * Counts down to a moment, then refreshes the dashboard. A moment of null is after the game ends.
      */
-    public function farmCountdown(FormBuilder $form, string $label, ?Carbon $moment, string $never): void
+    public function farmCountdown(FormBuilder $form, string $label, ?Carbon $moment, string $never, bool $show_time = false): void
     {
         $form->addElement([
             'type' => 'farm_countdown',
             'label' => $label,
             'moment' => $moment?->getTimestampMs(),
             'never' => $never,
+            'show_time' => $show_time,
         ]);
     }
 
@@ -66,6 +67,9 @@ class FarmFormElements implements FormElementProvider
         FormBuilder $form,
         bool $can_bank_grain,
         array $merchant_prices,
+        ?Carbon $merchant_prices_drop_at,
+        int $skill_reset_cost,
+        bool $river_is_dry,
         array $player_actions,
         ?Carbon $next_action_at,
         ?Carbon $field_ripens_at,
@@ -176,7 +180,7 @@ class FarmFormElements implements FormElementProvider
         if ($player_space['npc'] === 'professor') {
             $form->divider()
                 ->title('Welcome to the academy')
-                ->subtitle('In exchange for 20 grain, you can reset your skills, and reallocate your XP to other skills.')
+                ->subtitle(($skill_reset_cost > 0 ? 'In exchange for '.$skill_reset_cost.' grain' : 'For free, this round only').', you can reset your skills, and reallocate your XP to other skills.')
                 ->when($can_reset_skills, function ($builder) {
                     $builder->buttonGroup()
                         ->button('Reset skills', 'resetSkills')
@@ -190,6 +194,7 @@ class FarmFormElements implements FormElementProvider
             $form->divider()
                 ->title('Welcome to the grain exchange')
                 ->subtitle($this->merchantDescription($merchant_prices))
+                ->when($merchant_prices_drop_at !== null, fn ($builder) => $builder->farmCountdown('📉 Prices drop in', $merchant_prices_drop_at, ''))
                 ->when($can_bank_grain, function ($builder) use ($player_actions, $merchant_prices) {
                     $options = $this->goodsOptions(
                         isset($merchant_prices['grain']) ? $player_actions['grain'] : 0,
@@ -317,6 +322,7 @@ class FarmFormElements implements FormElementProvider
             $form->divider()
                 ->title('Mill')
                 ->subtitle('Anyone can grind '.FarmActions::GRAIN_PER_FLOUR.' grain into 1 flour here. It takes up less room in sacks and silos, and is worth just as much in town.')
+                ->when($river_is_dry, fn ($builder) => $builder->subtitle('The river is dry, so the mill is not working.'))
                 ->when($can_grind_grain, function ($builder) use ($max_flour) {
                     $builder->select(
                         label: 'Flour to make',

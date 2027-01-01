@@ -4,17 +4,25 @@ namespace Database\Seeders\Farm;
 
 // use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 
+use App\Challenges\Farm\FarmAlmsForThePoor;
 use App\Challenges\Farm\FarmBakersWeek;
 use App\Challenges\Farm\FarmBlight;
 use App\Challenges\Farm\FarmDayOfRest;
+use App\Challenges\Farm\FarmDrought;
 use App\Challenges\Farm\FarmEagleEye;
 use App\Challenges\Farm\FarmFamilyReunion;
 use App\Challenges\Farm\FarmFlood;
 use App\Challenges\Farm\FarmFourWinds;
+use App\Challenges\Farm\FarmGleaners;
+use App\Challenges\Farm\FarmGlut;
 use App\Challenges\Farm\FarmHarvestFestival;
+use App\Challenges\Farm\FarmHonorAmongThieves;
 use App\Challenges\Farm\FarmKingsGranary;
 use App\Challenges\Farm\FarmLocusts;
+use App\Challenges\Farm\FarmNightSchool;
 use App\Challenges\Farm\FarmPilgrimage;
+use App\Challenges\Farm\FarmPoachingSeason;
+use App\Challenges\Farm\FarmRumblingMountain;
 use App\Challenges\Farm\FarmStrangeBedfellows;
 use App\Challenges\Farm\FarmTaxDay;
 use App\Challenges\Farm\FarmThreesACrowd;
@@ -53,10 +61,13 @@ class FarmSeeder extends Seeder
         $mode = GameMode::find($mode_id);
 
         $missions = [
+            FarmAlmsForThePoor::key(),
             FarmBakersWeek::key(),
             FarmEagleEye::key(),
             FarmFamilyReunion::key(),
             FarmFourWinds::key(),
+            FarmGlut::key(),
+            FarmHonorAmongThieves::key(),
             FarmKingsGranary::key(),
             FarmThreesACrowd::key(),
         ];
@@ -68,7 +79,10 @@ class FarmSeeder extends Seeder
         // these only matter if there is another round to play, so they never come up in the last one
         $lasting_missions = [
             FarmDayOfRest::key(),
+            FarmDrought::key(),
+            FarmNightSchool::key(),
             FarmPilgrimage::key(),
+            FarmRumblingMountain::key(),
             FarmTownHall::key(),
         ];
 
@@ -76,7 +90,9 @@ class FarmSeeder extends Seeder
         $middle_missions = [
             FarmBlight::key(),
             FarmFlood::key(),
+            FarmGleaners::key(),
             FarmLocusts::key(),
+            FarmPoachingSeason::key(),
             FarmStrangeBedfellows::key(),
             FarmTaxDay::key(),
         ];

@@ -3,11 +3,14 @@
 namespace App\Challenges\Farm;
 
 use App\Challenges\BaseChallengeClass;
+use App\Challenges\Support\Farm\FarmClock;
 use App\Challenges\Support\Farm\ResolvesFarmMissions;
 use App\Events\Farm\PlayerBoughtNewsInFarm;
 use App\Models\Player;
 use App\Modifiers\Farm\FarmActions;
 use App\Modifiers\Farm\FarmMap;
+use App\States\PlayerState;
+use App\Support\FormBuilder;
 use Illuminate\Support\Collection;
 
 class FarmRound extends BaseChallengeClass
@@ -94,10 +97,14 @@ class FarmRound extends BaseChallengeClass
             ->when(! in_array($npc, ['crier', 'gossip']), fn ($form) => $form->subtitle('📣 The town crier is out in the countryside with news about this round. His companion in town knows more.'))
             ->when($npc === 'crier', fn ($form) => $form->divider()
                 ->title('📣 The town crier')
-                ->subtitle('"Hear ye! '.$this->news().'"'))
+                ->subtitle('"Hear ye! '.$this->news().'"')
+                ->when(true, fn ($form) => $this->addNewsMoment($form)))
             ->when($npc === 'gossip', fn ($form) => $form->divider()
                 ->title('The crier\'s companion')
-                ->when($has_paid, fn ($form) => $form->subtitle('"As I told you: '.$this->news().'"'))
+                ->when($has_paid, function ($form) {
+                    $form->subtitle('"As I told you: '.$this->news().'"');
+                    $this->addNewsMoment($form);
+                })
                 ->when(! $has_paid, fn ($form) => $form
                     ->subtitle('"Something special is going on this round, and I\'ll tell you what it is for '.$this->newsPriceDescription().'. Or you can find my friend the town crier, who tells everyone for free. He is somewhere in '.$this->challenge->challenge_data['crier_hint'].'."')
                     ->buttonGroup()
@@ -113,6 +120,23 @@ class FarmRound extends BaseChallengeClass
     public function mission(): ?string
     {
         return null;
+    }
+
+    /**
+     * A moment to count down to along with the news, with its label and farm time.
+     */
+    public function newsMoment(): ?array
+    {
+        return null;
+    }
+
+    protected function addNewsMoment(FormBuilder $form): void
+    {
+        $news_moment = $this->newsMoment();
+
+        if ($news_moment !== null) {
+            $form->farmCountdown($news_moment['label'], FarmClock::momentOf($this->challenge->game->state(), $news_moment['moment']), 'Not before the game ends', show_time: true);
+        }
     }
 
     protected function news(): string
@@ -152,6 +176,74 @@ class FarmRound extends BaseChallengeClass
     public function merchantPrices(): array
     {
         return FarmActions::POINTS;
+    }
+
+    /**
+     * When the merchant's prices will next drop, in farm time, if they are going to this round.
+     */
+    public function merchantPricesDropAt(): ?float
+    {
+        return null;
+    }
+
+    public function riverIsDry(): bool
+    {
+        return false;
+    }
+
+    public function anyoneCanHarvest(): bool
+    {
+        return false;
+    }
+
+    /**
+     * How much grain the professor charges to reset a player's skills.
+     */
+    public function skillResetCost(): int
+    {
+        return 20;
+    }
+
+    public function canJoinTeam(int $player_id, int $team_id): bool
+    {
+        return true;
+    }
+
+    // These run while an event is being applied, so missions can change state in them.
+
+    public function onGoodsSold(int $team_id, string $good, int $amount): void
+    {
+        // Optional override
+    }
+
+    public function onPickpocketed(int $team_id, int $grain, int $flour): void
+    {
+        // Optional override
+    }
+
+    public function onPlayerRecruited(PlayerState $player, int $team_id): void
+    {
+        // Optional override
+    }
+
+    protected function addToTally(string $key, int $team_id, int $amount): void
+    {
+        $this->challenge_state->challenge_data[$key][$team_id] = ($this->challenge_state->challenge_data[$key][$team_id] ?? 0) + $amount;
+    }
+
+    protected function roundNumber(): int
+    {
+        return ($this->challenge ?? $this->challenge_state)->round_number;
+    }
+
+    /**
+     * How much of this round has passed, from 0 to 1.
+     */
+    protected function timeIntoRound(): float
+    {
+        $game = $this->challenge ? $this->challenge->game->state() : $this->challenge_state->game();
+
+        return min(1, max(0, FarmClock::now($game) - $this->roundNumber()));
     }
 
     public function playerSpace(Player $player): ?array

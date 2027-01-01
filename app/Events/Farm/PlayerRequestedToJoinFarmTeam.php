@@ -26,6 +26,11 @@ class PlayerRequestedToJoinFarmTeam extends Event
             'Player is already on this team',
         );
 
+        $this->assert(
+            $game->currentChallenge()->handler()->canJoinTeam($this->player_id, $this->team_id),
+            'Player already joined this team during this round',
+        );
+
         // Player is on space with team leader
         $map_state = $game->modifiers()->firstWhere('class_key', \App\Modifiers\Farm\FarmMap::key());
         $player_space = collect($map_state->modifier_data)

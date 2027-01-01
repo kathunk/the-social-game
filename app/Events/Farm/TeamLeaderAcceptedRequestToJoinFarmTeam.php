@@ -41,6 +41,11 @@ class TeamLeaderAcceptedRequestToJoinFarmTeam extends Event
             $request_team_id === $this->team_id,
             'Requester has not requested to join this team',
         );
+
+        $this->assert(
+            $game->currentChallenge()->handler()->canJoinTeam($this->requester_id, $this->team_id),
+            'Requester already joined this team during this round',
+        );
     }
 
     public function apply(ModifierState $modifier)

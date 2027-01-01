@@ -2,7 +2,6 @@
 
 namespace App\Modifiers\Farm;
 
-use App\Modifiers\BaseModifierClass;
 use App\Events\Farm\PlayerAbandonedFarmTeam;
 use App\Events\Farm\PlayerBootedFromFarmTeam;
 use App\Events\Farm\PlayerCanceledRequestToJoinFarmTeam;
@@ -10,12 +9,13 @@ use App\Events\Farm\PlayerJoinedFarmTeam;
 use App\Events\Farm\PlayerMovedInFarm;
 use App\Events\Farm\PlayerPromotedToTeamLeaderInFarm;
 use App\Events\Farm\PlayerRequestedToJoinFarmTeam;
-use App\Events\TeamCreated;
 use App\Events\Farm\TeamLeaderAcceptedRequestToJoinFarmTeam;
 use App\Events\Farm\TeamLeaderDeclinedRequestToJoinFarmTeam;
+use App\Events\TeamCreated;
 use App\Models\Game;
 use App\Models\Player;
 use App\Models\Team;
+use App\Modifiers\BaseModifierClass;
 use Illuminate\Support\Collection;
 use Thunk\Verbs\Facades\Verbs;
 
@@ -256,6 +256,7 @@ class FarmTeams extends BaseModifierClass
         return $this->playersOnSpace($player)
             ->filter(fn ($p) => collect($this->modifier->modifier_data['leaders'])->contains($p->id)
                 && $p->team_id !== $player->team_id
+                && $this->modifier->game->currentChallenge->handler()->canJoinTeam($player->id, $p->team_id)
             );
     }
 

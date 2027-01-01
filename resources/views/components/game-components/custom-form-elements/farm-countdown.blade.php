@@ -33,7 +33,9 @@
     }"
 >
     @if ($element['moment'])
-        <x-subheading>{{ $element['label'] }} <span x-text="countdown"></span></x-subheading>
+        <x-subheading>{{ $element['label'] }} <span x-text="countdown"></span>@if ($element['show_time'] ?? false)
+                (<span x-text="new Date(moment).toLocaleString([], { weekday: 'long', hour: 'numeric', minute: '2-digit', second: '2-digit' })"></span>)
+            @endif</x-subheading>
     @else
         <x-subheading>⏳ {{ $element['never'] }}</x-subheading>
     @endif

@@ -23,6 +23,9 @@ class PlayerBankedGrainInFarm extends Event
 
     public string $good = 'grain';
 
+    // points for each, saved because prices can change during a round
+    public ?int $price = null;
+
     public function validate()
     {
         $game = $this->state(GameState::class);
@@ -42,8 +45,10 @@ class PlayerBankedGrainInFarm extends Event
             'Player is not on the broker space',
         );
 
+        $this->price ??= $this->state(ChallengeState::class)->handler()->merchantPrices()[$this->good] ?? null;
+
         $this->assert(
-            isset($this->merchantPrices()[$this->good]),
+            $this->price !== null,
             'The merchant is not buying '.$this->good.' this round',
         );
 
@@ -71,19 +76,20 @@ class PlayerBankedGrainInFarm extends Event
 
     public function applyToTeam(TeamState $team)
     {
-        $points = $this->amount * $this->merchantPrices()[$this->good];
+        $points = $this->amount * $this->price;
 
         $team->addToScoreHistory('🌾', $points, $this->state(PlayerState::class)->name.' banked '.$this->amount.' '.$this->good.'.');
     }
 
-    protected function merchantPrices(): array
+    public function applyToChallenge(ChallengeState $challenge)
     {
-        return $this->state(ChallengeState::class)->handler()->merchantPrices();
+        $challenge->handler()->onGoodsSold($this->team_id, $this->good, $this->amount);
     }
 
     public function handle()
     {
         $this->game()->modifiers->each(fn ($modifier) => $modifier->updateModelWithStateData());
         $this->team()->updateModelWithStateData();
+        $this->challenge()->updateModelWithStateData();
     }
 }

@@ -124,6 +124,8 @@ class PlayerPickpocketedOpponent extends Event
                 return $data;
             })->toArray();
 
+        $game->currentChallenge()->handler()->onPickpocketed($this->team_id, $this->amount, $this->flour_amount);
+
         // $thief_team = $this->state(TeamState::class);
         // $target_team = $target_state->team();
 
@@ -151,6 +153,8 @@ class PlayerPickpocketedOpponent extends Event
     public function handle()
     {
         $this->game()->modifiers->each(fn ($modifier) => $modifier->updateModelWithStateData());
+
+        $this->game()->currentChallenge->updateModelWithStateData();
 
         $this->game()->teams->each(fn ($team) => $team->updateModelWithStateData());
     }

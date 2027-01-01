@@ -56,5 +56,9 @@ jobs:
       - name: Build Assets
         run: npm run build
 
+      # Parallel tests share compiled views, and fail if they race to compile the same one
+      - name: Compile Views
+        run: php artisan view:cache
+
       - name: Run Tests
         run: php ./vendor/bin/pest --parallel

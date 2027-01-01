@@ -2,6 +2,7 @@
 
 namespace App\Modifiers\Farm;
 
+use App\Challenges\Farm\FarmRound;
 use App\Challenges\Support\Farm\FarmClock;
 use App\Events\Farm\PlayerBankedGrainInFarm;
 use App\Events\Farm\PlayerBuiltBridge;
@@ -136,6 +137,9 @@ class FarmActions extends BaseModifierClass
                 can_reset_skills: $this->canResetSkills($player_space, $player_actions),
                 can_bank_grain: $this->canBankGrain($player_space, $player_actions),
                 merchant_prices: $this->merchantPrices(),
+                merchant_prices_drop_at: $this->momentOf($this->round()->merchantPricesDropAt()),
+                skill_reset_cost: $this->round()->skillResetCost(),
+                river_is_dry: $this->round()->riverIsDry(),
                 player: $player,
                 all_leader_ids: $this->allLeaderIds()->toArray(),
                 silo_seize_data: $seize_data,
@@ -401,6 +405,7 @@ class FarmActions extends BaseModifierClass
     public function canGrindGrain(array $player_space, array $player_actions)
     {
         return $player_space['mill_exists']
+            && ! $this->round()->riverIsDry()
             && $player_actions['grain'] >= self::GRAIN_PER_FLOUR;
     }
 
@@ -553,7 +558,7 @@ class FarmActions extends BaseModifierClass
         $can_harvest_opponent_field = ($player_is_thief && $ally_farmer_level && $ally_farmer_level > 0)
             || ($player_is_farmer && $ally_thief_level && $ally_thief_level > 0);
 
-        return $can_harvest_own_field || $can_harvest_opponent_field;
+        return $can_harvest_own_field || $this->round()->anyoneCanHarvest() || $can_harvest_opponent_field;
     }
 
     public function harvestField(Player $player, array $params)
@@ -1055,7 +1060,7 @@ class FarmActions extends BaseModifierClass
     public function canResetSkills(array $player_space, array $player_actions)
     {
         return $player_space['npc'] === 'professor'
-            && $player_actions['grain'] >= 20;
+            && $player_actions['grain'] >= $this->round()->skillResetCost();
     }
 
     public function resetSkills(Player $player, array $params)
@@ -1075,7 +1080,12 @@ class FarmActions extends BaseModifierClass
 
     public function merchantPrices(): array
     {
-        return $this->modifier->game->currentChallenge->handler()->merchantPrices();
+        return $this->round()->merchantPrices();
+    }
+
+    public function round(): FarmRound
+    {
+        return $this->modifier->game->currentChallenge->handler();
     }
 
     public function bankGrain(Player $player, array $params)
