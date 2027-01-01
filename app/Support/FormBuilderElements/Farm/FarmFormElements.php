@@ -7,6 +7,7 @@ use App\Models\Team;
 use App\Modifiers\Farm\FarmActions;
 use App\Support\FormBuilder;
 use App\Support\FormElementProvider;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
 class FarmFormElements implements FormElementProvider
@@ -38,6 +39,9 @@ class FarmFormElements implements FormElementProvider
         FormBuilder $form,
         bool $can_bank_grain,
         array $player_actions,
+        ?Carbon $next_action_at,
+        ?float $seconds_per_action,
+        array $xp,
         array $player_space,
         array $player_skills,
         array $farm_map,
@@ -73,6 +77,9 @@ class FarmFormElements implements FormElementProvider
             'property_name' => 'farm_actions',
             'actions' => $player_actions,
             'limit' => $player_actions['action_limit'],
+            'next_action_at' => $next_action_at?->getTimestampMs(),
+            'seconds_per_action' => $seconds_per_action,
+            'xp' => $xp,
             'player_space' => $player_space,
             'player_skills' => $player_skills,
             'farm_map' => $farm_map,

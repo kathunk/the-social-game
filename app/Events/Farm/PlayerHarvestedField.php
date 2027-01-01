@@ -2,13 +2,13 @@
 
 namespace App\Events\Farm;
 
+use App\Events\Farm\Concerns\SpendsFarmActions;
 use App\Events\Traits\HasActivePlayer;
 use App\Events\Traits\HasGame;
 use App\Events\Traits\HasModifier;
 use App\Events\Traits\HasTeam;
 use App\Modifiers\Farm\FarmActions;
 use App\Modifiers\Farm\FarmMap;
-use App\Modifiers\Farm\FarmSkills;
 use App\States\GameState;
 use App\States\PlayerState;
 use App\States\TeamState;
@@ -16,7 +16,7 @@ use Thunk\Verbs\Event;
 
 class PlayerHarvestedField extends Event
 {
-    use HasActivePlayer, HasGame, HasModifier, HasTeam;
+    use HasActivePlayer, HasGame, HasModifier, HasTeam, SpendsFarmActions;
 
     public int $x_index;
 
@@ -28,20 +28,14 @@ class PlayerHarvestedField extends Event
 
     public int $player_grain;
 
+    protected function actionCost(GameState $game): int
+    {
+        return 3 - $this->skillLevel($game, 'Farmer');
+    }
+
     public function validate()
     {
         $game = $this->state(GameState::class);
-
-        // Player has actions
-        $actions_state = $game->modifiers()->firstWhere('class_key', FarmActions::key());
-        $player_skills = $game->modifiers()->firstWhere('class_key', FarmSkills::key());
-        $farmer_skill = $player_skills->modifier_data[$this->player_id]['skills']['Farmer'];
-        $action_cost = 3 - $farmer_skill;
-
-        $this->assert(
-            $actions_state->modifier_data[$this->player_id]['actions'] >= $action_cost,
-            'Player does not have enough actions to harvest field',
-        );
 
         // Player is in correct space
         $map_state = $game->modifiers()->firstWhere('class_key', FarmMap::key());
@@ -121,20 +115,13 @@ class PlayerHarvestedField extends Event
                 return $space;
             })->toArray();
 
-        $player_skills = $game->modifiers()->firstWhere('class_key', FarmSkills::key())
-            ->modifier_data[$this->player_id]['skills'];
-
         $actions_state = $game->modifiers()->firstWhere('class_key', FarmActions::key());
         $actions_state->modifier_data = collect($actions_state->modifier_data)
-            ->map(function ($data, $player_id) use ($amount_to_harvest, $player_skills) {
+            ->map(function ($data, $player_id) use ($amount_to_harvest) {
                 if ($player_id !== $this->player_id) {
                     return $data;
                 }
 
-                $farmer_level = $player_skills['Farmer'];
-                $action_cost = 3 - $farmer_level;
-
-                $data['actions'] = $data['actions'] - $action_cost;
                 $data['grain'] = $data['grain'] + $amount_to_harvest;
 
                 return $data;

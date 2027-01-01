@@ -2,7 +2,7 @@
 
 namespace App\Modifiers\Farm;
 
-use App\Modifiers\BaseModifierClass;
+use App\Challenges\Support\Farm\FarmClock;
 use App\Events\Farm\PlayerBankedGrainInFarm;
 use App\Events\Farm\PlayerBuiltBridge;
 use App\Events\Farm\PlayerBuiltMill;
@@ -27,9 +27,11 @@ use App\Events\Farm\PlayerUpgradedSilo;
 use App\Events\Farm\PlayerWithdrewFromSilo;
 use App\Models\Player;
 use App\Models\Team;
+use App\Modifiers\BaseModifierClass;
 use App\States\GameState;
 use App\States\ModifierState;
 use App\States\PlayerState;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
 class FarmActions extends BaseModifierClass
@@ -70,7 +72,7 @@ class FarmActions extends BaseModifierClass
             return [];
         }
 
-        $player_actions = $this->modifier->modifier_data[$player->id] ?? [];
+        $player_actions = $this->playerActions($player);
 
         $player_space = collect($this->farmMap()->modifier_data)
             ->filter(fn ($data) => in_array($player->id, $data['player_ids']))->first();
@@ -103,6 +105,9 @@ class FarmActions extends BaseModifierClass
         return $this->form()
             ->farmActions(
                 player_actions: $player_actions,
+                next_action_at: $this->nextActionAt($player_actions),
+                seconds_per_action: $this->secondsPerAction($player_actions),
+                xp: $this->modifier->game->modifiers->firstWhere('class_key', FarmSkills::key())->handler()->xp($player),
                 player_space: $player_space,
                 player_skills: $player_skills,
                 farm_map: $this->farmMap()->modifier_data,
@@ -192,6 +197,75 @@ class FarmActions extends BaseModifierClass
         return [];
     }
 
+    /**
+     * The player's data, with every action they've gained up to now.
+     */
+    public function playerActions(Player $player): array
+    {
+        return self::settle(
+            $this->modifier->modifier_data[$player->id],
+            FarmClock::now($this->modifier->game->state()),
+        );
+    }
+
+    /**
+     * Actions refill continuously, so we only store how many a player had at a given farm time.
+     * This adds the whole actions they've gained since then, and keeps any progress to the next one.
+     */
+    public static function settle(array $player_data, float $farm_time): array
+    {
+        $limit = $player_data['action_limit'];
+        $per_round = $player_data['actions_gained_per_round'];
+
+        // a full player isn't on their way to another action
+        if ($player_data['actions'] >= $limit) {
+            return [...$player_data, 'actions_settled_at' => $farm_time];
+        }
+
+        // the small nudge stops float rounding from holding back an action that's due exactly now
+        $gained = max(0, (int) floor(($farm_time - $player_data['actions_settled_at']) * $per_round + 0.000001));
+
+        if ($limit <= $player_data['actions'] + $gained) {
+            return [...$player_data, 'actions' => $limit, 'actions_settled_at' => $farm_time];
+        }
+
+        return [
+            ...$player_data,
+            'actions' => $player_data['actions'] + $gained,
+            'actions_settled_at' => $player_data['actions_settled_at'] + $gained / $per_round,
+        ];
+    }
+
+    public static function spend(array $player_data, int $cost, int $lost, float $farm_time): array
+    {
+        $player_data = self::settle($player_data, $farm_time);
+
+        return [
+            ...$player_data,
+            'actions' => $player_data['actions'] - $cost - $lost,
+            'actions_spent' => $player_data['actions_spent'] + $cost,
+        ];
+    }
+
+    public function nextActionAt(array $player_actions): ?Carbon
+    {
+        if ($player_actions['actions'] >= $player_actions['action_limit']) {
+            return null;
+        }
+
+        return FarmClock::momentOf(
+            $this->modifier->game->state(),
+            $player_actions['actions_settled_at'] + 1 / $player_actions['actions_gained_per_round'],
+        );
+    }
+
+    public function secondsPerAction(array $player_actions): ?float
+    {
+        $round_length = FarmClock::roundLengthInSeconds($this->modifier->game->state()->currentChallenge());
+
+        return $round_length === null ? null : $round_length / $player_actions['actions_gained_per_round'];
+    }
+
     public function playerSpace(Player $player)
     {
         return collect($this->farmMap()->modifier_data)
@@ -237,7 +311,7 @@ class FarmActions extends BaseModifierClass
     public function canPlantField(Player $player, array $player_skills, array $player_space, array $ally_skills)
     {
         $cost = 4 - $player_skills['Farmer'];
-        $actions = $this->modifier->modifier_data[$player->id]['actions'];
+        $actions = $this->playerActions($player)['actions'];
         $type = $player_space['type'];
         $ally_brute_level = $this->allySkillLevelOnSpace('Brute', $player_space, $ally_skills);
         $ally_builder_level = $this->allySkillLevelOnSpace('Builder', $player_space, $ally_skills);
@@ -274,8 +348,8 @@ class FarmActions extends BaseModifierClass
 
     public function canBuildSilo(Player $player, array $player_skills, array $player_space)
     {
-        return $this->modifier->modifier_data[$player->id]['actions'] > 0
-            && $player_skills['Builder'] > 0
+        return $player_skills['Builder'] > 0
+            && $this->playerActions($player)['actions'] >= 4 - $player_skills['Builder']
             && ($player_space['silo_status']['level'] ?? null) === null
             && $player_space['type'] !== 'swamp'
             && $player_space['type'] !== 'volcano'
@@ -302,7 +376,7 @@ class FarmActions extends BaseModifierClass
     public function canBuildMill(Player $player, array $player_skills, array $player_space)
     {
         return $player_skills['Builder'] > 0
-            && $this->modifier->modifier_data[$player->id]['actions'] >= 4 - $player_skills['Builder']
+            && $this->playerActions($player)['actions'] >= 4 - $player_skills['Builder']
             && ! $player_space['mill_exists']
             && ! in_array($player_space['type'], ['swamp', 'volcano', 'ash_heap', 'town']);
     }
@@ -344,7 +418,7 @@ class FarmActions extends BaseModifierClass
 
     public function canUpgradeSilo(Player $player, array $player_skills, array $player_space)
     {
-        return $this->modifier->modifier_data[$player->id]['actions'] > 0
+        return $this->playerActions($player)['actions'] > 0
             && $player_skills['Builder'] > $player_space['silo_status']['level']
             && $player_space['silo_status']['owner_team_id'] === $player->team_id;
     }
@@ -396,7 +470,7 @@ class FarmActions extends BaseModifierClass
 
         $actions_cost = 4 - $player_thief_level;
 
-        if ($this->modifier->modifier_data[$player->id]['actions'] < $actions_cost) {
+        if ($this->playerActions($player)['actions'] < $actions_cost) {
             return false;
         }
 
@@ -459,7 +533,7 @@ class FarmActions extends BaseModifierClass
         $farmer_level = $player_skills['Farmer'];
         $action_cost = 3 - $farmer_level;
 
-        if ($this->modifier->modifier_data[$player->id]['actions'] < $action_cost) {
+        if ($this->playerActions($player)['actions'] < $action_cost) {
             return false;
         }
 
@@ -511,7 +585,7 @@ class FarmActions extends BaseModifierClass
 
         $action_cost = 4 - max($player_skills['Thief'], $player_skills['Scout']);
 
-        if ($this->modifier->modifier_data[$player->id]['actions'] < $action_cost) {
+        if ($this->playerActions($player)['actions'] < $action_cost) {
             return false;
         }
 
@@ -609,7 +683,7 @@ class FarmActions extends BaseModifierClass
 
         $action_cost = 4 - max($player_skills['Thief'], $player_skills['Brute']);
 
-        if ($this->modifier->modifier_data[$player->id]['actions'] < $action_cost) {
+        if ($this->playerActions($player)['actions'] < $action_cost) {
             return false;
         }
 
@@ -1009,12 +1083,14 @@ class FarmActions extends BaseModifierClass
         );
     }
 
-    public function initializePlayerActions(ModifierState $modifier_state, int $player_id)
+    public function initializePlayerActions(ModifierState $modifier_state, int $player_id, float $farm_time)
     {
         $modifier_state->modifier_data[$player_id] = [
-            'actions' => 100,
+            'actions' => 10,
+            'actions_settled_at' => $farm_time,
+            'actions_spent' => 0,
             'action_limit' => 20,
-            'actions_gained_per_round' => 10,
+            'actions_gained_per_round' => 50,
             'grain' => 0,
             'flour' => 0,
             'grain_capacity' => 20,
@@ -1026,7 +1102,7 @@ class FarmActions extends BaseModifierClass
         ModifierState $modifier_state,
     ) {
         $game_state->player_ids->each(function ($player_id) use ($modifier_state) {
-            $this->initializePlayerActions($modifier_state, $player_id);
+            $this->initializePlayerActions($modifier_state, $player_id, farm_time: 1);
         });
     }
 
@@ -1035,30 +1111,9 @@ class FarmActions extends BaseModifierClass
         GameState $game_state,
         ModifierState $modifier_state,
     ) {
-        $this->initializePlayerActions($modifier_state, $player_state->id);
-    }
+        $round_number = $game_state->challenges()->firstWhere('status', 'active')?->round_number ?? 1;
 
-    public function onChallengeEnded(GameState $game_state)
-    {
-        $modifier_state = $game_state->modifiers()->firstWhere('class_key', self::key());
-
-        $modifier_state->modifier_data = collect($modifier_state->modifier_data)
-            ->map(function ($data, $player_id) {
-                $actions_to_gain = $data['actions_gained_per_round'];
-                $current_actions = $data['actions'];
-                $limit = $data['action_limit'];
-
-                $new_actions = min($current_actions + $actions_to_gain, $limit);
-
-                return [
-                    'actions' => $new_actions,
-                    'action_limit' => $limit,
-                    'actions_gained_per_round' => $actions_to_gain,
-                    'grain' => $data['grain'],
-                    'flour' => $data['flour'],
-                    'grain_capacity' => $data['grain_capacity'],
-                ];
-            })->toArray();
+        $this->initializePlayerActions($modifier_state, $player_state->id, farm_time: $round_number);
     }
 
     public function canSeeHistory(Player $player, array $player_skills)

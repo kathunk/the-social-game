@@ -47,12 +47,9 @@ class FarmRound extends BaseChallengeClass
         $is_final_round = $this->challenge->round_number === $this->challenge->game->challenges->count();
 
         $actions = $this->actionsModifier($player);
-        $actions_limit = $actions['action_limit'];
-        $actions_current = $actions['actions'];
-        $actions_gained_per_round = $actions['actions_gained_per_round'];
 
         return $this->form()->title('Round '.$this->challenge->round_number)
-            ->when(! $is_final_round, fn ($form) => $form->subtitle('You will gain '.$actions_gained_per_round.' actions at the end of this round, but you can only hold up to '.$actions_limit.' actions at a time.'))
+            ->when(! $is_final_round, fn ($form) => $form->subtitle('You will gain '.$actions['actions_gained_per_round'].' actions over the course of this round, but you can only hold up to '.$actions['action_limit'].' at a time.'))
             ->when($is_final_round, fn ($form) => $form->subtitle('This is the final round. Good luck.'))
             ->build();
     }

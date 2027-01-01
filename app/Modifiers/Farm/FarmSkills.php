@@ -2,10 +2,9 @@
 
 namespace App\Modifiers\Farm;
 
-use App\Modifiers\BaseModifierClass;
 use App\Events\Farm\PlayerUpgradedSkillInFarm;
 use App\Models\Player;
-use App\States\ChallengeState;
+use App\Modifiers\BaseModifierClass;
 use App\States\GameState;
 use App\States\ModifierState;
 use App\States\PlayerState;
@@ -17,6 +16,12 @@ class FarmSkills extends BaseModifierClass
     const NAME = 'Farm Skills';
 
     const DESCRIPTION = 'The skills for the farm game.';
+
+    const STARTING_XP = 2;
+
+    const ACTIONS_PER_XP = 10;
+
+    const TOTAL_XP_FOR_LEVEL = [0 => 0, 1 => 1, 2 => 4, 3 => 9];
 
     const TYPE = 'team';
 
@@ -102,14 +107,17 @@ class FarmSkills extends BaseModifierClass
     public function frontendComponentForDedicatedPage(Player $player): array
     {
         $affordable_skills = $this->affordableSkills($player);
+        $xp = $this->xp($player);
 
         $form = $this->form()
             ->title(
-                'Current XP: '.
-                    $this->modifier->modifier_data[$player->id]['xp'],
+                'Current XP: '.$xp['available'],
             )
             ->subtitle(
-                'Each round, you will gain 1 XP. Spend it to upgrade your skills. You can only upgrade 2 different skills. Once you have begun upgrading those skills, all other skills will be disabled for you.',
+                'You gain 1 XP for every '.self::ACTIONS_PER_XP.' actions you spend. You have spent '.$xp['progress'].' of '.self::ACTIONS_PER_XP.' towards the next one.',
+            )
+            ->subtitle(
+                'Spend XP to upgrade your skills. You can only upgrade 2 different skills. Once you have begun upgrading those skills, all other skills will be disabled for you.',
             )
             ->divider()
             ->when(count($affordable_skills) > 0, function ($form) use ($affordable_skills) {
@@ -190,6 +198,27 @@ class FarmSkills extends BaseModifierClass
         ]);
     }
 
+    /**
+     * XP isn't stored. It comes from the actions a player has spent, minus what their skills cost.
+     */
+    public static function xpAvailable(array $skills, int $actions_spent): int
+    {
+        $earned = self::STARTING_XP + intdiv($actions_spent, self::ACTIONS_PER_XP);
+
+        return $earned - collect($skills)->sum(fn ($level) => self::TOTAL_XP_FOR_LEVEL[$level]);
+    }
+
+    public function xp(Player $player): array
+    {
+        $actions_spent = $this->modifier->game->modifiers->firstWhere('class_key', FarmActions::key())
+            ->modifier_data[$player->id]['actions_spent'];
+
+        return [
+            'available' => self::xpAvailable($this->skillLevels($player), $actions_spent),
+            'progress' => $actions_spent % self::ACTIONS_PER_XP,
+        ];
+    }
+
     public function skillLevels(Player $player)
     {
         return $this->modifier->modifier_data[$player->id]['skills'];
@@ -197,7 +226,7 @@ class FarmSkills extends BaseModifierClass
 
     public function affordableSkills(Player $player)
     {
-        $buying_power = $this->modifier->modifier_data[$player->id]['xp'];
+        $buying_power = $this->xp($player)['available'];
         $skills = $this->skillLevels($player);
 
         $existing_skills = collect($skills)->filter(fn ($level) => $level > 0)->keys()->toArray();
@@ -257,44 +286,9 @@ class FarmSkills extends BaseModifierClass
         int $player_id,
     ) {
         $modifier_state->modifier_data[$player_id] = [
-            'xp' => 2,
             'skills' => collect(self::SKILLS)
                 ->mapWithKeys(fn ($skill) => [$skill['name'] => 0])
                 ->toArray(),
         ];
-    }
-
-    public function onChallengeStarted(
-        GameState $game_state,
-        ChallengeState $challenge_state,
-        ModifierState $modifier_state,
-    ) {
-        $modifier_state->modifier_data = collect($modifier_state->modifier_data)
-            ->map(function ($data, $player_id) {
-                return [
-                    'xp' => $data['xp'] + 1,
-                    'skills' => $data['skills'],
-                ];
-            })
-            ->all();
-    }
-
-    public function incrementPlayerXp(
-        ModifierState $modifier_state,
-        int $player_id,
-        int $xp,
-    ) {
-        $modifier_state->modifier_data = collect($modifier_state->modifier_data)
-            ->map(function ($data) use ($player_id, $xp) {
-                if ($player_id !== $data['player_id']) {
-                    return $data;
-                }
-
-                return [
-                    'xp' => $data['xp'] + $xp,
-                    ...$data,
-                ];
-            })
-            ->toArray();
     }
 }

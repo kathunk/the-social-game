@@ -50,14 +50,8 @@ class PlayerResetSkillsInFarm extends Event
                     return $data;
                 }
 
+                // the XP spent on these skills becomes available again
                 foreach ($data['skills'] as $skill_name => $skill_level) {
-                    $data['xp'] += match ($skill_level) {
-                        0 => 0,
-                        1 => 1,
-                        2 => 4,
-                        3 => 9,
-                    };
-
                     $data['skills'][$skill_name] = 0;
                 }
 

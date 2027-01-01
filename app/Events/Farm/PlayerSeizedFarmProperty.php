@@ -2,13 +2,12 @@
 
 namespace App\Events\Farm;
 
+use App\Events\Farm\Concerns\SpendsFarmActions;
 use App\Events\Traits\HasGame;
 use App\Events\Traits\HasModifier;
 use App\Events\Traits\HasPlayer;
 use App\Events\Traits\HasTeam;
-use App\Modifiers\Farm\FarmActions;
 use App\Modifiers\Farm\FarmMap;
-use App\Modifiers\Farm\FarmSkills;
 use App\States\GameState;
 use App\States\PlayerState;
 use App\States\TeamState;
@@ -16,7 +15,7 @@ use Thunk\Verbs\Event;
 
 class PlayerSeizedFarmProperty extends Event
 {
-    use HasGame, HasModifier, HasPlayer, HasTeam;
+    use HasGame, HasModifier, HasPlayer, HasTeam, SpendsFarmActions;
 
     public int $previous_owner_team_id;
 
@@ -28,23 +27,14 @@ class PlayerSeizedFarmProperty extends Event
 
     public ?int $grain_transferred = null;
 
-    // for computation only
-
-    protected int $action_cost;
+    protected function actionCost(GameState $game): int
+    {
+        return 4 - $this->skillLevel($game, 'Brute');
+    }
 
     public function validate()
     {
         $game = $this->state(GameState::class);
-
-        $player_skills = $game->modifiers()->firstWhere('class_key', FarmSkills::key())->modifier_data[$this->player_id]['skills'];
-
-        $player_actions = $game->modifiers()->firstWhere('class_key', FarmActions::key())->modifier_data[$this->player_id]['actions'];
-        $this->action_cost = 4 - $player_skills['Brute'];
-
-        $this->assert(
-            $player_actions >= $this->action_cost,
-            'Player does not have enough actions to seize property',
-        );
 
         // Player is in correct space
         $map_state = $game->modifiers()->firstWhere('class_key', FarmMap::key());
@@ -104,23 +94,6 @@ class PlayerSeizedFarmProperty extends Event
 
             return $space;
         })->toArray();
-
-        if (! isset($this->action_cost)) {
-            $player_skills = $game->modifiers()->firstWhere('class_key', FarmSkills::key())->modifier_data[$this->player_id]['skills'];
-            $this->action_cost = 4 - $player_skills['Brute'];
-        }
-
-        $actions_state = $game->modifiers()->firstWhere('class_key', FarmActions::key());
-        $actions_state->modifier_data = collect($actions_state->modifier_data)
-            ->map(function ($data, $player_id) {
-                if ($player_id !== $this->player_id) {
-                    return $data;
-                }
-
-                $data['actions'] -= $this->action_cost;
-
-                return $data;
-            })->toArray();
     }
 
     public function handle()

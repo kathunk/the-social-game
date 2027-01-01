@@ -5,6 +5,7 @@ namespace App\Events\Farm;
 use App\Events\Traits\HasActivePlayer;
 use App\Events\Traits\HasGame;
 use App\Events\Traits\HasModifier;
+use App\Modifiers\Farm\FarmActions;
 use App\Modifiers\Farm\FarmSkills;
 use App\States\GameState;
 use App\States\ModifierState;
@@ -32,7 +33,8 @@ class PlayerUpgradedSkillInFarm extends Event
         );
 
         // Validate player has enough XP to upgrade skill
-        $player_xp = $player_data['xp'];
+        $actions_state = $game->modifiers()->firstWhere('class_key', FarmActions::key());
+        $player_xp = FarmSkills::xpAvailable($player_data['skills'], $actions_state->modifier_data[$this->player_id]['actions_spent']);
         $this->assert(
             $player_xp >= $this->xp_cost,
             'Player does not have enough XP (has '.$player_xp.', needs '.$this->xp_cost.')',
@@ -72,7 +74,6 @@ class PlayerUpgradedSkillInFarm extends Event
 
                 $data['skills'][$this->skill_name] =
                     $data['skills'][$this->skill_name] + 1;
-                $data['xp'] = $data['xp'] - $this->xp_cost;
 
                 return $data;
             })
