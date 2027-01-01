@@ -357,32 +357,24 @@ class FarmMap extends BaseModifierClass
         $history = collect($this->playerSpace($player)['history'])
             ->filter(fn ($event) => $event['farm_time'] >= $show_since);
 
-        $form = $this->form()
+        $rounds = collect(range((int) floor($show_since), $current_round_number))->mapWithKeys(fn ($round_number) => [
+            $round_number => $history
+                ->filter(fn ($event) => (int) floor($event['farm_time']) === $round_number)
+                ->sortByDesc('farm_time')
+                ->map(fn ($event) => ['emoji' => $event['emoji'], 'message' => $event['message']])
+                ->values()
+                ->toArray(),
+        ]);
+
+        return $this->form()
             ->title('Space History')
             ->subtitle(match ($scout_level) {
                 1 => 'Showing history from the last 4/5 of a round',
                 2 => 'Showing history from the last 2 rounds',
                 3 => 'Showing complete history',
-            });
-
-        foreach (range((int) floor($show_since), $current_round_number) as $round_number) {
-            $form->divider()
-                ->title('Round '.$round_number);
-
-            $events = $history->filter(fn ($event) => (int) floor($event['farm_time']) === $round_number);
-
-            if ($events->isEmpty()) {
-                $form->subtitle('No events for round '.$round_number);
-
-                continue;
-            }
-
-            foreach ($events as $event) {
-                $form->subtitle($event['emoji'].' '.$event['message']);
-            }
-        }
-
-        return $form->build();
+            })
+            ->farmHistory($rounds->toArray())
+            ->build();
     }
 
     public function resolveMidRoundEvents(): void

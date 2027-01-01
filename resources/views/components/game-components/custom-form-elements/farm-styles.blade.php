@@ -122,6 +122,10 @@
 .farm-choice { display: inline-flex; padding: .1875rem; border-radius: .625rem; background: var(--straw); } .farm-choice button { min-height: 2.25rem; padding: 0 .75rem; border-radius: .5rem; font-size: .875rem; cursor: pointer; } .farm-choice button.is-chosen { background: #fff; font-weight: 700; box-shadow: 0 1px 2px rgb(63 42 23 / .3); }
 .farm-select { width: 100%; min-height: 2.75rem; padding: 0 2rem 0 .75rem; border: 2px solid var(--straw-dark); border-radius: .625rem; background-color: #fff; font-size: 1rem; }
 
+.farm-timeline { margin-left: 1.0625rem; border-left: 3px dashed var(--straw-dark); }
+.farm-timeline li { position: relative; padding: .5rem 0 .5rem 1.75rem; min-height: 3rem; font-size: .9375rem; line-height: 1.4; }
+.farm-timeline li > span { position: absolute; left: -1.125rem; top: .25rem; display: grid; place-items: center; width: 2.125rem; height: 2.125rem; border-radius: 50%; background: var(--straw); }
+
 /* The bar with the chosen space stays in reach of a thumb while the map is on screen */
 .farm-chosen { position: sticky; bottom: .5rem; z-index: 20; background: #fffaf0; border: 2px solid var(--wood); border-radius: .75rem; box-shadow: 0 6px 18px rgb(63 42 23 / .28); }
 

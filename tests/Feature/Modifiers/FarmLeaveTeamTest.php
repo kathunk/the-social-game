@@ -79,6 +79,11 @@ afterEach(function () {
 it('does not change the score when a player abandons the team with grain in their sack', function () {
     ($this->team_page)($this->member)
         ->assertSee('Abandon team')
+        ->assertSee('👑 Leader')
+        ->assertDontSee('Boot')
+        ->set('round_properties.'.FarmTeams::key().'.team_id', (string) $this->team->id)
+        ->call('callClassAction', 'requestToJoin', 'modifier', FarmTeams::key())
+        ->assertSeeHtml('role="alert"')
         ->call('callClassAction', 'abandonTeam', 'modifier', FarmTeams::key())
         ->assertHasNoErrors();
 });

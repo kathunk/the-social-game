@@ -301,6 +301,56 @@ class FarmFormElements implements FormElementProvider
         ]);
     }
 
+    /**
+     * People on the team page, with what can be done about each of them.
+     *
+     * @param  iterable<array{id: int, name: string, note: ?string, image: string, buttons: array}>  $people
+     */
+    public function farmPeople(
+        FormBuilder $form,
+        string $title,
+        array $notes = [],
+        iterable $people = [],
+        ?string $property_name = null,
+        array $buttons = [],
+    ): void {
+        $as_buttons = fn (array $buttons) => array_map(
+            fn ($button) => ['type' => 'button', 'style' => '', 'needs_confirmation' => false, ...$button],
+            $buttons,
+        );
+
+        $form->addElement([
+            'type' => 'farm_people',
+            'title' => $title,
+            ...($property_name === null ? [] : ['property_name' => $property_name]),
+            'notes' => array_values(array_filter($notes)),
+            // ids are strings, because JavaScript can't hold numbers this long
+            'people' => collect($people)->map(fn ($person) => [
+                ...$person,
+                'id' => (string) $person['id'],
+                'buttons' => $as_buttons($person['buttons']),
+            ])->values()->toArray(),
+            'buttons' => $as_buttons($buttons),
+        ]);
+    }
+
+    /**
+     * What happened on a space, as a timeline with the newest round first.
+     *
+     * @param  array<int, array<array{emoji: string, message: string}>>  $rounds  events by round number
+     */
+    public function farmHistory(FormBuilder $form, array $rounds): void
+    {
+        $form->addElement([
+            'type' => 'farm_history',
+            'rounds' => collect($rounds)
+                ->map(fn ($events, $number) => ['number' => $number, 'events' => $events])
+                ->sortByDesc('number')
+                ->values()
+                ->toArray(),
+        ]);
+    }
+
     protected function merchantDescription(array $prices): string
     {
         if ($prices === []) {
