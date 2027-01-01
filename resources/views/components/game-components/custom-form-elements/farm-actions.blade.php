@@ -39,9 +39,9 @@
             }
         }
 
-        $skills_modifier_id = $this->player->game->modifiers->firstWhere('class_key', \App\Modifiers\Classes\FarmSkills::key())->id;
-        $teams_modifier_id = $this->player->game->modifiers->firstWhere('class_key', \App\Modifiers\Classes\FarmTeams::key())->id;
-        $map_modifier_id = $this->player->game->modifiers->firstWhere('class_key', \App\Modifiers\Classes\FarmMap::key())->id;
+        $skills_modifier_id = $this->player->game->modifiers->firstWhere('class_key', \App\Modifiers\Farm\FarmSkills::key())->id;
+        $teams_modifier_id = $this->player->game->modifiers->firstWhere('class_key', \App\Modifiers\Farm\FarmTeams::key())->id;
+        $map_modifier_id = $this->player->game->modifiers->firstWhere('class_key', \App\Modifiers\Farm\FarmMap::key())->id;
     @endphp
 
     {{-- Space Information --}}
@@ -98,7 +98,7 @@
                                                 variant="ghost"
                                                 size="xs"
                                                 class="text-xs"
-                                                wire:click="$set('round_properties.{{ \App\Modifiers\Classes\FarmActions::key() }}.pickpocket_target_id', '{{ $other_player->id }}'); $wire.callClassAction('pickpocketOpponent', 'modifier', '{{ \App\Modifiers\Classes\FarmActions::key() }}', null)"
+                                                wire:click="$set('round_properties.{{ \App\Modifiers\Farm\FarmActions::key() }}.pickpocket_target_id', '{{ $other_player->id }}'); $wire.callClassAction('pickpocketOpponent', 'modifier', '{{ \App\Modifiers\Farm\FarmActions::key() }}', null)"
                                             >
                                                 Pickpocket
                                             </flux:button>

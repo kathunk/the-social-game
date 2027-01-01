@@ -54,7 +54,7 @@ Grid-based simulation with movement, harvesting, building, and team coordination
 - Modifiers: `app/Modifiers/Farm/` (FarmTeams, FarmActions, FarmSkills, FarmMap)
 - Events: `app/Events/Farm/`
 - Custom UI: `app/Support/FormBuilderElements/Farm/FarmFormElements.php` → blade components for `farm-map`, `farm-actions`, and `farm-space-elements/{field,stash,trap}`
-- Seeder: `database/seeders/FarmSeeder.php`
+- Seeder: `database/seeders/Farm/FarmSeeder.php`
 
 ### ChooseSafetyOrDanger
 
