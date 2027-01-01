@@ -257,5 +257,6 @@
     @foreach (collect($players)->where('is_viewer', true) as $viewer)
         <ellipse cx="498" cy="628" rx="70" ry="24" fill="#facc15" stroke="#a16207" stroke-width="6" opacity="0.9" />
         <image data-farm="viewer" href="{{ $art($viewer['image']) }}" x="440" y="470" width="116" height="161"><title>You</title></image>
+        <text x="498" y="694" font-size="44" font-weight="bold" text-anchor="middle" fill="#fff" stroke="#000" stroke-width="8" paint-order="stroke">You</text>
     @endforeach
 </svg>
