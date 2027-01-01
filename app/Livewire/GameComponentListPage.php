@@ -25,7 +25,9 @@ class GameComponentListPage extends Component
     #[Computed]
     public function templates()
     {
-        return GameTemplate::all()->sortBy(fn ($t) => $t->name)
+        // Archiving a game mode leaves its templates unarchived. Their pages can't be
+        // opened, and their challenges may have been deleted from the code.
+        return GameTemplate::whereHas('gameMode')->get()->sortBy(fn ($t) => $t->name)
             ->map(function ($t) {
                 return [
                     'name' => $t->name,

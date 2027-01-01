@@ -100,7 +100,7 @@
                                 <flux:text class="whitespace-normal text-xs">
                                     <ul class="list-disc pl-4">
                                         @foreach($template['challenges'] as $challenge)
-                                            <li>{{ App\Challenges\ChallengeRegistry::retrieveFromKey($challenge)::NAME }}</li>
+                                            <li>{{ isset($this->challenges[$challenge]) ? $this->challenges[$challenge]::NAME : $challenge.' (deleted)' }}</li>
                                         @endforeach
                                     </ul>
                                 </flux:text>
