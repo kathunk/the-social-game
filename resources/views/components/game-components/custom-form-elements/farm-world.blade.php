@@ -372,7 +372,8 @@
 
                         // [image, description, style], from back to front
                         $sprites = array_filter([
-                            $cell['road'] ? ['road', '', 'left: 0; top: 32%; width: 100%; height: 42%'] : null,
+                            $cell['road'] ? ['road', '', 'left: 0; top: 29%; width: 100%; height: 42%; rotate: 90deg'] : null,
+                            $cell['road'] ? ['road', 'Road', 'left: 0; top: 29%; width: 100%; height: 42%'] : null,
                             $cell['watchtower'] ? ['watchtower', 'Watchtower', 'left: 6%; top: 4%; width: 23%'] : null,
                             $cell['silo'] ? ['silo', 'Silo', 'left: '.($cell['mill'] ? 30 : 48).'%; top: 5%; width: 36%'] : null,
                             $cell['mill'] ? ['mill', 'Mill', 'right: 8%; top: 5%; width: 22%'] : null,
