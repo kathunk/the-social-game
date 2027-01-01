@@ -27,7 +27,7 @@
                 <div x-show="! editingModifiers" class="flex flex-row gap-2 items-center">
                     <flux:text>
                         @if (count($this->modifiers) > 0)
-                            {{ collect($this->modifiers)->map(fn($m) => App\Modifiers\ModifierRegistry::retrieveFromKey($m)::NAME)->join(', ') }}
+                            {{ collect($this->modifiers)->map(fn($m) => ($class = App\Modifiers\ModifierRegistry::getAll()[$m] ?? null) ? $class::NAME : $m.' (deleted)')->join(', ') }}
                         @else
                             No modifiers selected
                         @endif
@@ -72,7 +72,7 @@
                             <flux:table.cell>
                                 <template x-if="!editing">
                                     <div class="flex flex-row space-x-2 items-center">
-                                        <flux:text class="whitespace-normal break-words">{{ collect($challenge['challenge_keys'])->map(fn($key) => App\Challenges\ChallengeRegistry::retrieveFromKey($key)::NAME)->join(', ') }}</flux:text>
+                                        <flux:text class="whitespace-normal break-words">{{ collect($challenge['challenge_keys'])->map(fn($key) => ($class = App\Challenges\ChallengeRegistry::getAll()[$key] ?? null) ? $class::NAME : $key.' (deleted)')->join(', ') }}</flux:text>
                                         <x-button size="xs" icon="pencil" variant="subtle" @click="editing = true"></x-button>
                                     </div>
                                 </template>
