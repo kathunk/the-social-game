@@ -1,106 +1,253 @@
-<svg width="0" height="0" style="position:absolute">
-  <defs>
-    <!-- Backgrounds using actual images -->
-    <symbol id="bg-grass" viewBox="0 0 1600 1000">
-      <image href="/images/farm/grass.jpg" x="0" y="0" width="1600" height="1000" preserveAspectRatio="xMidYMid slice"/>
-    </symbol>
-    <symbol id="bg-desert" viewBox="0 0 1600 1000">
-      <image href="/images/farm/desert.jpg" x="0" y="0" width="1600" height="1000" preserveAspectRatio="xMidYMid slice"/>
-    </symbol>
-    <symbol id="bg-mountain" viewBox="0 0 1600 1000">
-      <image href="/images/farm/mountain.jpg" x="0" y="0" width="1600" height="1000" preserveAspectRatio="xMidYMid slice"/>
-    </symbol>
-    <symbol id="bg-swamp" viewBox="0 0 1600 1000">
-      <image href="/images/farm/swamp.jpeg" x="0" y="0" width="1600" height="1000" preserveAspectRatio="xMidYMid slice"/>
-    </symbol>
-    <symbol id="bg-ash_heap" viewBox="0 0 1600 1000">
-      <image href="/images/farm/ash_heap.jpeg" x="0" y="0" width="1600" height="1000" preserveAspectRatio="xMidYMid slice"/>
-    </symbol>
-    <symbol id="bg-fertile_ashland" viewBox="0 0 1600 1000">
-      <image href="/images/farm/fertile_ashland.jpg" x="0" y="0" width="1600" height="1000" preserveAspectRatio="xMidYMid slice"/>
-    </symbol>
-    <symbol id="bg-volcano" viewBox="0 0 1600 1000">
-      <image href="/images/farm/volcano.jpg" x="0" y="0" width="1600" height="1000" preserveAspectRatio="xMidYMid slice"/>
-    </symbol>
-    <symbol id="bg-tunnel" viewBox="0 0 1600 1000">
-      <image href="/images/farm/tunnel.png" x="0" y="0" width="1600" height="1000" preserveAspectRatio="xMidYMid slice"/>
-    </symbol>
+@props(['space', 'players', 'can_see_stash' => false])
 
-    <!-- Objects (100x100 local coords for easy scaling) -->
+{{--
+    Bird's eye view of one space, on a 1000x1000 canvas with north at the top.
+    Art is from Kenney's Medieval RTS pack (CC0), in public/images/farm/medieval-rts.
 
-    <symbol id="obj-field-seedlings" viewBox="0 0 880 880">
-      @include('components.game-components.custom-form-elements.farm-space-elements.field')
-    </symbol>
+    River runs in a band along the edges. Everything else has a fixed spot inside it:
+    watchtower, silo and mill along the top, the road across the middle with players
+    standing around it, and the trap, stash and field along the bottom.
+--}}
+@php
+    $art = fn ($name) => asset("images/farm/medieval-rts/{$name}.png");
 
-    <symbol id="obj-field-sprouts" viewBox="0 0 880 880">
-      @include('components.game-components.custom-form-elements.farm-space-elements.field')
-    </symbol>
+    $type = $space['type'];
 
-    <symbol id="obj-field-mature" viewBox="0 0 880 880">
-      @include('components.game-components.custom-form-elements.farm-space-elements.field')
-    </symbol>
+    $ground = match ($type) {
+        'desert' => 'sand',
+        'mountain', 'town' => 'stone',
+        'volcano', 'fertile_ashland', 'ash_heap' => 'dirt',
+        default => 'grass',
+    };
 
-    <symbol id="obj-field-mature_1" viewBox="0 0 880 880">
-      @include('components.game-components.custom-form-elements.farm-space-elements.field')
-    </symbol>
+    $tint = match ($type) {
+        'swamp' => ['#4d5b1e', 0.5],
+        'fertile_ashland' => ['#2b1a12', 0.45],
+        'ash_heap' => ['#222222', 0.6],
+        'volcano' => ['#3b1410', 0.4],
+        default => null,
+    };
 
-    <symbol id="obj-field-mature_2" viewBox="0 0 880 880">
-      @include('components.game-components.custom-form-elements.farm-space-elements.field')
-    </symbol>
+    // [image, x, y, width, height]
+    $scenery = match ($type) {
+        'grass' => [
+            ['tree', 130, 420, 60, 145], ['tree', 880, 130, 50, 120], ['sprout', 560, 170, 60, 69],
+            ['tree', 470, 720, 60, 145], ['sprout', 880, 500, 60, 69],
+        ],
+        'desert' => [
+            ['red-rocks', 130, 440, 140, 130], ['red-rock-small', 560, 160, 60, 53], ['red-rock', 440, 750, 130, 110],
+            ['red-rock-small', 870, 510, 70, 62],
+        ],
+        'mountain' => [
+            ['rocks', 120, 420, 190, 175], ['rock', 530, 130, 120, 101], ['rocks', 420, 720, 160, 147],
+            ['rock', 800, 480, 150, 126], ['rock-small', 130, 640, 70, 62], ['pine', 860, 120, 60, 110],
+        ],
+        'swamp' => [
+            ['stump', 200, 440, 60, 64], ['log', 620, 620, 170, 71], ['sprout', 300, 200, 80, 92],
+            ['stump', 800, 400, 60, 64], ['sprout', 480, 780, 80, 92], ['tree', 840, 130, 60, 145],
+        ],
+        'fertile_ashland' => [
+            ['berry-bush', 140, 440, 90, 104], ['red-rock-small', 560, 160, 70, 62], ['berry-bush', 470, 750, 90, 104],
+            ['berry-bush', 860, 490, 80, 92],
+        ],
+        'ash_heap' => [
+            ['rock-small', 140, 440, 90, 80], ['red-rock-small', 560, 160, 70, 62], ['stump', 470, 750, 60, 64],
+        ],
+        'volcano' => [
+            ['red-rocks', 230, 180, 170, 157], ['red-rocks', 690, 190, 170, 157], ['red-rock', 200, 420, 160, 135],
+            ['red-rock', 720, 440, 160, 135], ['fire', 470, 170, 70, 101], ['fire', 590, 250, 60, 87],
+        ],
+        'tunnel' => [
+            ['rocks', 540, 700, 170, 157], ['rocks', 760, 690, 170, 157], ['rock', 590, 590, 150, 126],
+            ['rock', 740, 580, 150, 126], ['tree', 130, 420, 60, 145], ['pine', 880, 130, 50, 92],
+        ],
+        'town' => match ($space['npc'] ?? null) {
+            'professor' => [['academy', 400, 130, 200, 327], ['chimney-house', 680, 200, 190, 175], ['house', 150, 690, 170, 185]],
+            'broker' => [['inn', 360, 130, 260, 279], ['market-stall', 680, 210, 150, 188], ['market-stall', 150, 210, 150, 188]],
+            default => [['house', 160, 180, 190, 207], ['chimney-house', 620, 170, 220, 203], ['house', 660, 680, 180, 196]],
+        },
+        default => [],
+    };
 
-    <symbol id="obj-field-mature_3" viewBox="0 0 880 880">
-      @include('components.game-components.custom-form-elements.farm-space-elements.field')
-    </symbol>
+    // a road clears whatever was in its way
+    if ($space['road_exists']) {
+        $scenery = array_filter($scenery, fn ($item) => $item[2] > 600 || $item[2] + $item[4] < 400);
+    }
 
-    <symbol id="obj-field-rotted" viewBox="0 0 880 880">
-      @include('components.game-components.custom-form-elements.farm-space-elements.field')
-    </symbol>
+    // the band along each edge, and the planks that cross it
+    $river_band = [
+        'north' => ['x' => 0, 'y' => 0, 'width' => 1000, 'height' => 90],
+        'south' => ['x' => 0, 'y' => 910, 'width' => 1000, 'height' => 90],
+        'west' => ['x' => 0, 'y' => 0, 'width' => 90, 'height' => 1000],
+        'east' => ['x' => 910, 'y' => 0, 'width' => 90, 'height' => 1000],
+    ];
+    $bridge_rotation = ['north' => 0, 'east' => 90, 'south' => 180, 'west' => 270];
 
-    <symbol id="obj-silo" viewBox="0 0 100 100">
-      <!-- Red barn -->
-      <rect x="10" y="50" width="25" height="30" fill="#c41e3a" stroke="#8b1a2e" stroke-width="1.5"/>
-      <polygon points="10,50 22.5,35 35,50" fill="#8b1a2e" stroke="#6b1423" stroke-width="1.5"/>
-      <!-- Barn door -->
-      <rect x="17" y="65" width="10" height="15" fill="#5a1118"/>
+    $field_level = $space['field_status']['level'] ?? 0;
+    $field_stage = $space['field_status']['stage'] ?? null;
+    $field_size = 180 + 35 * $field_level;
+    $field_is_ripe = str_starts_with($field_stage ?? '', 'mature');
 
-      <!-- Brown silo -->
-      <rect x="45" y="25" width="18" height="55" rx="6" fill="#8b6914" stroke="#5a4409" stroke-width="1.5"/>
-      <!-- Silo top dome -->
-      <ellipse cx="54" cy="25" rx="9" ry="6" fill="#6b5010" stroke="#5a4409" stroke-width="1.5"/>
-      <!-- Silo bands for detail -->
-      <line x1="45" y1="40" x2="63" y2="40" stroke="#5a4409" stroke-width="1"/>
-      <line x1="45" y1="55" x2="63" y2="55" stroke="#5a4409" stroke-width="1"/>
-      <line x1="45" y1="70" x2="63" y2="70" stroke="#5a4409" stroke-width="1"/>
+    // the viewer stands in the middle, and everyone else lines up in rows around the road
+    $others = collect($players)->reject(fn ($p) => $p['is_viewer'])->values();
+    $shown_others = $others->take(12);
 
-      <!-- Connecting chute from barn to silo -->
-      <rect x="35" y="54" width="10" height="4" fill="#6b5010" stroke="#5a4409" stroke-width="1"/>
-    </symbol>
+    $label = collect([
+        'Bird\'s eye view of a '.str_replace('_', ' ', $type).' space',
+        ...collect($space['river_sides'])->map(fn ($side) => 'river to the '.$side.(in_array($side, $space['bridge_sides']) ? ' with a bridge' : '')),
+    ])->implode(', ');
+@endphp
 
-    <!-- Roads - horizontal road that spans the width -->
-    <symbol id="obj-road" viewBox="0 0 100 100">
-      <!-- Dark gray road base -->
-      <rect x="0" y="40" width="100" height="20" fill="#555"/>
-      <!-- Yellow center lines -->
-      <rect x="0" y="48" width="100" height="4" fill="#ffcc00"/>
-      <!-- Side edges -->
-      <rect x="0" y="40" width="100" height="2" fill="#333"/>
-      <rect x="0" y="58" width="100" height="2" fill="#333"/>
-    </symbol>
+<svg
+    xmlns="http://www.w3.org/2000/svg"
+    viewBox="0 0 1000 1000"
+    role="img"
+    aria-label="{{ $label }}"
+    data-farm-space="{{ $type }}"
+    class="w-full max-w-lg h-auto mx-auto border border-gray-300 rounded-lg"
+>
+    <defs>
+        <pattern id="farm-ground" width="250" height="250" patternUnits="userSpaceOnUse">
+            <image href="{{ $art('tile-'.$ground) }}" width="251" height="251" />
+        </pattern>
+        <pattern id="farm-water" width="180" height="180" patternUnits="userSpaceOnUse">
+            <image href="{{ $art('tile-water') }}" width="181" height="181" />
+            <rect width="181" height="181" fill="#2563eb" opacity="0.45" />
+        </pattern>
+        <pattern id="farm-wall" width="60" height="60" patternUnits="userSpaceOnUse">
+            <rect width="60" height="60" fill="#9aa5a8" />
+            <path d="M0 0H60M0 30H60M15 0V30M45 30V60" stroke="#667074" stroke-width="6" />
+        </pattern>
+    </defs>
 
-    <!-- Player pawn placeholder -->
-    <symbol id="obj-player" viewBox="0 0 100 100">
-      <circle cx="50" cy="35" r="15" />
-      <rect x="35" y="50" width="30" height="35" rx="8" />
-    </symbol>
+    <rect width="1000" height="1000" fill="url(#farm-ground)" />
+    @if ($tint)
+        <rect width="1000" height="1000" fill="{{ $tint[0] }}" opacity="{{ $tint[1] }}" />
+    @endif
 
-    <!-- Trap -->
-    <symbol id="obj-trap" viewBox="0 0 512 512">
-      @include('components.game-components.custom-form-elements.farm-space-elements.trap')
-    </symbol>
+    @if ($type === 'swamp')
+        @foreach ([[680, 250, 170, 90], [330, 700, 180, 95], [760, 790, 110, 60], [220, 330, 90, 50]] as [$cx, $cy, $rx, $ry])
+            <ellipse cx="{{ $cx }}" cy="{{ $cy }}" rx="{{ $rx }}" ry="{{ $ry }}" fill="#2f4a3a" stroke="#22331f" stroke-width="10" />
+        @endforeach
+    @elseif ($type === 'volcano')
+        <circle cx="540" cy="360" r="210" fill="#5b2c1d" stroke="#3b1a10" stroke-width="16" />
+        <circle cx="540" cy="360" r="150" fill="#d9481c" stroke="#8f2b12" stroke-width="14" />
+        <circle cx="540" cy="360" r="85" fill="#fbbf24" />
+    @elseif ($type === 'tunnel')
+        <ellipse cx="735" cy="720" rx="130" ry="95" fill="#0b0b0b" />
+    @endif
 
-    <!-- Wheat Sack / Stash -->
-    <symbol id="obj-wheat-sack" viewBox="0 0 467 512.504">
-      @include('components.game-components.custom-form-elements.farm-space-elements.stash')
-    </symbol>
-  </defs>
+    @if ($space['road_exists'])
+        <g data-farm="road">
+            @foreach (range(0, 3) as $i)
+                <image href="{{ $art('road') }}" x="{{ $i * 250 }}" y="375" width="251" height="250" />
+            @endforeach
+        </g>
+    @endif
+
+    @foreach ($scenery as [$image, $x, $y, $width, $height])
+        <image href="{{ $art($image) }}" x="{{ $x }}" y="{{ $y }}" width="{{ $width }}" height="{{ $height }}" />
+    @endforeach
+
+    @if ($space['walls_exist'])
+        {{-- a gap in the middle of each side lets roads and bridges through --}}
+        <path
+            data-farm="walls"
+            d="M115 400V115H400 M600 115H885V400 M885 600V885H600 M400 885H115V600"
+            fill="none" stroke="url(#farm-wall)" stroke-width="40" stroke-linecap="square"
+        />
+    @endif
+
+    {{-- River: banks first, so that water joins up cleanly at corners --}}
+    @foreach ($space['river_sides'] as $side)
+        <rect
+            x="{{ $river_band[$side]['x'] }}" y="{{ $river_band[$side]['y'] }}"
+            width="{{ $river_band[$side]['width'] }}" height="{{ $river_band[$side]['height'] }}"
+            fill="none" stroke="#e8d5a8" stroke-width="28"
+        />
+    @endforeach
+    @foreach ($space['river_sides'] as $side)
+        <rect
+            data-farm="river-{{ $side }}"
+            x="{{ $river_band[$side]['x'] }}" y="{{ $river_band[$side]['y'] }}"
+            width="{{ $river_band[$side]['width'] }}" height="{{ $river_band[$side]['height'] }}"
+            fill="url(#farm-water)"
+        />
+    @endforeach
+    @foreach ($space['bridge_sides'] as $side)
+        <g data-farm="bridge-{{ $side }}" transform="rotate({{ $bridge_rotation[$side] }} 500 500)">
+            <rect x="425" y="-10" width="150" height="130" fill="#b97a3f" stroke="#7a4b24" stroke-width="8" />
+            <path d="M425 20H575M425 50H575M425 80H575" stroke="#7a4b24" stroke-width="6" />
+            <path d="M425 -10V120M575 -10V120" stroke="#5f3818" stroke-width="18" />
+        </g>
+    @endforeach
+
+    @if ($space['watchtower_exists'])
+        <image data-farm="watchtower" href="{{ $art('watchtower') }}" x="150" y="145" width="140" height="267" />
+    @endif
+
+    @if (($space['silo_status']['level'] ?? 0) > 0)
+        <g data-farm="silo">
+            <image href="{{ $art('silo') }}" x="330" y="160" width="208" height="240" />
+            <text x="434" y="440" font-size="38" font-weight="bold" text-anchor="middle" fill="#fff" stroke="#000" stroke-width="7" paint-order="stroke">Lv {{ $space['silo_status']['level'] }}</text>
+        </g>
+    @endif
+
+    @if ($space['mill_exists'])
+        <g data-farm="mill">
+            <image href="{{ $art('mill') }}" x="630" y="150" width="160" height="291" />
+            <image href="{{ $art('mill-blades') }}" x="600" y="140" width="220" height="220" />
+        </g>
+    @endif
+
+    @if ($field_level > 0)
+        <g data-farm="field-{{ $field_stage }}">
+            <image
+                href="{{ $art($field_is_ripe ? 'field-ripe' : 'field-plowed') }}"
+                x="{{ 850 - $field_size }}" y="{{ 860 - $field_size }}" width="{{ $field_size }}" height="{{ $field_size }}"
+                preserveAspectRatio="none"
+            />
+            @if ($field_stage === 'sprouts')
+                @foreach ([0.15, 0.42, 0.69] as $row)
+                    @foreach ([0.15, 0.42, 0.69] as $column)
+                        <image href="{{ $art('sprout') }}" x="{{ 850 - $field_size * (1 - $column) }}" y="{{ 860 - $field_size * (1 - $row) }}" width="45" height="52" />
+                    @endforeach
+                @endforeach
+            @elseif ($field_stage === 'rotted')
+                <rect x="{{ 850 - $field_size }}" y="{{ 860 - $field_size }}" width="{{ $field_size }}" height="{{ $field_size }}" fill="#1f2410" opacity="0.6" />
+            @endif
+            <text x="{{ 850 - $field_size / 2 }}" y="870" font-size="38" font-weight="bold" text-anchor="middle" fill="#fff" stroke="#000" stroke-width="7" paint-order="stroke">Lv {{ $field_level }}</text>
+        </g>
+    @endif
+
+    @if (($space['trap_status']['level'] ?? 0) > 0)
+        <g data-farm="trap">
+            <circle cx="215" cy="790" r="70" fill="#1f2937" opacity="0.75" />
+            <svg x="165" y="740" width="100" height="100" viewBox="0 0 512 512">
+                @include('components.game-components.custom-form-elements.farm-space-elements.trap')
+            </svg>
+        </g>
+    @endif
+
+    @if ($can_see_stash)
+        <svg data-farm="stash" x="320" y="725" width="118" height="130" viewBox="0 0 467 512.504">
+            @include('components.game-components.custom-form-elements.farm-space-elements.stash')
+        </svg>
+    @endif
+
+    @foreach ($shown_others as $i => $other)
+        <image
+            data-farm="{{ $other['image'] }}"
+            href="{{ $art($other['image']) }}"
+            x="{{ [140, 235, 330, 590, 685, 780][$i % 6] }}" y="{{ 460 + 110 * intdiv($i, 6) }}" width="72" height="100"
+        ><title>{{ $other['name'] }}</title></image>
+    @endforeach
+    @if ($others->count() > $shown_others->count())
+        <text x="870" y="640" font-size="40" font-weight="bold" fill="#fff" stroke="#000" stroke-width="7" paint-order="stroke">+{{ $others->count() - $shown_others->count() }}</text>
+    @endif
+
+    @foreach (collect($players)->where('is_viewer', true) as $viewer)
+        <ellipse cx="498" cy="628" rx="70" ry="24" fill="#facc15" stroke="#a16207" stroke-width="6" opacity="0.9" />
+        <image data-farm="viewer" href="{{ $art($viewer['image']) }}" x="440" y="470" width="116" height="161"><title>You</title></image>
+    @endforeach
 </svg>

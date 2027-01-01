@@ -68,9 +68,6 @@ class FarmFormElements implements FormElementProvider
         array $silo_seize_data,
         bool $can_see_history,
     ): void {
-        // Generate sprite configuration for the player's current space
-        $sprite_config = $this->buildSpaceSpriteConfig($player_space, $player, $can_see_stash);
-
         $form->addElement([
             'type' => 'farm_actions',
             'property_name' => 'farm_actions',
@@ -87,7 +84,7 @@ class FarmFormElements implements FormElementProvider
             'can_build_wall' => $can_build_wall,
             'can_build_trap' => $can_build_trap,
             'can_build_watchtower' => $can_build_watchtower,
-            'sprite_config' => $sprite_config,
+            'space_players' => $this->playersOnSpace($player_space, $player, $all_leader_ids),
             'leader_ids' => $all_leader_ids,
             'silo_seize_data' => $silo_seize_data,
             'can_see_history' => $can_see_history,
@@ -441,288 +438,26 @@ class FarmFormElements implements FormElementProvider
     }
 
     /**
-     * Build sprite configuration for a space
+     * Everyone standing on the space, with the viewer first and a color for each team
      */
-    protected function buildSpaceSpriteConfig(array $player_space, Player $player, bool $can_see_stash = false): array
+    protected function playersOnSpace(array $player_space, Player $player, array $leader_ids): array
     {
-        if (empty($player_space)) {
-            return [
-                'viewBox' => [0, 0, 1600, 1000],
-                'background' => 'grass',
-                'overlays' => [],
-            ];
-        }
+        $players = Player::findMany($player_space['player_ids']);
 
-        $config = [
-            'viewBox' => [0, 0, 1600, 1000],
-            'background' => $player_space['type'] ?? 'grass',
-            'overlays' => [],
-        ];
+        $rival_colors = $players->pluck('team_id')
+            ->reject(fn ($team_id) => $team_id === $player->team_id)
+            ->unique()
+            ->values()
+            ->mapWithKeys(fn ($team_id, $index) => [$team_id => ['red', 'green', 'gray'][$index % 3]]);
 
-        // Add wall overlay if present (should be first for lowest z-index)
-        $walls_exist = $player_space['walls_exist'] ?? false;
-        if ($walls_exist) {
-            $config['overlays'][] = $this->buildWallOverlay($walls_exist);
-        }
-
-        // Add road overlay if present
-        $road_exists = $player_space['road_exists'] ?? [];
-        if ($road_exists) {
-            $config['overlays'][] = $this->buildRoadOverlay($road_exists);
-        }
-
-        // Add watchtower overlay if present
-        $watchtower_exists = $player_space['watchtower_exists'] ?? false;
-        if ($watchtower_exists) {
-            $config['overlays'][] = $this->buildWatchtowerOverlay($watchtower_exists);
-        }
-
-        // Add trap overlay if present
-        $trap_exists = $player_space['trap_status']['level'] ?? false;
-        if ($trap_exists) {
-            $config['overlays'][] = $this->buildTrapOverlay($trap_exists);
-        }
-
-        // Add silo overlay if present
-        $silo_status = $player_space['silo_status'] ?? [];
-        if (! empty($silo_status['owner_team_id'])) {
-            $config['overlays'][] = $this->buildSiloOverlay($silo_status);
-        }
-
-        // Add wheat sack overlay if player can see stash
-        if ($can_see_stash) {
-            $config['overlays'][] = $this->buildWheatSackOverlay();
-        }
-
-        // Add field overlay if present
-        $field_status = $player_space['field_status'] ?? [];
-
-        if (! empty($field_status['level'])) {
-            $overlay = $this->buildFarmOverlay($field_status);
-            $config['overlays'][] = $overlay;
-
-            // Add level number as text overlay
-            $config['overlays'][] = [
-                'type' => 'text',
-                'text' => (string) $field_status['level'],
-                'x' => 1200 + (65 - 50) * 0.3, // Adjust for badge position (65,73 in symbol coords)
-                'y' => 700 + (73 - 50) * 0.3,
-                'font-size' => 8,
-                'fill' => '#000',
-                'text-anchor' => 'middle',
-                'dominant-baseline' => 'middle',
-                'z' => 21, // Above the field
-            ];
-        }
-
-        $players = collect($player_space['player_ids'])->map(fn ($player_id) => Player::find($player_id));
-        $players->each(function ($space_player, $index) use (&$config, $player) {
-            $config['overlays'][] = $this->buildPlayerOverlay($space_player->id, $space_player->team_id, $index, $player);
-        });
-
-        return $config;
-    }
-
-    /**
-     * Build wall overlay configuration
-     */
-    protected function buildWallOverlay(bool $walls_exist): array
-    {
-        // Wall spans horizontally across the entire space, behind everything
-        return [
-            'type' => 'wall',
-            'x' => 0, // Start from left edge
-            'y' => 820, // Just above the road (road starts at 890)
-            'scaleX' => 16, // Stretch full width (1600 / 100)
-            'scaleY' => 0.6, // Thinner than road
-            'rotate' => 0,
-            'anchor' => 'top-left',
-            'z' => 1, // Behind everything except background
-        ];
-    }
-
-    /**
-     * Build road overlay configuration
-     */
-    protected function buildRoadOverlay(bool $road_exists): array
-    {
-        // Road spans horizontally across the entire space
-        return [
-            'type' => 'road',
-            'x' => 0, // Start from left edge
-            'y' => 450, // Middle of the space vertically
-            'scaleX' => 16, // Stretch full width (1600 / 100)
-            'scaleY' => 5, // Very tall so it's impossible to miss
-            'rotate' => 0,
-            'anchor' => 'top-left',
-            'z' => 500, // Way above everything to ensure visibility
-        ];
-    }
-
-    /**
-     * Build watchtower overlay configuration
-     */
-    protected function buildWatchtowerOverlay(bool $watchtower_exists): array
-    {
-        return [
-            'type' => 'watchtower',
-            'x' => 30, // Far left, before the silo (which is at 80)
-            'y' => 650, // Tall tower extending upward
-            'scale' => 0.5,
-            'rotate' => 0,
-            'anchor' => 'bottom',
-            'z' => 16,
-        ];
-    }
-
-    /**
-     * Build trap overlay configuration
-     */
-    protected function buildTrapOverlay($trap_level): array
-    {
-        return [
-            'type' => 'trap',
-            'x' => -5, // Beyond the left edge, bottom area
-            'y' => 770, // Below the watchtower
-            'scale' => 0.19,
-            'rotate' => 0,
-            'anchor' => 'center',
-            'z' => 17,
-        ];
-    }
-
-    /**
-     * Build silo overlay configuration
-     */
-    protected function buildSiloOverlay(array $silo_status): array
-    {
-        return [
-            'type' => 'silo',
-            'x' => 80, // Very far left
-            'y' => 600, // Much higher, well above the road
-            'scale' => 0.5, // Slightly larger
-            'rotate' => 0,
-            'anchor' => 'bottom',
-            'z' => 15,
-        ];
-    }
-
-    /**
-     * Build wheat sack overlay configuration
-     */
-    protected function buildWheatSackOverlay(): array
-    {
-        return [
-            'type' => 'wheat-sack',
-            'x' => 550, // Between silo (80) and players (700-900)
-            'y' => 650, // Ground level
-            'scale' => 0.2,
-            'rotate' => 0,
-            'anchor' => 'bottom',
-            'z' => 18,
-        ];
-    }
-
-    /**
-     * Build farm/field overlay configuration
-     *
-     * Layout grid (1600x1000 viewBox):
-     * - Road: left edge (x=200)
-     * - Silo: left-center (x=400, y=800)
-     * - Players: center area (x=700-900, y=400-600)
-     * - Field: right side, middle-bottom (x=1200, y=700)
-     */
-    protected function buildFarmOverlay(array $farm_status): array
-    {
-        $level = $farm_status['level'] ?? 1;
-        $stage = strtolower($farm_status['stage'] ?? 'seedlings'); // seedlings, sprouts, mature, rotted
-
-        return [
-            'type' => 'field-'.$stage,
-            'x' => 1200, // Right side of space
-            'y' => 700, // Middle-bottom area
-            'scale' => 0.3, // Slightly smaller than silo
-            'rotate' => 0,
-            'anchor' => 'center', // Use center anchor like players (works correctly)
-            'z' => 20,
-        ];
-    }
-
-    /**
-     * Build player overlay configuration
-     */
-    protected function buildPlayerOverlay(int $player_id, int $team_id, int $index, Player $player): array
-    {
-        // Check if this is the current player
-        $is_current_player = ($player_id === $player->id);
-
-        // Check if this player is on the same team as the current player
-        $is_same_team = ($team_id === $player->team_id);
-
-        // Generate a consistent color based on team ID
-        // All players on the same team share the same color
-        $color = $this->generateTeamColor($team_id, $is_same_team);
-
-        // Calculate position in a circular/radial pattern around center
-        // This prevents overlapping and works for any number of players
-        $position = $this->calculatePlayerPosition($index, $is_current_player);
-
-        return [
-            'type' => 'player',
-            'x' => $position[0],
-            'y' => $position[1],
-            'scale' => $is_current_player ? 0.5 : 0.25, // Current player significantly larger
-            'rotate' => 0,
-            'anchor' => 'center',
-            'z' => $is_current_player ? 100 : (50 + $index), // Current player always on top, others by index
-            'fill' => $color,
-            'stroke' => $is_current_player ? '#000' : '#333', // Black border for current, dark gray for others
-            'stroke-width' => $is_current_player ? '4' : '2',
-            'is_current_player' => $is_current_player,
-        ];
-    }
-
-    /**
-     * Generate a consistent color for a team based on their team ID
-     */
-    protected function generateTeamColor(int $team_id, bool $is_same_team): string
-    {
-        // Use team ID as seed for consistent colors
-        // All players on the same team will get the same color
-        $hue = ($team_id * 137.508) % 360; // Golden angle for good distribution
-
-        // Current player's team: vibrant color
-        // Other teams: more muted colors for distinction
-        $saturation = $is_same_team ? 70 : 50;
-        $lightness = $is_same_team ? 50 : 55;
-
-        return "hsl({$hue}, {$saturation}%, {$lightness}%)";
-    }
-
-    /**
-     * Calculate player position to avoid overlapping
-     */
-    protected function calculatePlayerPosition(int $index, bool $is_current_player): array
-    {
-        // Current player always in the center
-        if ($is_current_player) {
-            return [800, 500];
-        }
-
-        // Other players arranged in an ellipse, positioned lower than main player
-        // Wider horizontally, narrower vertically to keep them closer to the wall level
-        $centerX = 800;
-        $centerY = 580; // Much lower than main player (500)
-        $radiusX = 150; // Horizontal distance from center
-        $radiusY = 30; // Vertical distance from center (small for minimal variation)
-
-        // Calculate angle for this player (distribute evenly in a semi-circle)
-        // Restrict to a smaller arc to minimize vertical spread
-        $angle = ($index * 2 * M_PI / max(1, $index + 1)) - (M_PI / 2);
-
-        $x = $centerX + ($radiusX * cos($angle));
-        $y = $centerY + ($radiusY * sin($angle));
-
-        return [round($x), round($y)];
+        return $players
+            ->sortByDesc(fn ($p) => $p->id === $player->id)
+            ->map(fn ($p) => [
+                'name' => $p->name,
+                'is_viewer' => $p->id === $player->id,
+                'image' => (in_array($p->id, $leader_ids) ? 'leader-' : 'player-').($rival_colors[$p->team_id] ?? 'blue'),
+            ])
+            ->values()
+            ->toArray();
     }
 }
