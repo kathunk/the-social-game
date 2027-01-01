@@ -197,8 +197,8 @@ it('draws the town as one place, with a landmark on each of its spaces', functio
     expect($here['town_edges'])->toEqualCanonicalizing([$is_top ? 'north' : 'south', $is_left ? 'west' : 'east']);
     expect($cells->where('type', '!=', 'town')->pluck('town_edges')->flatten())->toBeEmpty();
 
-    foreach (['professor' => 'academy-blue', 'crier' => 'inn-gold', 'broker' => 'market-stall-red', null => 'house'] as $npc => $landmark) {
-        ($this->look)(['type' => 'town', 'npc' => $npc ?: null])->assertSeeHtml('medieval-rts/'.$landmark.'.png');
+    foreach (['professor' => 'school', 'crier' => 'inn-gold', 'broker' => 'market-stall-red', 'priest' => 'church'] as $npc => $landmark) {
+        ($this->look)(['type' => 'town', 'npc' => $npc])->assertSeeHtml('medieval-rts/'.$landmark.'.png');
         expect(file_exists(public_path('images/farm/medieval-rts/'.$landmark.'.png')))->toBeTrue();
     }
 });

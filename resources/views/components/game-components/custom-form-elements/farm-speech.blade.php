@@ -5,6 +5,7 @@
     <div class="farm-portrait"><img src="{{ asset("images/farm/medieval-rts/{$element['image']}.png") }}" alt=""></div>
     <div class="farm-bubble">
         <div class="font-bold">{{ $element['speaker'] }}</div>
-        {{ $element['text'] }}
+        {{-- **like this** is bold --}}
+        {!! preg_replace('/\*\*(.+?)\*\*/', '<b>$1</b>', e($element['text'])) !!}
     </div>
 </div>

@@ -4,6 +4,7 @@ namespace App\Modifiers\Farm;
 
 use App\Challenges\Farm\FarmRound;
 use App\Challenges\Support\Farm\FarmClock;
+use App\Challenges\Support\Farm\SwampPeople;
 use App\Events\Farm\PlayerBankedGrainInFarm;
 use App\Events\Farm\PlayerBuiltBridge;
 use App\Events\Farm\PlayerBuiltMill;
@@ -19,7 +20,9 @@ use App\Events\Farm\PlayerDepositedToStash;
 use App\Events\Farm\PlayerDestroyedBridge;
 use App\Events\Farm\PlayerGroundGrainInFarm;
 use App\Events\Farm\PlayerHarvestedField;
+use App\Events\Farm\PlayerHelpedSwampPerson;
 use App\Events\Farm\PlayerPickpocketedOpponent;
+use App\Events\Farm\PlayerPickpocketedTaxCollector;
 use App\Events\Farm\PlayerPlantedField;
 use App\Events\Farm\PlayerResetSkillsInFarm;
 use App\Events\Farm\PlayerSeizedFarmProperty;
@@ -138,6 +141,7 @@ class FarmActions extends BaseModifierClass
                 merchant_prices_drop_at: $this->momentOf($this->round()->merchantPricesDropAt()),
                 skill_reset_cost: $this->round()->skillResetCost(),
                 news: $this->round()->newsFor($player),
+                townsperson: $this->townsperson($player, $player_space, $player_skills, $player_actions),
                 river_is_dry: $this->round()->riverIsDry(),
                 player: $player,
                 all_leader_ids: $this->allLeaderIds()->toArray(),
@@ -1064,6 +1068,66 @@ class FarmActions extends BaseModifierClass
             target_player_id: $opponent_id,
             amount: $amount,
             flour_amount: $flour_amount,
+            x_index: $player_space['x-index'],
+            y_index: $player_space['y-index'],
+        );
+    }
+
+    /**
+     * What the priest, a swamp person or a tax collector on the player's space says, and how the player can help.
+     */
+    public function townsperson(Player $player, array $player_space, array $player_skills, array $player_actions): array
+    {
+        $spaces = $this->farmMap()->handler()->currentSpaces();
+        $person = $player_space['swamp_person'] ?? null;
+        $victim_space = SwampPeople::victimSpace($spaces, $player_space);
+        $purse_owner_space = SwampPeople::purseOwnerSpace($spaces, $player->id);
+        $has_purse_from_here = $victim_space !== null && in_array($player->id, $victim_space['swamp_person']['purse_player_ids']);
+
+        $says = match ($player_space['npc']) {
+            'priest' => SwampPeople::priestSays($spaces, $this->modifier->game->currentChallenge->round_number),
+            'swamp_person' => SwampPeople::swampPersonSays($person, $player->team_id, Team::find($person['helped_by_team_id'])?->name),
+            'tax_collector' => $has_purse_from_here
+                ? 'Now where did I put that purse?'
+                : 'Everybody pays their taxes, even the swamp people. Look at this fine purse I got from one of them!',
+            default => null,
+        };
+
+        return [
+            'npc' => $player_space['npc'],
+            'says' => $says,
+            'actions' => $player_actions['actions'],
+            'need' => $person !== null && $person['helped_by_team_id'] === null ? $person['need'] : null,
+            'goods' => ['grain' => $player_actions['grain'], 'flour' => $player_actions['flour']],
+            'skills' => $player_skills,
+            'can_rob' => $victim_space !== null && ! $has_purse_from_here && $player_skills['Thief'] > 0,
+            'has_purse' => $person !== null && in_array($player->id, $person['purse_player_ids']),
+            'purse_owner_space' => $purse_owner_space === null ? null : FarmMap::label($purse_owner_space),
+        ];
+    }
+
+    public function helpSwampPerson(Player $player, array $params)
+    {
+        $player_space = $this->playerSpace($player);
+
+        PlayerHelpedSwampPerson::fire(
+            game_id: $player->game_id,
+            modifier_id: $this->modifier->id,
+            player_id: $player->id,
+            team_id: $player->team_id,
+            x_index: $player_space['x-index'],
+            y_index: $player_space['y-index'],
+        );
+    }
+
+    public function pickpocketTaxCollector(Player $player, array $params)
+    {
+        $player_space = $this->playerSpace($player);
+
+        PlayerPickpocketedTaxCollector::fire(
+            game_id: $player->game_id,
+            modifier_id: $this->modifier->id,
+            player_id: $player->id,
             x_index: $player_space['x-index'],
             y_index: $player_space['y-index'],
         );

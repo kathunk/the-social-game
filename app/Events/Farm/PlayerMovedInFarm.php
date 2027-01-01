@@ -21,7 +21,7 @@ class PlayerMovedInFarm extends Event
 
     protected function actionCost(GameState $game): int
     {
-        return FarmMap::costToMove($this->origin_space, $this->destination_space);
+        return FarmMap::costToMove($this->origin_space, $this->destination_space, $this->state(PlayerState::class)->team_id);
     }
 
     /**
