@@ -4,6 +4,7 @@ namespace App\Modifiers\Farm;
 
 use App\Modifiers\BaseModifierClass;
 use App\Events\Farm\PlayerBankedGrainInFarm;
+use App\Events\Farm\PlayerBuiltBridge;
 use App\Events\Farm\PlayerBuiltRoad;
 use App\Events\Farm\PlayerBuiltSilo;
 use App\Events\Farm\PlayerBuiltTrapInFarm;
@@ -106,6 +107,7 @@ class FarmActions extends BaseModifierClass
                 can_withdraw_silo: $this->canWithdrawSilo($player, $player_space, $player_actions, $player_skills, $seize_data, $all_players_on_space),
                 can_deposit_silo: $this->canDepositSilo($player, $player_space, $player_actions),
                 can_build_road: $this->canBuildRoad($player_skills, $player_space, $player_actions['actions'] ?? 0, $ally_skills),
+                bridgeable_sides: $this->bridgeableSides($player_skills, $player_space, $player_actions['actions'] ?? 0),
                 can_build_wall: $this->canBuildWall($player_skills, $player_space, $player_actions['actions'] ?? 0, $ally_skills),
                 can_build_trap: $this->canBuildTrap($player_skills, $player_space, $player_actions['actions'] ?? 0, $ally_skills),
                 can_build_watchtower: $this->canBuildWatchtower($player_skills, $player_space, $player_actions['actions'] ?? 0, $ally_skills),
@@ -657,6 +659,32 @@ class FarmActions extends BaseModifierClass
             x_index: $player_space['x-index'],
             y_index: $player_space['y-index'],
             level: 1,
+        );
+    }
+
+    public function bridgeableSides(array $player_skills, array $player_space, int $actions): array
+    {
+        $action_cost = 4 - $player_skills['Builder'];
+
+        if ($player_skills['Builder'] < 1 || $actions < $action_cost) {
+            return [];
+        }
+
+        return FarmMap::blockedSides($player_space);
+    }
+
+    public function buildBridge(Player $player, array $params)
+    {
+        $player_space = $this->playerSpace($player);
+
+        PlayerBuiltBridge::fire(
+            game_id: $player->game_id,
+            modifier_id: $this->modifier->id,
+            player_id: $player->id,
+            team_id: $player->team_id,
+            x_index: $player_space['x-index'],
+            y_index: $player_space['y-index'],
+            side: $params['bridge_side'],
         );
     }
 

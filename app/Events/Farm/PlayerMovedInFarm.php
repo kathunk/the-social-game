@@ -50,6 +50,14 @@ class PlayerMovedInFarm extends Event
             'Origin space is not adjacent to destination space',
         );
 
+        // check the river against the real space, since bridges can change after the player loaded the page
+        $side = FarmMap::sideBetween($this->origin_space, $this->destination_space);
+
+        $this->assert(
+            $origin_is_tunnel || ! in_array($side, FarmMap::blockedSides($space_containing_player)),
+            'The river is in the way, and there is no bridge',
+        );
+
         $actions_state = $this->state(GameState::class)->modifiers()->firstWhere('class_key', FarmActions::key());
         $player_actions = $actions_state->modifier_data[$this->player_id]['actions'];
 

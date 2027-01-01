@@ -36,11 +36,12 @@ class FarmSkills extends BaseModifierClass
         ],
         'builder' => [
             'name' => 'Builder',
-            'level_1' => 'Build Roads, Silos, Watchtowers, and Traps',
+            'level_1' => 'Build Bridges, Roads, Silos, Watchtowers, and Traps',
             'level_2' => 'Build larger Silos, and spend fewer actions to build',
             'level_3' => 'Build larger Silos, and spend fewer actions to build',
             'long_description' => "You build the infrastructure your team will use to thrive. You can build Silos 
-                on your own, which your team can use to stockpile grain. When on a space with an ally Farmer, you 
+                on your own, which your team can use to stockpile grain. You can also bridge the river on your own, one side
+                of a space at a time, but any team can cross your bridges. When on a space with an ally Farmer, you 
                 can build roads on grass and desert, to move longer distances. When on a space with an ally Brute 
                 (strong as an ox), you can build walls that add defense to your team's structures. When on a space
                 with an ally Thief, you can build traps that rob opponents of 3 actions. When on a space with an 

@@ -50,6 +50,7 @@ class FarmFormElements implements FormElementProvider
         bool $can_withdraw_silo,
         bool $can_deposit_silo,
         bool $can_build_road,
+        array $bridgeable_sides,
         bool $can_build_wall,
         bool $can_build_trap,
         bool $can_build_watchtower,
@@ -314,6 +315,25 @@ class FarmFormElements implements FormElementProvider
                         ->button('Stash grain', 'depositStash')
                         ->endGroup();
                 });
+        }
+
+        if (count($bridgeable_sides) > 0) {
+            $bridge_cost = str_repeat('💪', 4 - $player_skills['Builder']);
+
+            $form->divider()
+                ->title('River')
+                ->subtitle('Build a bridge so that anyone can cross one side of this space.')
+                ->select(
+                    label: 'Side to bridge',
+                    property_name: 'bridge_side',
+                    options: collect($bridgeable_sides)->mapWithKeys(fn ($side) => [$side => ucfirst($side)])->toArray(),
+                    validation_rules: 'required|in:'.implode(',', $bridgeable_sides),
+                    validation_messages: ['required' => 'Side is required', 'in' => 'Side is invalid'],
+                    placeholder: 'Select a side...',
+                )
+                ->buttonGroup()
+                ->button('Build bridge '.$bridge_cost, 'buildBridge', ['bridge_side'])
+                ->endGroup();
         }
 
         if ($can_plant_field || $can_build_silo || $can_build_road || $can_build_wall || $can_build_trap || $can_build_watchtower || $can_create_stash) {

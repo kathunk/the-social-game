@@ -68,6 +68,23 @@
             return $p && $p->id !== $this->player->id && $p->team_id === $this->player->team_id;
         });
     });
+
+    // A river side is revealed once the player has visited a space on either side of it,
+    // or while either of those spaces is within scouting range
+    $isRevealed = function ($x, $y) use ($grid, $scoutableSpacesMap) {
+        return isset($scoutableSpacesMap[$x . ',' . $y])
+            || in_array($this->player->id, $grid[$y][$x]['visited_by_player_ids'] ?? []);
+    };
+    $revealedRiverSides = collect($element['spaces'])->mapWithKeys(fn ($s) => [
+        $s['x-index'] . ',' . $s['y-index'] => collect($s['river_sides'])->filter(fn ($side) => $isRevealed($s['x-index'], $s['y-index'])
+            || $isRevealed(
+                $s['x-index'] + \App\Modifiers\Farm\FarmMap::SIDES[$side]['x'],
+                $s['y-index'] + \App\Modifiers\Farm\FarmMap::SIDES[$side]['y'],
+            )
+        ),
+    ]);
+    $hasRevealedRiver = $revealedRiverSides->contains(fn ($sides) => $sides->isNotEmpty());
+
     $hasScoutables = !empty($element['scoutable_spaces']);
 
     // Create a unique key that changes when player position changes to force full re-render
@@ -148,10 +165,29 @@
                 @endphp
                 <div
                     wire:key="farm-map-cell-{{ $x }}-{{ $y }}"
-                    style="{{ $border }} padding: 1px; min-height: 10px; display: flex; align-items: center; justify-content: center; {{ $bgColor }} cursor: pointer;"
+                    style="{{ $border }} position: relative; padding: 1px; min-height: 10px; display: flex; align-items: center; justify-content: center; {{ $bgColor }} cursor: pointer;"
                     wire:click="$set('round_properties.{{ \App\Modifiers\Farm\FarmMap::key() }}.{{ $element['property_name'] }}', '{{ $coordinate }}')"
                     x-on:click="selectedScoutSpace = {{ $isScoutable && $spaceData ? json_encode($spaceData) : 'null' }}"
                 >
+                    {{-- Each river side is drawn once, in the gap, by the space south or east of it --}}
+                    @foreach($revealedRiverSides[$x . ',' . $y]->intersect(['north', 'west']) as $side)
+                        @php
+                            $gap = $isSelected ? 7 : 5; // the 4px grid gap plus this cell's border
+                            $hasBridge = in_array($side, $spaceData['bridge_sides']);
+                        @endphp
+                        <div
+                            data-river="{{ $coordinate }}-{{ $side }}{{ $hasBridge ? '-bridge' : '' }}"
+                            style="position: absolute; z-index: 10; pointer-events: none; background-color: #2563eb; {{ $side === 'north'
+                                ? "top: -{$gap}px; left: -{$gap}px; right: -{$gap}px; height: 4px;"
+                                : "left: -{$gap}px; top: -{$gap}px; bottom: -{$gap}px; width: 4px;" }}"
+                        >
+                            @if($hasBridge)
+                                <div style="position: absolute; background-color: #92400e; border: 1px solid #fff; {{ $side === 'north'
+                                    ? 'left: 35%; right: 35%; top: -3px; bottom: -3px;'
+                                    : 'top: 25%; bottom: 25%; left: -3px; right: -3px;' }}"></div>
+                            @endif
+                        </div>
+                    @endforeach
                     @if(isset($grid[$y][$x]))
                         <div style="display: flex; flex-direction: column; gap: 1px; align-items: center; justify-content: center; font-size: 10px;">
                             @if($isPlayerSpace)
@@ -215,6 +251,11 @@
             </x-button>
         @endif
     </div>
+
+    @if($player_space && !empty($selectedValue) && !$isAccessibleSpace && isset($grid[$y][$x])
+        && in_array(\App\Modifiers\Farm\FarmMap::sideBetween($player_space, $grid[$y][$x]), \App\Modifiers\Farm\FarmMap::blockedSides($player_space)))
+        <div class="mt-2 text-sm text-right">🌊 The river is in the way. You need a bridge to cross here.</div>
+    @endif
 
     <!-- Scoutable space information -->
     <div x-show="selectedScoutSpace !== null" class="mt-4 p-4 border border-gray-300 rounded bg-gray-50">
@@ -312,6 +353,16 @@
                     <div class="flex items-center gap-2">
                         <flux:icon.user variant="micro" class="text-white" style="width: 16px; height: 16px; background-color: #333; padding: 2px; border-radius: 3px;"/>
                         <span class="text-sm">Your Position</span>
+                    </div>
+                @endif
+                @if($hasRevealedRiver)
+                    <div class="flex items-center gap-2">
+                        <div style="width: 20px; height: 4px; background-color: #2563eb;"></div>
+                        <span class="text-sm">River</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <div style="width: 12px; height: 10px; background-color: #92400e; border: 1px solid #fff;"></div>
+                        <span class="text-sm">Bridge</span>
                     </div>
                 @endif
                 @if($hasFriendlyFields)
