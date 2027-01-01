@@ -1,14 +1,17 @@
 <?php
 
+use App\Challenges\ChallengeRegistry;
 use App\Challenges\Farm\FarmBakersWeek;
 use App\Challenges\Farm\FarmDayOfRest;
 use App\Challenges\Farm\FarmHarvestFestival;
 use App\Challenges\Farm\FarmRound;
+use App\Challenges\Farm\FarmTaxDay;
 use App\Challenges\Farm\FarmTownHall;
 use App\Events\Farm\PlayerBankedGrainInFarm;
 use App\Events\Farm\PlayerMovedInFarm;
 use App\Jobs\ProgressChallenge;
 use App\Livewire\GameDashboard;
+use App\Livewire\ManageGameTemplatePage;
 use App\Modifiers\Farm\FarmActions;
 use App\Modifiers\Farm\FarmMap;
 use App\Modifiers\Farm\FarmSkills;
@@ -257,4 +260,35 @@ it('gives bonus actions to teams that are all in town when the round ends', func
     // no refill until they're back under the limit
     $this->travel(10)->minutes();
     expect(($this->actions)($this->loner))->toBe(25);
+});
+
+test('a template with any farm mission must have all four farm modifiers', function () {
+    $modifiers = [FarmMap::class, FarmActions::class, FarmSkills::class, FarmTeams::class];
+    $missions = collect(ChallengeRegistry::getAll())->filter(fn ($class) => is_a($class, FarmRound::class, true));
+    $this->mockGameTemplate(
+        challenges: [['challenge_keys' => [FarmTaxDay::key()], 'duration' => 50]],
+        type: 'team',
+        modifiers: collect($modifiers)->map(fn ($modifier) => $modifier::key())->all(),
+    );
+
+    $save = fn (string $mission, array $keys) => Livewire::test(ManageGameTemplatePage::class, ['game_mode' => $this->game_mode])
+        ->set('name', 'Template for '.$mission)
+        ->set('challenges', [['challenge_keys' => [$mission::key()], 'duration' => 50]])
+        ->set('modifiers', $keys)
+        ->call('saveTemplate');
+
+    expect($missions)->not->toBeEmpty();
+
+    foreach ($missions as $mission) {
+        expect((new $mission)->isInvalidForTemplate([], [], 'team', []))
+            ->toBe('Farm Map, Farm Actions, Farm Skills and Farm Teams required to run '.$mission::NAME);
+    }
+
+    foreach ($modifiers as $missing) {
+        $keys = collect($modifiers)->reject(fn ($modifier) => $modifier === $missing)->map(fn ($modifier) => $modifier::key())->values()->all();
+
+        $save(FarmTaxDay::class, $keys)->assertHasErrors('error')->assertSee($missing::NAME.' required to run Tax Day');
+    }
+
+    $save(FarmTaxDay::class, collect($modifiers)->map(fn ($modifier) => $modifier::key())->all())->assertHasNoErrors()->assertRedirect();
 });

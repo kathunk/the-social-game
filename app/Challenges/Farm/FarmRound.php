@@ -9,6 +9,8 @@ use App\Events\Farm\PlayerBoughtNewsInFarm;
 use App\Models\Player;
 use App\Modifiers\Farm\FarmActions;
 use App\Modifiers\Farm\FarmMap;
+use App\Modifiers\Farm\FarmSkills;
+use App\Modifiers\Farm\FarmTeams;
 use App\States\PlayerState;
 use App\Support\FormBuilder;
 use Illuminate\Support\Collection;
@@ -37,11 +39,12 @@ class FarmRound extends BaseChallengeClass
         string $type,
         array $team_names
     ) {
-        if (! in_array(FarmMap::key(), $modifier_keys)) {
-            return 'Farm map modifier is required to run this challenge';
-        }
+        $missing = collect([FarmMap::class, FarmActions::class, FarmSkills::class, FarmTeams::class])
+            ->reject(fn ($modifier) => in_array($modifier::key(), $modifier_keys));
 
-        return false;
+        return $missing->isEmpty()
+            ? false
+            : $missing->map(fn ($modifier) => $modifier::NAME)->join(', ', ' and ').' required to run '.static::NAME;
     }
 
     public function dataArrayForState(): array
