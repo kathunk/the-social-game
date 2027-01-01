@@ -167,13 +167,14 @@ class FarmFormElements implements FormElementProvider
     }
 
     /**
-     * Big illustrated buttons. A cost of null is not shown.
+     * Big illustrated buttons. A cost of null is not shown. Locked tiles can't be pressed, and say what they need.
      *
      * @param  array<array{action: string, label: string, image: string, cost: ?int}>  $tiles
+     * @param  array<array{label: string, image: string, needs: string}>  $locked
      */
-    public function farmTiles(FormBuilder $form, array $tiles, string $class_key, string $class_type = 'modifier'): void
+    public function farmTiles(FormBuilder $form, array $tiles, string $class_key, string $class_type = 'modifier', array $locked = []): void
     {
-        if ($tiles === []) {
+        if ($tiles === [] && $locked === []) {
             return;
         }
 
@@ -182,6 +183,7 @@ class FarmFormElements implements FormElementProvider
             'class_type' => $class_type,
             'class_key' => $class_key,
             'buttons' => array_map(fn ($tile) => ['type' => 'button', 'cost' => null, ...$tile], array_values($tiles)),
+            'locked' => $locked,
         ]);
     }
 
@@ -409,6 +411,7 @@ class FarmFormElements implements FormElementProvider
         bool $can_build_wall,
         bool $can_build_trap,
         bool $can_build_watchtower,
+        array $builds_missing_an_ally,
         bool $can_reset_skills,
         bool $can_create_stash,
         bool $can_see_stash,
@@ -595,10 +598,17 @@ class FarmFormElements implements FormElementProvider
             ...($can_create_stash ? [['action' => 'createStash', 'label' => 'Create hidden stash', 'image' => 'berry-bush', 'cost' => 4 - max($player_skills['Thief'], $player_skills['Scout'])]] : []),
         ];
 
-        if ($builds !== []) {
+        $images = ['Road' => 'road', 'Wall' => 'rocks', 'Trap' => 'log', 'Watchtower' => 'watchtower'];
+        $locked = collect($builds_missing_an_ally)->map(fn ($skill, $build) => [
+            'label' => 'Build '.strtolower($build),
+            'image' => $images[$build],
+            'needs' => 'Needs a '.$skill.' here',
+        ])->values()->all();
+
+        if ($builds !== [] || $locked !== []) {
             $form
                 ->addElement(['type' => 'farm_heading', 'text' => 'Get to work'])
-                ->farmTiles($builds, $class_key);
+                ->farmTiles($builds, $class_key, locked: $locked);
         }
 
         $form

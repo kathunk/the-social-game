@@ -2,6 +2,7 @@
 
 use App\Challenges\Farm\FarmRound;
 use App\Events\Farm\PlayerBuiltSilo;
+use App\Events\Farm\PlayerJoinedFarmTeam;
 use App\Events\Farm\PlayerMovedInFarm;
 use App\Events\Farm\PlayerUpgradedSkillInFarm;
 use App\Livewire\GameDashboard;
@@ -238,4 +239,37 @@ it('keeps flour between rounds and destroys mills when the volcano erupts', func
     expect(($this->sack)($this->miller))->toBe(['grain' => 0, 'flour' => 4]);
     expect(($this->space)('fertile_ashland')['mill_exists'])->toBeFalse();
     expect(($this->space)('grass')['mill_exists'])->toBeTrue();
+});
+
+it('tells builders which teammate they are missing', function () {
+    ($this->place)($this->miller, ($this->space)('grass'));
+    ($this->dashboard)($this->miller)->assertDontSee('Needs a');
+
+    ($this->learn)($this->miller, 'Builder');
+    ($this->dashboard)($this->miller)
+        ->assertSeeInOrder(['Build road', 'Needs a Farmer here', 'Build wall', 'Needs a Brute here', 'Build trap', 'Needs a Thief here', 'Build watchtower', 'Needs a Scout here'])
+        ->assertDontSeeHtml("callClassAction('buildRoad'");
+
+    // a farmer on another team is no help
+    ($this->learn)($this->rival, 'Farmer');
+    ($this->place)($this->rival, ($this->space)('grass'));
+    ($this->dashboard)($this->miller)->assertSee('Needs a Farmer here');
+
+    PlayerJoinedFarmTeam::fire(
+        player_id: $this->rival->id,
+        team_id: $this->miller->fresh()->team_id,
+        game_id: $this->game->id,
+        modifier_id: ($this->modifier)(FarmTeams::key())->id,
+    );
+    ($this->dashboard)($this->miller)
+        ->assertDontSee('Needs a Farmer here')
+        ->assertSee('Needs a Brute here')
+        ->call('callClassAction', 'buildRoad', 'modifier', FarmActions::key())
+        ->assertHasNoErrors()
+        ->assertSeeHtml('data-farm="road"')
+        ->assertDontSee('Build road');
+
+    // and town has no room for any of them
+    ($this->place)($this->miller, ($this->space)('town'));
+    ($this->dashboard)($this->miller)->assertDontSee('Needs a');
 });

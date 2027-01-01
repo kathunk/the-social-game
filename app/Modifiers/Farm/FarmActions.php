@@ -126,6 +126,7 @@ class FarmActions extends BaseModifierClass
                 can_build_wall: $this->canBuildWall($player_skills, $player_space, $player_actions['actions'] ?? 0, $ally_skills),
                 can_build_trap: $this->canBuildTrap($player_skills, $player_space, $player_actions['actions'] ?? 0, $ally_skills),
                 can_build_watchtower: $this->canBuildWatchtower($player_skills, $player_space, $player_actions['actions'] ?? 0, $ally_skills),
+                builds_missing_an_ally: $this->buildsMissingAnAlly($player_skills, $player_space, $player_actions['actions'] ?? 0, $ally_skills),
                 can_create_stash: $this->canCreateStash($player, $player_space, $player_actions['actions'] ?? 0, $player_skills, $ally_skills, $stash_owner_player, $stash_owner_team),
                 can_see_stash: $this->canSeeStash($player, $player_space, $player_actions['actions'] ?? 0, $player_skills, $ally_skills, $stash_owner_player, $stash_owner_team),
                 can_deposit_stash: $this->canDepositStash($player, $player_space, $player_actions, $stash_owner_player, $stash_owner_team),
@@ -772,6 +773,19 @@ class FarmActions extends BaseModifierClass
             grain_transferred: $player_space['silo_status']['amount'],
             previous_owner_team_id: $player_space['silo_status']['owner_team_id'],
         );
+    }
+
+    /**
+     * What a Builder could build here if only a teammate with the right skill were with them, and which skill that is.
+     */
+    public function buildsMissingAnAlly(array $player_skills, array $player_space, int $actions, array $ally_skills): array
+    {
+        $with_every_ally = [...$ally_skills, ['skills' => array_fill_keys(array_keys($player_skills), 1)]];
+
+        return collect(['Road' => 'Farmer', 'Wall' => 'Brute', 'Trap' => 'Thief', 'Watchtower' => 'Scout'])
+            ->filter(fn ($skill, $build) => ! $this->{'canBuild'.$build}($player_skills, $player_space, $actions, $ally_skills)
+                && $this->{'canBuild'.$build}($player_skills, $player_space, $actions, $with_every_ally))
+            ->all();
     }
 
     public function canBuildRoad(array $player_skills, array $player_space, int $actions, array $ally_skills)
