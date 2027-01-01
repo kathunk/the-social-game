@@ -66,9 +66,7 @@ class PlayerBootedFromFarmTeam extends Event
         $team->player_ids = $team->player_ids->reject(fn ($player_id) => $player_id === $this->player_id);
         $player = PlayerState::load($this->player_id);
 
-        $amount_to_transfer = $this->grain_in_possession;
-
-        $team->addToScoreHistory('🥾', -$amount_to_transfer, $player->name.' was booted from team and took '.$amount_to_transfer.' grain with them.');
+        $team->addToScoreHistory('🥾', 0, $player->name.' was booted from team and took '.$this->grain_in_possession.' grain with them.');
     }
 
     public function handle()
