@@ -490,9 +490,15 @@ class FarmFormElements implements FormElementProvider
             'space_players' => $this->playersOnSpace($player_space, $player, $all_leader_ids, $pickpocketable_opponents),
             'can_see_history' => $can_see_history,
             'can_see_stash' => $can_see_stash,
-            'news' => $news === null ? null : [...$news, 'class_key' => $player->game->currentChallenge->class_key],
             'buttons' => [['type' => 'button', 'action' => 'pickpocketOpponent']],
         ]);
+
+        if ($news !== null) {
+            $form
+                ->farmSpeech($news['image'], $news['speaker'], $news['text'])
+                ->when($news['countdown'] !== null, fn ($builder) => $builder->addElement($news['countdown']))
+                ->farmTiles($news['offers'], $player->game->currentChallenge->class_key, 'challenge');
+        }
 
         if ($player_space['npc'] === 'professor') {
             $form

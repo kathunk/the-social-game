@@ -116,9 +116,9 @@ it('tells players about the round when they find the crier', function () {
 
     ($this->goTo)($this->loner, $crier_space);
     ($this->dashboard)($this->loner)
-        ->assertSeeHtml('class="farm-news"')
-        ->assertSeeHtml('data-farm-opens-on="space"')
-        ->assertSee('Hear ye! The merchant is paying 1 extra point for grain');
+        ->assertSeeHtml('data-farm-opens-on=""')
+        // below the map, like everyone else who talks
+        ->assertSeeHtmlInOrder(['aria-label="Zoom"', 'class="farm-bubble"', 'The town crier', 'Hear ye! The merchant is paying 1 extra point for grain']);
 
     // they can't check again once they leave
     ($this->place)($this->loner, 'npc', 'broker');

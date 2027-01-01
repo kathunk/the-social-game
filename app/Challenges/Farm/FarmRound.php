@@ -98,7 +98,7 @@ class FarmRound extends BaseChallengeClass
         $has_paid = in_array($player->id, $this->challenge->challenge_data['informed_player_ids']);
 
         if ($npc === 'crier') {
-            return ['speaker' => '📣 The town crier', 'text' => 'Hear ye! '.$this->news(), 'countdown' => $this->newsCountdown(), 'offers' => []];
+            return ['image' => 'leader-gray', 'speaker' => 'The town crier', 'text' => 'Hear ye! '.$this->news(), 'countdown' => $this->newsCountdown(), 'offers' => []];
         }
 
         if ($npc !== 'gossip') {
@@ -106,18 +106,19 @@ class FarmRound extends BaseChallengeClass
         }
 
         if ($has_paid) {
-            return ['speaker' => 'The crier\'s companion', 'text' => 'As I told you: '.$this->news(), 'countdown' => $this->newsCountdown(), 'offers' => []];
+            return ['image' => 'player-gray', 'speaker' => 'The crier\'s companion', 'text' => 'As I told you: '.$this->news(), 'countdown' => $this->newsCountdown(), 'offers' => []];
         }
 
         $actions = $this->actionsModifier($player);
 
         return [
+            'image' => 'player-gray',
             'speaker' => 'The crier\'s companion',
             'text' => 'Something special is going on this round, and I\'ll tell you what it is for '.$this->newsPriceDescription().'. Or find my friend the town crier, who tells everyone for free. He is somewhere in '.$this->challenge->challenge_data['crier_hint'].'.',
             'countdown' => null,
             'offers' => collect(self::NEWS_PRICE)
                 ->filter(fn ($price, $good) => $actions[$good] >= $price)
-                ->map(fn ($price, $good) => ['action' => 'buyNewsWith'.ucfirst($good), 'label' => 'Pay '.$price.' '.$good])
+                ->map(fn ($price, $good) => ['action' => 'buyNewsWith'.ucfirst($good), 'label' => 'Pay '.$price.' '.$good, 'image' => $good === 'grain' ? 'field-ripe' : 'mill'])
                 ->values()
                 ->all(),
         ];

@@ -265,7 +265,6 @@
         <text x="870" y="640" font-size="40" font-weight="bold" fill="#fff" stroke="#000" stroke-width="7" paint-order="stroke">+{{ $others->count() - $shown_others->count() }}</text>
     @endif
 
-    {{-- where the speech bubble's tail points --}}
     @if (($space['npc'] ?? null) === 'crier')
         <g data-farm="crier">
             <image href="{{ $art('leader-gray') }}" x="560" y="460" width="90" height="125"><title>The town crier</title></image>

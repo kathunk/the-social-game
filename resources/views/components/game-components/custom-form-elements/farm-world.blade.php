@@ -12,18 +12,13 @@
     $type_names = \App\Support\FormBuilderElements\Farm\FarmFormElements::TYPE_NAMES;
 
     $space = $element['player_space'];
-    $news = $element['news'];
     $others = collect($element['space_players'])->where('is_viewer', false);
     $cells = collect($element['cells']);
     $cells_by_label = $cells->keyBy('label');
     $here = $cells->firstWhere('is_here', true);
 
-    // the tunnel leads anywhere, and someone who's talking should be heard
-    $opens_on = match (true) {
-        $space['type'] === 'tunnel' => 'map',
-        $news !== null => 'space',
-        default => '',
-    };
+    // the tunnel leads anywhere
+    $opens_on = $space['type'] === 'tunnel' ? 'map' : '';
 
     // the key only explains what's on this player's map
     $known_types = $cells->pluck('type')->filter()->unique()->sort()->values();
@@ -264,27 +259,9 @@
     <x-game-components.custom-form-elements.farm-hud :hud="$element['hud']" />
 
     <div x-ref="stage" class="farm-stage" :class="{ 'is-moving': is_moving, 'is-zooming': is_zooming }">
-        <div x-ref="picture" class="farm-picture {{ $news ? 'has-news' : '' }}" :class="{ 'is-away': zoom === 'map' && ! is_zooming, 'has-news': {{ $news ? 'true' : 'false' }} && zoom === 'space' }">
-            @if ($news)
-                <div x-show="zoom === 'space'" class="farm-news" role="group" aria-label="{{ $news['speaker'] }}">
-                    <div class="font-bold">{{ $news['speaker'] }}</div>
-                    "{{ $news['text'] }}"
-                    @if ($news['countdown'])
-                        <x-game-components.custom-form-elements.farm-countdown :element="$news['countdown']" />
-                    @endif
-                    @if ($news['offers'])
-                        <div class="mt-2 flex flex-wrap gap-2 pb-1">
-                            @foreach ($news['offers'] as $offer)
-                                <button type="button" class="farm-button is-small" wire:click="callClassAction('{{ $offer['action'] }}', 'challenge', '{{ $news['class_key'] }}')" wire:loading.attr="disabled">{{ $offer['label'] }}</button>
-                            @endforeach
-                        </div>
-                    @endif
-                </div>
-                <svg x-show="zoom === 'space'" class="farm-news-tail" viewBox="0 0 24 16" aria-hidden="true"><path d="M1 0L12 14L23 0" /></svg>
-            @endif
-
+        <div x-ref="picture" class="farm-picture" :class="{ 'is-away': zoom === 'map' && ! is_zooming }">
             <div x-ref="scene" class="farm-scene" :class="{ 'is-walking': is_walking }">
-                <div x-ref="nearby" class="farm-nearby {{ $opens_on === 'space' ? 'is-close' : '' }}" :class="{ 'is-close': zoom === 'space' }">
+                <div x-ref="nearby" class="farm-nearby" :class="{ 'is-close': zoom === 'space' }">
                     @foreach ($element['nearby'] as $i => $nearby)
                         @php
                             $cell = $cells_by_label->get($nearby['label'] ?? null);
