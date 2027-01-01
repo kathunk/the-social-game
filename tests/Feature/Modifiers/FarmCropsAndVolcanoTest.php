@@ -21,9 +21,9 @@ beforeEach(function () {
     Verbs::commitImmediately();
     $this->freezeSecond();
 
-    // 100 minute rounds, so a crop stage takes 20 minutes
+    // 50 minute rounds, so a crop stage takes 20 minutes
     $this->mockGameTemplate(
-        challenges: array_fill(0, 2, ['challenge_keys' => [FarmRound::key()], 'duration' => 100]),
+        challenges: array_fill(0, 4, ['challenge_keys' => [FarmRound::key()], 'duration' => 50]),
         type: 'team',
         modifiers: [FarmMap::key(), FarmActions::key(), FarmSkills::key(), FarmTeams::key()],
         scoreboard_type: 'hide_until_end',
@@ -39,6 +39,8 @@ beforeEach(function () {
     $this->press = fn ($action) => ($this->dashboard)()
         ->call('callClassAction', $action, 'modifier', FarmActions::key())
         ->assertHasNoErrors();
+
+    $this->endRound = fn () => ProgressChallenge::dispatchSync($this->game->fresh()->currentChallenge);
 
     $this->editSpaces = function ($callback) {
         $map = ModifierState::load(($this->modifier)(FarmMap::key())->id);
@@ -78,23 +80,24 @@ beforeEach(function () {
 
 it('grows crops with time instead of when rounds end', function () {
     ($this->place)('grass');
-    $this->travel(50)->minutes();
+    $this->travel(5)->minutes();
     ($this->press)('plantField')->assertSee('Stage: seedlings')->assertSee('Ripe in');
 
     $this->travel(20)->minutes();
     expect(($this->field)()['stage'])->toBe('sprouts');
 
-    // ending the round early doesn't help the crops along
     $this->travel(19)->minutes();
     expect(($this->field)()['stage'])->toBe('sprouts');
 
     $this->travel(1)->minutes();
     ($this->dashboard)()->assertSee('Stage: mature')->assertSee('Grain: 5')->assertSee('Rots in')->assertSee('Harvest');
 
-    // ripe for three stages, across the end of the round
-    $this->travel(10)->minutes();
-    ProgressChallenge::dispatchSync($this->game->fresh()->currentChallenge);
-    $this->travel(49)->minutes();
+    // ripe for three stages, across the end of two rounds
+    $this->travel(5)->minutes();
+    ($this->endRound)();
+    $this->travel(50)->minutes();
+    ($this->endRound)();
+    $this->travel(4)->minutes();
     expect(($this->field)())->toMatchArray(['stage' => 'mature', 'quantity' => 5]);
 
     $this->travel(1)->minutes();
@@ -132,11 +135,13 @@ it('doubles crops on fertile ashland once, however long they wait', function () 
     $this->travel(40)->minutes();
     expect(($this->field)()['quantity'])->toBe(10);
 
-    $this->travel(50)->minutes();
+    $this->travel(10)->minutes();
+    ($this->endRound)();
+    $this->travel(40)->minutes();
     expect(($this->field)()['quantity'])->toBe(10);
 });
 
-it('clears a sprung trap after one fifth of a round', function () {
+it('clears a sprung trap after two fifths of a round', function () {
     ($this->editSpaces)(fn ($space) => $space['type'] === 'grass'
         ? [...$space, 'trap_status' => ['status' => 'set', 'level' => 1, 'owner_team_id' => 1, 'sprung_at' => null]]
         : $space);
@@ -159,12 +164,12 @@ it('picks 2 to 4 eruption times within the game', function () {
 });
 
 it('erupts in the middle of a round', function () {
-    ($this->editSpaces)(fn ($space) => $space['type'] === 'volcano' ? [...$space, 'erupts_at' => [1.5, 1.75]] : $space);
+    ($this->editSpaces)(fn ($space) => $space['type'] === 'volcano' ? [...$space, 'erupts_at' => [1.9, 2.25]] : $space);
 
     ($this->place)('fertile_ashland');
     ($this->press)('plantField');
 
-    $this->travel(49)->minutes();
+    $this->travel(44)->minutes();
     $this->artisan('app:progress-games');
     ($this->dashboard)()->assertSee('Stage: mature');
 
@@ -179,7 +184,9 @@ it('erupts in the middle of a round', function () {
     $this->artisan('app:progress-games');
     ($this->dashboard)()->assertSee('Stage: seedlings');
 
-    $this->travel(25)->minutes();
+    $this->travel(5)->minutes();
+    ($this->endRound)();
+    $this->travel(15)->minutes();
     $this->artisan('app:progress-games');
     ($this->dashboard)()->assertDontSee('Stage: seedlings')->assertDontSee('Stage: sprouts');
 });
@@ -190,7 +197,7 @@ it('never tells the browser when the volcano will erupt', function () {
     expect(json_encode(($this->dashboard)()->get('modifier_components')))->not->toContain('erupts_at');
 });
 
-it('shows scouts 2/5 of a round, a full round, or all of the history of their space', function () {
+it('shows scouts 4/5 of a round, 2 rounds, or all of the history of their space', function () {
     ($this->place)('grass');
     ($this->press)('plantField');
 
@@ -210,8 +217,11 @@ it('shows scouts 2/5 of a round, a full round, or all of the history of their sp
     $history_for(1)->assertDontSee('planted a level 1 field');
     $history_for(2)->assertSee('planted a level 1 field');
 
-    $this->travel(60)->minutes();
-    ProgressChallenge::dispatchSync($this->game->fresh()->currentChallenge);
-    $history_for(2)->assertSee('Round 2')->assertDontSee('planted a level 1 field');
+    $this->travel(9)->minutes();
+    ($this->endRound)();
+    $this->travel(50)->minutes();
+    ($this->endRound)();
+    $this->travel(1)->minutes();
+    $history_for(2)->assertSee('Round 3')->assertDontSee('planted a level 1 field');
     $history_for(3)->assertSee('Round 1')->assertSee('planted a level 1 field');
 });

@@ -20,8 +20,8 @@ beforeEach(function () {
     Verbs::commitImmediately();
     $this->freezeSecond();
 
-    // 100 minute rounds, so a player gains an action every 2 minutes
-    $this->start = function (int $minutes = 100) {
+    // 50 minute rounds, so a player gains an action every 2 minutes
+    $this->start = function (int $minutes = 50) {
         $this->mockGameTemplate(
             challenges: [
                 ['challenge_keys' => [FarmRound::key()], 'duration' => $minutes],
@@ -97,7 +97,7 @@ it('refills actions continuously, up to the cap', function () {
 
     ($this->dashboard)()
         ->assertSeeInOrder(['Actions available:', '10', '/ 20', 'Next action in'])
-        ->assertSee('You will gain 50 actions over the course of this round');
+        ->assertSee('You will gain 25 actions over the course of this round');
 
     $this->travel(119)->seconds();
     expect(($this->actions)())->toBe(10);
@@ -124,7 +124,7 @@ it('keeps progress towards the next action when spending, but not while full', f
     expect(($this->actions)())->toBe(9);
 
     // a full player starts waiting when they spend
-    $this->travel(61)->minutes();
+    $this->travel(30)->minutes();
     expect(($this->actions)())->toBe(20);
     ($this->walk)(1);
     expect(($this->actions)())->toBe(19);
@@ -135,7 +135,7 @@ it('keeps progress towards the next action when spending, but not while full', f
 });
 
 it('scales to the length of the round and carries on into the next one', function () {
-    ($this->start)(minutes: 10);
+    ($this->start)(minutes: 5);
     ($this->walk)(10);
     expect(($this->actions)())->toBe(0);
 
@@ -144,7 +144,7 @@ it('scales to the length of the round and carries on into the next one', functio
     expect(($this->actions)())->toBe(3);
 
     ($this->walk)(3);
-    $this->travel(9)->minutes();
+    $this->travel(4)->minutes();
     ($this->walk)(20);
     expect(($this->actions)())->toBe(0);
 
@@ -178,7 +178,7 @@ it('earns 1 XP for every 10 actions spent', function () {
     ($this->step)()->assertSee('XP to spend: 2')->assertSee('9 / 10 actions spent towards your next XP');
 
     // waiting and ending rounds earn nothing
-    $this->travel(100)->minutes();
+    $this->travel(50)->minutes();
     ProgressChallenge::dispatchSync($this->game->fresh()->currentChallenge);
     ($this->dashboard)()->assertSee('XP to spend: 2');
 

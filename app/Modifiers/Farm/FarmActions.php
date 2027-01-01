@@ -1100,7 +1100,7 @@ class FarmActions extends BaseModifierClass
             'actions_settled_at' => $farm_time,
             'actions_spent' => 0,
             'action_limit' => 20,
-            'actions_gained_per_round' => 50,
+            'actions_gained_per_round' => 25,
             'grain' => 0,
             'flour' => 0,
             'grain_capacity' => 20,

@@ -3,6 +3,7 @@
 namespace App\Challenges\Farm;
 
 use App\Challenges\BaseChallengeClass;
+use App\Events\Farm\PlayerBoughtNewsInFarm;
 use App\Models\Player;
 use App\Modifiers\Farm\FarmActions;
 use App\Modifiers\Farm\FarmMap;
@@ -14,6 +15,9 @@ class FarmRound extends BaseChallengeClass
     const DESCRIPTION = 'description';
 
     const TYPE = 'team';
+
+    // what the crier's companion charges to tell a player about the round
+    const NEWS_PRICE = ['grain' => 4, 'flour' => 2];
 
     public static function key(): string
     {
@@ -35,7 +39,15 @@ class FarmRound extends BaseChallengeClass
 
     public function dataArrayForState(): array
     {
-        return [];
+        $crier_space = collect($this->challenge->game->state()->modifiers()->firstWhere('class_key', FarmMap::key())->modifier_data)
+            ->reject(fn ($space) => $space['type'] === 'town')
+            ->random();
+
+        return [
+            'crier_space' => FarmMap::label($crier_space),
+            'crier_hint' => collect(['column '.chr(65 + $crier_space['x-index']), 'row '.($crier_space['y-index'] + 1)])->random(),
+            'informed_player_ids' => [],
+        ];
     }
 
     public function frontendComponent(Player $player): array
@@ -47,24 +59,65 @@ class FarmRound extends BaseChallengeClass
         $is_final_round = $this->challenge->round_number === $this->challenge->game->challenges->count();
 
         $actions = $this->actionsModifier($player);
+        $npc = $this->playerSpace($player)['npc'] ?? null;
+        $has_paid = in_array($player->id, $this->challenge->challenge_data['informed_player_ids']);
 
         return $this->form()->title('Round '.$this->challenge->round_number)
             ->when(! $is_final_round, fn ($form) => $form->subtitle('You will gain '.$actions['actions_gained_per_round'].' actions over the course of this round, but you can only hold up to '.$actions['action_limit'].' at a time.'))
             ->when($is_final_round, fn ($form) => $form->subtitle('This is the final round. Good luck.'))
-            ->divider()
-            ->title('📜 Town notice')
-            ->subtitle($this->isInTown($player)
-                ? $this->mission() ?? 'Nothing special is going on this round.'
-                : 'Visit town to find out what is going on this round.')
+            ->when(! in_array($npc, ['crier', 'gossip']), fn ($form) => $form->subtitle('📣 The town crier is out in the countryside with news about this round. His companion in town knows more.'))
+            ->when($npc === 'crier', fn ($form) => $form->divider()
+                ->title('📣 The town crier')
+                ->subtitle('"Hear ye! '.$this->news().'"'))
+            ->when($npc === 'gossip', fn ($form) => $form->divider()
+                ->title('The crier\'s companion')
+                ->when($has_paid, fn ($form) => $form->subtitle('"As I told you: '.$this->news().'"'))
+                ->when(! $has_paid, fn ($form) => $form
+                    ->subtitle('"Something special is going on this round, and I\'ll tell you what it is for '.$this->newsPriceDescription().'. Or you can find my friend the town crier, who tells everyone for free. He is somewhere in '.$this->challenge->challenge_data['crier_hint'].'."')
+                    ->buttonGroup()
+                    ->when($actions['grain'] >= self::NEWS_PRICE['grain'], fn ($form) => $form->button('Pay '.self::NEWS_PRICE['grain'].' grain', 'buyNewsWithGrain'))
+                    ->when($actions['flour'] >= self::NEWS_PRICE['flour'], fn ($form) => $form->button('Pay '.self::NEWS_PRICE['flour'].' flour', 'buyNewsWithFlour'))
+                    ->endGroup()))
             ->build();
     }
 
     /**
-     * What makes this round special. Players can only read it while they are in town.
+     * What makes this round special. Players only learn it from the town crier or his companion.
      */
     public function mission(): ?string
     {
         return null;
+    }
+
+    protected function news(): string
+    {
+        return $this->mission() ?? 'Nothing special is going on this round.';
+    }
+
+    protected function newsPriceDescription(): string
+    {
+        return self::NEWS_PRICE['grain'].' grain or '.self::NEWS_PRICE['flour'].' flour';
+    }
+
+    public function buyNewsWithGrain(Player $player, array $params)
+    {
+        $this->buyNews($player, 'grain');
+    }
+
+    public function buyNewsWithFlour(Player $player, array $params)
+    {
+        $this->buyNews($player, 'flour');
+    }
+
+    protected function buyNews(Player $player, string $good)
+    {
+        PlayerBoughtNewsInFarm::fire(
+            player_id: $player->id,
+            game_id: $player->game_id,
+            challenge_id: $this->challenge->id,
+            modifier_id: $this->challenge->game->modifiers->firstWhere('class_key', FarmActions::key())->id,
+            good: $good,
+        );
     }
 
     /**
@@ -75,11 +128,9 @@ class FarmRound extends BaseChallengeClass
         return FarmActions::POINTS;
     }
 
-    public function isInTown(Player $player): bool
+    public function playerSpace(Player $player): ?array
     {
-        $space = $this->challenge->game->modifiers->firstWhere('class_key', FarmMap::key())->handler()->playerSpace($player);
-
-        return ($space['type'] ?? null) === 'town';
+        return $this->challenge->game->modifiers->firstWhere('class_key', FarmMap::key())->handler()->playerSpace($player);
     }
 
     public function actionsModifier(Player $player): array

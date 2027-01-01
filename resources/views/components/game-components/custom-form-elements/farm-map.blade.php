@@ -85,6 +85,8 @@
     ]);
     $hasRevealedRiver = $revealedRiverSides->contains(fn ($sides) => $sides->isNotEmpty());
 
+    $hasCrierInView = collect($element['scoutable_spaces'])->push($player_space === null ? null : $element['player_space'])->contains(fn ($s) => ($s['npc'] ?? null) === 'crier');
+
     $hasScoutables = !empty($element['scoutable_spaces']);
 
     // Create a unique key that changes when player position changes to force full re-render
@@ -158,6 +160,7 @@
                     // Check for friendly structures
                     $hasFriendlyField = $spaceData && ($spaceData['field_status']['owner_team_id'] ?? null) === $this->player->team_id && ($spaceData['field_status']['level'] ?? 0) > 0;
                     $hasFriendlySilo = $spaceData && ($spaceData['silo_status']['owner_team_id'] ?? null) === $this->player->team_id && ($spaceData['silo_status']['level'] ?? 0) > 0;
+                    $hasCrier = (($isPlayerSpace ? $element['player_space'] : $scoutableSpacesMap[$x . ',' . $y] ?? [])['npc'] ?? null) === 'crier';
                     $hasTeammates = $spaceData && collect($spaceData['player_ids'] ?? [])->filter(function($pid) {
                         $p = \App\Models\Player::find($pid);
                         return $p && $p->id !== $this->player->id && $p->team_id === $this->player->team_id;
@@ -198,6 +201,9 @@
                             @endif
                             @if($hasFriendlySilo)
                                 <span style="font-size: 14px;" title="Friendly Silo">🏠</span>
+                            @endif
+                            @if($hasCrier)
+                                <span style="font-size: 14px;" title="Town Crier">📣</span>
                             @endif
                             @if($hasTeammates)
                                 <flux:icon.user-group variant="micro" class="text-white"/>
@@ -329,6 +335,15 @@
                         </tr>
                     </template>
 
+                    <template x-if="selectedScoutSpace.npc === 'crier'">
+                        <tr class="border-b">
+                            <td class="py-1 px-2 font-semibold bg-gray-100">Town Crier</td>
+                            <td class="py-1 px-2">
+                                <div>📣</div>
+                            </td>
+                        </tr>
+                    </template>
+
                     <template x-if="selectedScoutSpace.player_ids && selectedScoutSpace.player_ids.length > 0">
                         <tr class="border-b">
                             <td class="py-1 px-2 font-semibold bg-gray-100">Players</td>
@@ -384,6 +399,12 @@
                     <div class="flex items-center gap-2">
                         <span style="font-size: 18px;">🏠</span>
                         <span class="text-sm">Friendly Silo</span>
+                    </div>
+                @endif
+                @if($hasCrierInView)
+                    <div class="flex items-center gap-2">
+                        <span style="font-size: 18px;">📣</span>
+                        <span class="text-sm">Town Crier</span>
                     </div>
                 @endif
                 @if($hasTeammatesOnMap)
