@@ -94,94 +94,73 @@ class FarmTeams extends BaseModifierClass
             return $this->form()->subtitle('You are a lone wolf. Return to the game dashboard to create a new team.')->build();
         }
 
-        $form = $this->form()->title($player->team->name);
-
-        $rival_leaders_on_space = $this->rivalLeadersOnSpace($player);
-        $subjects_on_space = $this->subjectsOnSpace($player);
-        $outstanding_requesters = $this->outstandingRequesters($player);
+        $rival_leaders = $this->rivalLeadersOnSpace($player);
+        $can_be_booted = $this->subjectsOnSpace($player)->pluck('id');
+        $requesters = $this->outstandingRequesters($player);
         $existing_request = $this->existingRequest($player);
-        $current_team = $player->team;
-        $other_players_on_team = $current_team->players->filter(fn ($p) => $p->id !== $player->id);
+        $teammates = $player->team->players->reject(fn ($p) => $p->id === $player->id);
+        $leaders = collect($this->modifier->modifier_data['leaders']);
         $grain_in_possession = $this->actionsModifier()[$player->id]['grain'];
 
-        if ($outstanding_requesters->isNotEmpty()) {
-            $form->divider()->subtitle('Players are requesting to join your team. Approve or decline them below.')
-                ->select(
-                    label: 'Select a player',
-                    property_name: 'player_id',
-                    options: $outstanding_requesters->mapWithKeys(fn ($requester) => [$requester->id => $requester->name])->toArray(),
-                    placeholder: 'Select a player...',
-                    validation_rules: 'required|in:'.implode(',', $outstanding_requesters->pluck('id')->toArray()),
-                    validation_messages: [
-                        'required' => 'Must select a player',
-                        'in' => 'Must select a valid player',
+        return $this->form()
+            ->title($player->team->name)
+            ->when($requesters->isNotEmpty(), fn ($form) => $form->farmPeople(
+                title: 'At the gate',
+                property_name: 'player_id',
+                notes: ['They want to join your team.'],
+                people: $requesters->map(fn ($p) => [
+                    'id' => $p->id,
+                    'name' => $p->name,
+                    'note' => 'From '.$p->team->name,
+                    'image' => 'player-red',
+                    'buttons' => [
+                        ['action' => 'acceptRequestToJoin', 'label' => 'Accept'],
+                        ['action' => 'declineRequestToJoin', 'label' => 'Decline', 'style' => 'is-plain'],
                     ],
-                )
-                ->buttonGroup()
-                ->button('Accept', 'acceptRequestToJoin')
-                ->button('Decline', 'declineRequestToJoin')
-                ->endGroup();
-        }
-
-        if ($rival_leaders_on_space->isNotEmpty() && ! $existing_request) {
-            $form->divider()->subtitle('A rival leader is on your space. You may request to join their team.')
-                ->subtitle('If they accept, you will switch teams and take the '.$grain_in_possession.' grain in your grain sack with you.')
-                ->when($other_players_on_team->isNotEmpty(), function ($form) {
-                    $form->subtitle("Grain in your current team's silos will remain with them.");
-                })
-                ->when($other_players_on_team->isEmpty(), function ($form) {
-                    $form->subtitle('Since you are the last member of your current team, ownership of your Silos, Fields, and Roads will transfer to the new team as well.');
-                })
-                ->select(
-                    label: 'Select a team',
-                    property_name: 'team_id',
-                    options: $rival_leaders_on_space->mapWithKeys(fn ($rival_leader) => [$rival_leader->team_id => $rival_leader->team->name.' (score: '.$rival_leader->team->score.')'])->toArray(),
-                    placeholder: 'Select a team...',
-                    validation_rules: 'required|exists:teams,id',
-                    validation_messages: [
-                        'required' => 'Must select a team',
-                        'exists' => 'Must select a valid team',
-                    ],
-                )
-                ->buttonGroup()
-                ->button('Request to join', 'requestToJoin')
-                ->endGroup();
-        }
-
-        if ($existing_request) {
-            $requested_team = Team::find($existing_request);
-            $form->divider()->subtitle('You have requested to join '.$requested_team->name.'.')
-                ->buttonGroup()
-                ->button('Cancel request', 'cancelRequestToJoin')
-                ->endGroup();
-        }
-
-        if ($subjects_on_space->isNotEmpty()) {
-            $form->divider()->subtitle('Teammates are on your space. You may boot them from your team.')
-                ->select(
-                    label: 'Select a teammate',
-                    property_name: 'teammate_id',
-                    options: $subjects_on_space->mapWithKeys(fn ($teammate) => [$teammate->id => $teammate->name])->toArray(),
-                    placeholder: 'Select a teammate...',
-                    validation_rules: 'required|exists:players,id',
-                    validation_messages: [
-                        'required' => 'Must select a teammate',
-                        'exists' => 'Must select a valid teammate',
-                    ],
-                )
-                ->buttonGroup()
-                ->button('Boot', 'bootTeammate')
-                ->endGroup();
-        }
-
-        if ($this->canAbandonTeam($player)) {
-            $form->divider()->subtitle('You can abandon your team and start a new one. If you do, you will take the '.$grain_in_possession.' grain in your grain sack with you.')
-                ->buttonGroup()
-                ->button('Abandon team', 'abandonTeam')
-                ->endGroup();
-        }
-
-        return $form->build();
+                ]),
+            ))
+            ->when($existing_request !== null, fn ($form) => $form->farmPeople(
+                title: 'Waiting for an answer',
+                notes: ['You have requested to join '.Team::find($existing_request)->name.'.'],
+                buttons: [['action' => 'cancelRequestToJoin', 'label' => 'Cancel request', 'style' => 'is-plain']],
+            ))
+            ->when($rival_leaders->isNotEmpty() && $existing_request === null, fn ($form) => $form->farmPeople(
+                title: 'Leaders on your space',
+                property_name: 'team_id',
+                notes: [
+                    'If a leader lets you join, you will switch teams and take the '.$grain_in_possession.' grain in your grain sack with you.',
+                    $teammates->isNotEmpty()
+                        ? "Grain in your current team's silos will remain with them."
+                        : 'Since you are the last member of your current team, ownership of your Silos, Fields, and Roads will transfer to the new team as well.',
+                ],
+                people: $rival_leaders->map(fn ($p) => [
+                    'id' => $p->team_id,
+                    'name' => $p->team->name,
+                    'note' => '👑 '.$p->name.', '.$p->team->score.' '.str('point')->plural($p->team->score),
+                    'image' => 'leader-red',
+                    'buttons' => [['action' => 'requestToJoin', 'label' => 'Request to join']],
+                ]),
+            ))
+            ->farmPeople(
+                title: 'Your team',
+                property_name: 'teammate_id',
+                notes: [$this->playerIsLeader($player) && $teammates->isNotEmpty() ? 'You can boot a teammate while they are on your space.' : null],
+                people: $teammates->prepend($player)->map(fn ($p) => [
+                    'id' => $p->id,
+                    'name' => $p->name.($p->id === $player->id ? ' (you)' : ''),
+                    'note' => $leaders->contains($p->id) ? '👑 Leader' : null,
+                    'image' => $leaders->contains($p->id) ? 'leader-blue' : 'player-blue',
+                    'buttons' => $can_be_booted->contains($p->id)
+                        ? [['action' => 'bootTeammate', 'label' => 'Boot', 'style' => 'is-danger', 'needs_confirmation' => true]]
+                        : [],
+                ]),
+            )
+            ->when($this->canAbandonTeam($player), fn ($form) => $form->farmPeople(
+                title: 'Strike out on your own',
+                notes: ['You can abandon your team and start a new one. If you do, you will take the '.$grain_in_possession.' grain in your grain sack with you.'],
+                buttons: [['action' => 'abandonTeam', 'label' => 'Abandon team', 'style' => 'is-danger', 'needs_confirmation' => true]],
+            ))
+            ->build();
     }
 
     // data helpers

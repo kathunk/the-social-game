@@ -266,14 +266,15 @@ it('pays teams for poaching players, once per player and team', function () {
     $team_ids = $this->players->map(fn ($player) => $player->fresh()->team_id);
     $page = fn ($player) => Livewire::actingAs($player->user->fresh())
         ->test(SecretsPage::class, ['game' => $this->game->fresh(), 'modifier' => ($this->modifier)(FarmTeams::key())]);
-    $component = fn ($player) => ($this->modifier)(FarmTeams::key())->handler()->frontendComponentForDedicatedPage($player->fresh());
-    $poach = function (int $to) use ($team_ids, $page, $component) {
+    $poach = function (int $to) use ($team_ids, $page) {
         $page($this->helper)
             ->set('round_properties.'.FarmTeams::key().'.team_id', (string) $team_ids[$to])
-            ->call('callClassAction', 'requestToJoin', 'modifier', FarmTeams::key(), $component($this->helper));
+            ->call('callClassAction', 'requestToJoin', 'modifier', FarmTeams::key())
+            ->assertHasNoErrors();
         $page($this->players[$to])
             ->set('round_properties.'.FarmTeams::key().'.player_id', (string) $this->helper->id)
-            ->call('callClassAction', 'acceptRequestToJoin', 'modifier', FarmTeams::key(), $component($this->players[$to]));
+            ->call('callClassAction', 'acceptRequestToJoin', 'modifier', FarmTeams::key())
+            ->assertHasNoErrors();
     };
 
     $poach(1);
