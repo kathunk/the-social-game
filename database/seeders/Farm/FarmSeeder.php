@@ -44,9 +44,9 @@ class FarmSeeder extends Seeder
             type: 'team',
             is_public: true,
             team_names: [],
-            challenges: collect(range(1, 28))->map(fn ($i) => [
+            challenges: collect(range(1, 5))->map(fn ($i) => [
                 'challenge_keys' => [FarmRound::key()],
-                'duration' => 1000,
+                'duration' => 24 * 60,
             ])->toArray(),
             modifiers: [FarmMap::key(), FarmActions::key(), FarmSkills::key(), FarmTeams::key()],
             players_can_join_late: false,

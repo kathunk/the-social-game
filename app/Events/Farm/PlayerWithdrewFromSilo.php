@@ -106,11 +106,11 @@ class PlayerWithdrewFromSilo extends Event
         $player_state = $this->state(PlayerState::class);
         $team_state = $this->state(TeamState::class);
 
-        $map_state->modifier_data = collect($map_state->modifier_data)->map(function ($space) use ($game) {
+        $map_state->modifier_data = collect($map_state->modifier_data)->map(function ($space) {
             if ($space['x-index'] === $this->x_index && $space['y-index'] === $this->y_index) {
                 $space['silo_status'][FarmActions::storageKey($this->good)] -= $this->amount;
                 $space['history'][] = [
-                    'round_number' => $game->currentChallenge()->round_number,
+                    'farm_time' => $this->farm_time,
                     'emoji' => '📉',
                     'message' => $this->state(PlayerState::class)->name.' withdrew '.$this->amount.' '.$this->good.' from silo',
                 ];

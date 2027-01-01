@@ -74,8 +74,7 @@ class FarmActions extends BaseModifierClass
 
         $player_actions = $this->playerActions($player);
 
-        $player_space = collect($this->farmMap()->modifier_data)
-            ->filter(fn ($data) => in_array($player->id, $data['player_ids']))->first();
+        $player_space = $this->playerSpace($player);
 
         if ($player_space === null) {
             return [];
@@ -106,11 +105,13 @@ class FarmActions extends BaseModifierClass
             ->farmActions(
                 player_actions: $player_actions,
                 next_action_at: $this->nextActionAt($player_actions),
+                field_ripens_at: $this->momentOf($player_space['field_status']['ripens_at'] ?? null),
+                field_rots_at: $this->momentOf($player_space['field_status']['rots_at'] ?? null),
                 seconds_per_action: $this->secondsPerAction($player_actions),
                 xp: $this->modifier->game->modifiers->firstWhere('class_key', FarmSkills::key())->handler()->xp($player),
                 player_space: $player_space,
                 player_skills: $player_skills,
-                farm_map: $this->farmMap()->modifier_data,
+                farm_map: $this->farmMap()->handler()->currentSpaces(),
                 teams_modifier_data: $this->farmTeams()->modifier_data,
                 can_plant_field: $this->canPlantField($player, $player_skills, $player_space, $ally_skills),
                 can_harvest_field: $this->canHarvestField($player, $player_space, $player_actions, $player_skills, $ally_skills),
@@ -259,6 +260,11 @@ class FarmActions extends BaseModifierClass
         );
     }
 
+    public function momentOf(?float $farm_time): ?Carbon
+    {
+        return $farm_time === null ? null : FarmClock::momentOf($this->modifier->game->state(), $farm_time);
+    }
+
     public function secondsPerAction(array $player_actions): ?float
     {
         $round_length = FarmClock::roundLengthInSeconds($this->modifier->game->state()->currentChallenge());
@@ -268,8 +274,7 @@ class FarmActions extends BaseModifierClass
 
     public function playerSpace(Player $player)
     {
-        return collect($this->farmMap()->modifier_data)
-            ->filter(fn ($data) => in_array($player->id, $data['player_ids']))->first();
+        return $this->farmMap()->handler()->playerSpace($player);
     }
 
     public function siloExists(Player $player, array $player_space)
@@ -525,8 +530,7 @@ class FarmActions extends BaseModifierClass
     {
         $stage = $player_space['field_status']['stage'] ?? null;
 
-        $is_mature = in_array($stage, ['mature_1', 'mature_2', 'mature_3']);
-        if (! $is_mature) {
+        if ($stage !== 'mature') {
             return false;
         }
 

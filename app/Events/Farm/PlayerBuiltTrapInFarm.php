@@ -2,6 +2,7 @@
 
 namespace App\Events\Farm;
 
+use App\Challenges\Support\Farm\FarmClock;
 use App\Events\Farm\Concerns\SpendsFarmActions;
 use App\Events\Traits\HasActivePlayer;
 use App\Events\Traits\HasGame;
@@ -47,7 +48,7 @@ class PlayerBuiltTrapInFarm extends Event
         );
 
         $this->assert(
-            ($player_space['trap_status']['level'] ?? null) === null || $player_space['trap_status']['level'] === 0,
+            FarmMap::spaceAt($player_space, FarmClock::now($game))['trap_status']['level'] === null,
             'Space already has a trap',
         );
     }
@@ -56,13 +57,14 @@ class PlayerBuiltTrapInFarm extends Event
     {
         $map_state = $game->modifiers()->firstWhere('class_key', FarmMap::key());
 
-        $map_state->modifier_data = collect($map_state->modifier_data)->map(function ($space) use ($game) {
+        $map_state->modifier_data = collect($map_state->modifier_data)->map(function ($space) {
             if ($space['x-index'] === $this->x_index && $space['y-index'] === $this->y_index) {
                 $space['trap_status']['level'] = $this->level;
                 $space['trap_status']['owner_team_id'] = $this->team_id;
                 $space['trap_status']['status'] = 'set';
+                $space['trap_status']['sprung_at'] = null;
                 $space['history'][] = [
-                    'round_number' => $game->currentChallenge()->round_number,
+                    'farm_time' => $this->farm_time,
                     'emoji' => '🪤',
                     'message' => $this->state(PlayerState::class)->name.' built a trap',
                 ];

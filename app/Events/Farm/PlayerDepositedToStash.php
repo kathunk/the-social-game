@@ -2,6 +2,7 @@
 
 namespace App\Events\Farm;
 
+use App\Events\Farm\Concerns\HasFarmTime;
 use App\Events\Traits\HasActivePlayer;
 use App\Events\Traits\HasGame;
 use App\Events\Traits\HasModifier;
@@ -15,7 +16,7 @@ use Thunk\Verbs\Event;
 
 class PlayerDepositedToStash extends Event
 {
-    use HasActivePlayer, HasGame, HasModifier, HasTeam;
+    use HasActivePlayer, HasFarmTime, HasGame, HasModifier, HasTeam;
 
     public int $x_index;
 
@@ -79,11 +80,11 @@ class PlayerDepositedToStash extends Event
 
         $stash_owner_player = PlayerState::load($stash_data['player_owner_id']);
 
-        $map_state->modifier_data = collect($map_state->modifier_data)->map(function ($space) use ($game) {
+        $map_state->modifier_data = collect($map_state->modifier_data)->map(function ($space) {
             if ($space['x-index'] === $this->x_index && $space['y-index'] === $this->y_index) {
                 $space['stash_status'][FarmActions::storageKey($this->good)] += $this->amount;
                 $space['history'][] = [
-                    'round_number' => $game->currentChallenge()->round_number,
+                    'farm_time' => $this->farm_time,
                     'emoji' => '📈',
                     'message' => $this->state(PlayerState::class)->name.' hid '.$this->amount.' '.$this->good.' in a hidden stash',
                 ];

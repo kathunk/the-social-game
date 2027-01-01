@@ -54,13 +54,13 @@ class PlayerCreatedStash extends Event
     {
         $map_state = $game->modifiers()->firstWhere('class_key', FarmMap::key());
 
-        $map_state->modifier_data = collect($map_state->modifier_data)->map(function ($space) use ($game) {
+        $map_state->modifier_data = collect($map_state->modifier_data)->map(function ($space) {
             if ($space['x-index'] === $this->x_index && $space['y-index'] === $this->y_index) {
                 $space['stash_status']['player_owner_id'] = $this->player_id;
                 $space['stash_status']['amount'] = 0;
                 $space['stash_status']['flour'] = 0;
                 $space['history'][] = [
-                    'round_number' => $game->currentChallenge()->round_number,
+                    'farm_time' => $this->farm_time,
                     'emoji' => '🤫',
                     'message' => $this->state(PlayerState::class)->name.' hid a stash',
                 ];

@@ -2,22 +2,21 @@
 
 namespace App\Events\Farm\Concerns;
 
-use App\Challenges\Support\Farm\FarmClock;
 use App\Modifiers\Farm\FarmActions;
 use App\Modifiers\Farm\FarmSkills;
 use App\States\GameState;
 
 /**
- * For any farm event that costs actions. The cost and the farm time are stored on the event,
+ * For any farm event that costs actions. The cost is stored on the event,
  * so that replaying it later gives the same result.
  */
 trait SpendsFarmActions
 {
+    use HasFarmTime;
+
     public ?int $action_cost = null;
 
     public int $actions_lost = 0;
-
-    public ?float $farm_time = null;
 
     abstract protected function actionCost(GameState $game): int;
 
@@ -35,7 +34,7 @@ trait SpendsFarmActions
 
         $this->action_cost = $this->actionCost($game);
         $this->actions_lost = $this->actionsLost($game);
-        $this->farm_time = FarmClock::now($game);
+        $this->validateFarmTime();
 
         $player_data = $game->modifiers()->firstWhere('class_key', FarmActions::key())->modifier_data[$this->player_id];
 

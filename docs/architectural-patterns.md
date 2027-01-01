@@ -117,6 +117,7 @@ Base class: `app/Modifiers/BaseModifierClass.php`. Same shape as a challenge, pl
 A Challenge can implement any of:
 
 - `onChallengeEnded(GameState $game_state)` — scoring / wrap-up. The most common hook.
+- `resolveMidRoundEvents()` — called by the `app:progress-games` scheduler every 15 seconds while the round is active, for things that happen on their own mid-round. Unlike the other hooks it runs outside of any event, so it must fire an event to change state. Modifiers have it too; see the volcano in `FarmMap`.
 - `onPlayerJoinedTeam(PlayerState, TeamState, GameState, ?TeamState $previous_team)` — react to mid-challenge team swaps (only fires for challenges that opt in via `SupportsTeamSwaps`).
 
 A Modifier can implement any of:
@@ -127,6 +128,7 @@ A Modifier can implement any of:
 - `onUserAdmittedToGame(PlayerState, GameState, ModifierState)`
 - `onPlayerJoinedTeam(PlayerState, TeamState, GameState, ModifierState, ?TeamState $previous_team)`
 - `onSecretDiscovered(Player)`
+- `resolveMidRoundEvents()`
 
 **Always prefer a lifecycle hook over wiring up a new event listener.** The Verbs events (`PlayerJoinedTeam`, `ChallengeEnded`, etc.) already call these hooks on every active challenge and modifier. If you find yourself reaching for a listener, you're likely fighting the system.
 

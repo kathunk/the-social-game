@@ -86,7 +86,7 @@
     $field_level = $space['field_status']['level'] ?? 0;
     $field_stage = $space['field_status']['stage'] ?? null;
     $field_size = 180 + 35 * $field_level;
-    $field_is_ripe = str_starts_with($field_stage ?? '', 'mature');
+    $field_is_ripe = $field_stage === 'mature';
 
     // the viewer stands in the middle, and everyone else lines up in rows around the road
     $others = collect($players)->reject(fn ($p) => $p['is_viewer'])->values();

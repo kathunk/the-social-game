@@ -2,6 +2,7 @@
 
 namespace App\Events\Farm;
 
+use App\Events\Farm\Concerns\HasFarmTime;
 use App\Events\Traits\HasActivePlayer;
 use App\Events\Traits\HasGame;
 use App\Events\Traits\HasModifier;
@@ -14,7 +15,7 @@ use Thunk\Verbs\Event;
 
 class PlayerGroundGrainInFarm extends Event
 {
-    use HasActivePlayer, HasGame, HasModifier, HasTeam;
+    use HasActivePlayer, HasFarmTime, HasGame, HasModifier, HasTeam;
 
     public int $x_index;
 
@@ -63,10 +64,10 @@ class PlayerGroundGrainInFarm extends Event
     {
         $map_state = $game->modifiers()->firstWhere('class_key', FarmMap::key());
 
-        $map_state->modifier_data = collect($map_state->modifier_data)->map(function ($space) use ($game) {
+        $map_state->modifier_data = collect($map_state->modifier_data)->map(function ($space) {
             if ($space['x-index'] === $this->x_index && $space['y-index'] === $this->y_index) {
                 $space['history'][] = [
-                    'round_number' => $game->currentChallenge()->round_number,
+                    'farm_time' => $this->farm_time,
                     'emoji' => '⚙️',
                     'message' => $this->state(PlayerState::class)->name.' ground '.$this->flour_amount.' flour at the mill',
                 ];

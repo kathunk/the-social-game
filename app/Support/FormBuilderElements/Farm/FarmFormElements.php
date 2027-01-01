@@ -35,11 +35,26 @@ class FarmFormElements implements FormElementProvider
         ]);
     }
 
+    /**
+     * Counts down to a moment, then refreshes the dashboard. A moment of null is after the game ends.
+     */
+    public function farmCountdown(FormBuilder $form, string $label, ?Carbon $moment, string $never): void
+    {
+        $form->addElement([
+            'type' => 'farm_countdown',
+            'label' => $label,
+            'moment' => $moment?->getTimestampMs(),
+            'never' => $never,
+        ]);
+    }
+
     public function farmActions(
         FormBuilder $form,
         bool $can_bank_grain,
         array $player_actions,
         ?Carbon $next_action_at,
+        ?Carbon $field_ripens_at,
+        ?Carbon $field_rots_at,
         ?float $seconds_per_action,
         array $xp,
         array $player_space,
@@ -102,16 +117,16 @@ class FarmFormElements implements FormElementProvider
         ]);
 
         if ($player_space['field_status']['level'] > 0) {
-            $is_mature = $player_space['field_status']['stage'] === 'mature_1' || $player_space['field_status']['stage'] === 'mature_2' || $player_space['field_status']['stage'] === 'mature_3';
-            $stage_display = str_starts_with($player_space['field_status']['stage'], 'mature_')
-                ? 'mature'
-                : $player_space['field_status']['stage'];
+            $stage = $player_space['field_status']['stage'];
+            $is_mature = $stage === 'mature';
 
             $form->divider();
             $form->title('Field')
                 ->subtitle('📈 Level: '.$player_space['field_status']['level'])
                 ->subtitle('📜 Owner: '.Team::find($player_space['field_status']['owner_team_id'])->name)
-                ->subtitle('🌱 Stage: '.$stage_display)
+                ->subtitle('🌱 Stage: '.$stage)
+                ->when(in_array($stage, ['seedlings', 'sprouts']), fn ($builder) => $builder->farmCountdown('⏳ Ripe in', $field_ripens_at, 'Won\'t ripen before the game ends'))
+                ->when($is_mature, fn ($builder) => $builder->farmCountdown('⏳ Rots in', $field_rots_at, 'Won\'t rot before the game ends'))
                 ->when($is_mature, function ($builder) use ($player_space, $can_harvest_field, $player_skills) {
                     $harvest_cost = match ($player_skills['Farmer']) {
                         0 => '💪💪💪',
@@ -310,7 +325,7 @@ class FarmFormElements implements FormElementProvider
                 })
                 ->when($player_space['trap_status']['status'] === 'sprung', function ($builder) {
                     $builder
-                        ->subtitle('Trap sprung, and will disappear after this round.');
+                        ->subtitle('Trap sprung, and will disappear soon.');
                 });
         }
 

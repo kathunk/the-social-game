@@ -2,6 +2,7 @@
 
 namespace App\Events\Farm;
 
+use App\Challenges\Support\Farm\FarmClock;
 use App\Events\Farm\Concerns\SpendsFarmActions;
 use App\Events\Traits\HasActivePlayer;
 use App\Events\Traits\HasGame;
@@ -31,8 +32,6 @@ class PlayerPlantedField extends Event
     {
         $game = $this->state(GameState::class);
 
-        $action_cost = 4 - $this->level;
-
         // Player is in correct space
         $map_state = $game->modifiers()->firstWhere('class_key', FarmMap::key());
         $player_space = collect($map_state->modifier_data)
@@ -54,7 +53,7 @@ class PlayerPlantedField extends Event
 
         // Space had no field
         $this->assert(
-            ($player_space['field_status']['level'] ?? null) === null,
+            FarmMap::spaceAt($player_space, FarmClock::now($game))['field_status']['level'] === null,
             'Space already has a field',
         );
 
@@ -70,13 +69,16 @@ class PlayerPlantedField extends Event
     {
         $map_state = $game->modifiers()->firstWhere('class_key', FarmMap::key());
 
-        $map_state->modifier_data = collect($map_state->modifier_data)->map(function ($space) use ($game) {
+        $map_state->modifier_data = collect($map_state->modifier_data)->map(function ($space) {
             if ($space['x-index'] === $this->x_index && $space['y-index'] === $this->y_index) {
-                $space['field_status']['level'] = $this->level;
-                $space['field_status']['owner_team_id'] = $this->team_id;
-                $space['field_status']['stage'] = 'seedlings';
+                $space['field_status'] = [
+                    'owner_team_id' => $this->team_id,
+                    'level' => $this->level,
+                    'planted_at' => $this->farm_time,
+                    'harvested' => 0,
+                ];
                 $space['history'][] = [
-                    'round_number' => $game->currentChallenge()->round_number,
+                    'farm_time' => $this->farm_time,
                     'emoji' => '🌱',
                     'message' => $this->state(PlayerState::class)->name.' planted a level '.$this->level.' field',
                 ];

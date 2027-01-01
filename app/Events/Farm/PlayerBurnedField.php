@@ -2,6 +2,7 @@
 
 namespace App\Events\Farm;
 
+use App\Challenges\Support\Farm\FarmClock;
 use App\Events\Farm\Concerns\SpendsFarmActions;
 use App\Events\Traits\HasActivePlayer;
 use App\Events\Traits\HasGame;
@@ -45,7 +46,7 @@ class PlayerBurnedField extends Event
         );
 
         // There is a field in the space
-        $field_level = $player_space['field_status']['level'] ?? null;
+        $field_level = FarmMap::spaceAt($player_space, FarmClock::now($game))['field_status']['level'];
         $this->assert(
             $field_level !== null,
             'There is no field in this space',
@@ -57,13 +58,11 @@ class PlayerBurnedField extends Event
         $map_state = $game->modifiers()->firstWhere('class_key', FarmMap::key());
 
         $map_state->modifier_data = collect($map_state->modifier_data)
-            ->map(function ($space) use ($game) {
+            ->map(function ($space) {
                 if ($space['x-index'] === $this->x_index && $space['y-index'] === $this->y_index) {
-                    $space['field_status']['stage'] = null;
-                    $space['field_status']['level'] = null;
-                    $space['field_status']['owner_team_id'] = null;
+                    $space['field_status'] = FarmMap::EMPTY_FIELD;
                     $space['history'][] = [
-                        'round_number' => $game->currentChallenge()->round_number,
+                        'farm_time' => $this->farm_time,
                         'emoji' => '🔥',
                         'message' => $this->state(PlayerState::class)->name.' burned a field',
                     ];

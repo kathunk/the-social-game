@@ -234,12 +234,13 @@ it('destroys bridges touching fertile ashland when the volcano erupts', function
     $spaces = FarmMap::addToSide($map_state->modifier_data, $x, $y, 'east', 'river_sides');
     $spaces = FarmMap::addToSide($spaces, $x, $y, 'east', 'bridge_sides');
     $map_state->modifier_data = collect($spaces)->map(fn ($s) => $s['type'] === 'volcano'
-        ? [...$s, 'explodes_on_rounds' => [1]]
+        ? [...$s, 'erupts_at' => [1.0]]
         : $s
     )->toArray();
     $town_bridges = collect($spaces)->where('type', 'town')->pluck('bridge_sides')->values()->toArray();
+    farmModifier($this, FarmMap::key())->updateModelWithStateData();
 
-    $this->game->fresh()->currentChallenge->end();
+    $this->artisan('app:progress-games');
 
     expect(farmSpaceAt($this, $x, $y)['bridge_sides'])->toBe([]);
     expect(farmSpaceAt($this, $x + 1, $y)['bridge_sides'])->not->toContain('west');
