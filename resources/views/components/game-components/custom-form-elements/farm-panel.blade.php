@@ -10,7 +10,7 @@
     <div class="farm-portrait">
         <img src="{{ \App\Support\FormBuilderElements\Farm\FarmFormElements::image($element['image']) }}" alt="">
     </div>
-    <div class="min-w-0 flex-1 space-y-1.5">
+    <div class="min-w-0 flex-1 space-y-1">
         <div class="flex flex-wrap items-center gap-x-2">
             <span class="farm-title">{{ $element['title'] }}</span>
             @if ($element['level'])
@@ -18,13 +18,20 @@
                     @for ($i = 1; $i <= max(3, $element['level']); $i++)<i @class(['is-full' => $i <= $element['level']])></i>@endfor
                 </span>
             @endif
+            @if ($element['owner'])
+                <span class="farm-note"><span class="sr-only">Owner:</span> {{ $element['owner'] }}</span>
+            @endif
         </div>
-        @if ($element['owner'])
-            <div class="farm-note">Owner: {{ $element['owner'] }}</div>
+        @if ($element['facts'] || $element['countdown'])
+            <div class="flex flex-wrap gap-1.5">
+                @foreach ($element['facts'] as $fact)
+                    <span class="farm-chip">{{ $fact }}</span>
+                @endforeach
+                @if ($element['countdown'])
+                    <x-game-components.custom-form-elements.farm-countdown :element="$element['countdown']" />
+                @endif
+            </div>
         @endif
-        @foreach ($element['facts'] as $fact)
-            <span class="farm-chip">{{ $fact }}</span>
-        @endforeach
         @if ($element['stage'])
             <div class="farm-stages" role="img" aria-label="Stage: {{ $element['stage'] }}">
                 @foreach ($stages as $i => $name)
