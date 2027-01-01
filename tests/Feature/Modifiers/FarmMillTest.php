@@ -64,6 +64,14 @@ beforeEach(function () {
         xp_cost: 1,
     );
 
+    $this->setRiver = function (string $type, array $sides) {
+        $map = ModifierState::load(($this->modifier)(FarmMap::key())->id);
+        $map->modifier_data = collect($map->modifier_data)
+            ->map(fn ($space) => $space['type'] === $type ? [...$space, 'river_sides' => $sides] : $space)
+            ->toArray();
+        ($this->modifier)(FarmMap::key())->updateModelWithStateData();
+    };
+
     $this->give = function ($player, $goods) {
         $state = ModifierState::load(($this->modifier)(FarmActions::key())->id);
         $state->modifier_data[$player->id] = [...$state->modifier_data[$player->id], ...$goods];
@@ -79,7 +87,25 @@ beforeEach(function () {
     }
 });
 
+it('only allows mills on spaces with a river on their border', function () {
+    ($this->setRiver)('grass', []);
+    ($this->place)($this->miller, ($this->space)('grass'));
+    ($this->learn)($this->miller, 'Builder');
+
+    ($this->dashboard)($this->miller)
+        ->assertSee('Build silo')
+        ->assertDontSee('Build mill')
+        ->call('callClassAction', 'buildMill', 'modifier', FarmActions::key())
+        ->assertHasErrors()
+        ->assertSee('A mill needs a river on the border of its space');
+    expect(($this->space)('grass')['mill_exists'])->toBeFalse();
+
+    ($this->setRiver)('grass', ['west']);
+    ($this->dashboard)($this->miller)->assertSee('Build mill');
+});
+
 it('lets a builder build a mill where anyone can grind grain, even rivals', function () {
+    ($this->setRiver)('grass', ['north']);
     $grass = ($this->space)('grass');
     ($this->place)($this->miller, $grass);
     ($this->place)($this->rival, $grass);

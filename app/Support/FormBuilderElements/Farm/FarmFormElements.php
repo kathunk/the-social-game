@@ -385,6 +385,7 @@ class FarmFormElements implements FormElementProvider
         array $merchant_prices,
         ?Carbon $merchant_prices_drop_at,
         int $skill_reset_cost,
+        ?array $news,
         bool $river_is_dry,
         array $player_actions,
         ?Carbon $field_ripens_at,
@@ -431,6 +432,7 @@ class FarmFormElements implements FormElementProvider
             'space_players' => $this->playersOnSpace($player_space, $player, $all_leader_ids, $pickpocketable_opponents),
             'can_see_history' => $can_see_history,
             'can_see_stash' => $can_see_stash,
+            'news' => $news === null ? null : [...$news, 'class_key' => $player->game->currentChallenge->class_key],
             'buttons' => [['type' => 'button', 'action' => 'pickpocketOpponent']],
         ]);
 

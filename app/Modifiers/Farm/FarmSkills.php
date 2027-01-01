@@ -52,7 +52,7 @@ class FarmSkills extends BaseModifierClass
             'long_description' => "You build the infrastructure your team will use to thrive. You can build Silos 
                 on your own, which your team can use to stockpile grain. You can also bridge the river on your own, one side
                 of a space at a time, but any team can cross your bridges. Your mills
-                let anyone grind grain into flour, which takes up half the room. When on a space with an ally Farmer, you 
+                must be beside the river, and let anyone grind grain into flour, which takes up half the room. When on a space with an ally Farmer, you 
                 can build roads on grass and desert, to move longer distances. When on a space with an ally Brute 
                 (strong as an ox), you can build walls that add defense to your team's structures. When on a space
                 with an ally Thief, you can build traps that rob opponents of 3 actions. When on a space with an 

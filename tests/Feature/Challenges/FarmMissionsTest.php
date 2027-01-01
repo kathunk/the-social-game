@@ -110,11 +110,14 @@ it('tells players about the round when they find the crier', function () {
     $crier_space = $this->game->fresh()->currentChallenge->challenge_data['crier_space'];
 
     ($this->dashboard)($this->loner)
-        ->assertSee('The town crier is out in the countryside')
+        ->assertDontSee('Hear ye!')
+        ->assertSee('(1 of 2)')
         ->assertDontSee('paying 1 extra point for grain');
 
     ($this->goTo)($this->loner, $crier_space);
-    ($this->dashboard)($this->loner)->assertSee('Hear ye! The merchant is paying 1 extra point for grain');
+    ($this->dashboard)($this->loner)
+        ->assertSeeHtml('class="farm-news"')
+        ->assertSee('Hear ye! The merchant is paying 1 extra point for grain');
 
     // they can't check again once they leave
     ($this->place)($this->loner, 'npc', 'broker');

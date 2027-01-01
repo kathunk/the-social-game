@@ -502,6 +502,14 @@ class FarmMap extends BaseModifierClass
     }
 
     /**
+     * Mills need a river along the space's border to turn their wheel.
+     */
+    public static function allowsMills(array $space): bool
+    {
+        return self::allowsSilos($space) && $space['river_sides'] !== [];
+    }
+
+    /**
      * Whether a player on one space can scout the other, counting steps and not diagonals.
      */
     public static function isInScoutingRange(array $player_space, array $space, int $scout_level): bool

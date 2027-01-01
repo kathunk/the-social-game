@@ -62,6 +62,11 @@ class PlayerBuiltMill extends Event
             ! in_array($player_space['type'], ['swamp', 'volcano', 'ash_heap', 'town']),
             'Cannot build mill on '.$player_space['type'].' terrain',
         );
+
+        $this->assert(
+            $player_space['river_sides'] !== [],
+            'A mill needs a river on the border of its space',
+        );
     }
 
     public function apply(GameState $game)
