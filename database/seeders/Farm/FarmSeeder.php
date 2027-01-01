@@ -4,7 +4,11 @@ namespace Database\Seeders\Farm;
 
 // use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 
+use App\Challenges\Farm\FarmBakersWeek;
+use App\Challenges\Farm\FarmDayOfRest;
+use App\Challenges\Farm\FarmHarvestFestival;
 use App\Challenges\Farm\FarmRound;
+use App\Challenges\Farm\FarmTownHall;
 use App\Events\GameModeAdded;
 use App\Events\GameTemplateAdded;
 use App\Models\Game;
@@ -44,8 +48,16 @@ class FarmSeeder extends Seeder
             type: 'team',
             is_public: true,
             team_names: [],
-            challenges: collect(range(1, 5))->map(fn ($i) => [
-                'challenge_keys' => [FarmRound::key()],
+            // each round gets a random mission from its list, with no repeats if possible.
+            // bonus actions or a closed merchant would be pointless or cruel in the final round.
+            challenges: collect([
+                [FarmTownHall::key(), FarmHarvestFestival::key()],
+                [FarmTownHall::key(), FarmHarvestFestival::key(), FarmDayOfRest::key()],
+                [FarmTownHall::key(), FarmDayOfRest::key(), FarmBakersWeek::key()],
+                [FarmTownHall::key(), FarmDayOfRest::key(), FarmBakersWeek::key()],
+                [FarmRound::key()],
+            ])->map(fn ($missions) => [
+                'challenge_keys' => $missions,
                 'duration' => 24 * 60,
             ])->toArray(),
             modifiers: [FarmMap::key(), FarmActions::key(), FarmSkills::key(), FarmTeams::key()],

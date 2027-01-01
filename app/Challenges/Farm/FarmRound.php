@@ -51,7 +51,35 @@ class FarmRound extends BaseChallengeClass
         return $this->form()->title('Round '.$this->challenge->round_number)
             ->when(! $is_final_round, fn ($form) => $form->subtitle('You will gain '.$actions['actions_gained_per_round'].' actions over the course of this round, but you can only hold up to '.$actions['action_limit'].' at a time.'))
             ->when($is_final_round, fn ($form) => $form->subtitle('This is the final round. Good luck.'))
+            ->divider()
+            ->title('📜 Town notice')
+            ->subtitle($this->isInTown($player)
+                ? $this->mission() ?? 'Nothing special is going on this round.'
+                : 'Visit town to find out what is going on this round.')
             ->build();
+    }
+
+    /**
+     * What makes this round special. Players can only read it while they are in town.
+     */
+    public function mission(): ?string
+    {
+        return null;
+    }
+
+    /**
+     * Points for each good the merchant buys this round. A good that isn't listed can't be sold.
+     */
+    public function merchantPrices(): array
+    {
+        return FarmActions::POINTS;
+    }
+
+    public function isInTown(Player $player): bool
+    {
+        $space = $this->challenge->game->modifiers->firstWhere('class_key', FarmMap::key())->handler()->playerSpace($player);
+
+        return ($space['type'] ?? null) === 'town';
     }
 
     public function actionsModifier(Player $player): array

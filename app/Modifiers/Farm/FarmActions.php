@@ -135,6 +135,7 @@ class FarmActions extends BaseModifierClass
                 pickpocketable_opponents: $this->pickpocketableOpponents($player, $player_skills, $player_space, $player_actions['actions'] ?? 0),
                 can_reset_skills: $this->canResetSkills($player_space, $player_actions),
                 can_bank_grain: $this->canBankGrain($player_space, $player_actions),
+                merchant_prices: $this->merchantPrices(),
                 player: $player,
                 all_leader_ids: $this->allLeaderIds()->toArray(),
                 silo_seize_data: $seize_data,
@@ -1072,7 +1073,12 @@ class FarmActions extends BaseModifierClass
     public function canBankGrain(array $player_space, array $player_actions)
     {
         return $player_space['npc'] === 'broker'
-            && self::carried($player_actions) > 0;
+            && collect($this->merchantPrices())->keys()->contains(fn ($good) => $player_actions[$good] > 0);
+    }
+
+    public function merchantPrices(): array
+    {
+        return $this->modifier->game->currentChallenge->handler()->merchantPrices();
     }
 
     public function bankGrain(Player $player, array $params)
