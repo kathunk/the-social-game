@@ -207,7 +207,7 @@ it('lets players walk across the river in a drought, but stops the mills', funct
         return in_array($this->players[0]->id, ($this->space)('D3')['player_ids']);
     };
 
-    ($this->editSpace)('C3', ['river_sides' => ['east'], 'bridge_sides' => [], 'mill_exists' => true]);
+    ($this->editSpace)('C3', ['type' => 'grass', 'river_sides' => ['east'], 'bridge_sides' => [], 'mill_exists' => true]);
     ($this->editSpace)('D3', ['type' => 'grass', 'river_sides' => ['west'], 'bridge_sides' => []]);
     ($this->give)($this->players[0], ['grain' => 4]);
     expect($cross())->toBeFalse();
