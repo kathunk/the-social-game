@@ -63,10 +63,26 @@
                     @endforeach
                 </ol>
 
-                <button type="button" class="mt-2 min-h-9 cursor-pointer text-sm font-bold underline" x-on:click="open = open === '{{ $skill['name'] }}' ? null : '{{ $skill['name'] }}'" :aria-expanded="open === '{{ $skill['name'] }}'">
-                    How it works with teammates
-                </button>
-                <p class="text-sm leading-relaxed" x-show="open === '{{ $skill['name'] }}'" x-cloak>{{ $skill['description'] }}</p>
+                {{-- always shown for the player's own skills, and a tap away for the others --}}
+                @if ($skill['level'] === 0)
+                    <button type="button" class="mt-2 min-h-9 cursor-pointer text-sm font-bold underline" x-on:click="open = open === '{{ $skill['name'] }}' ? null : '{{ $skill['name'] }}'" :aria-expanded="open === '{{ $skill['name'] }}'">
+                        How it works with other skills
+                    </button>
+                @endif
+                <div class="text-sm" @if ($skill['level'] === 0) x-show="open === '{{ $skill['name'] }}'" x-cloak @endif>
+                    <p class="mt-2">{{ $skill['about'] }}</p>
+                    <div class="mt-3 border-t-2 border-dashed pt-3" style="border-color: var(--straw-dark)">
+                        <div class="font-bold">With other skills</div>
+                        <p class="farm-note">The other skill can be a teammate's on your space, or your own.</p>
+                        <ul class="mt-2 list-disc space-y-2 pl-5">
+                            @foreach ($skill['together'] as $together)
+                                <li>
+                                    When on a space with a <strong>{{ $together['skill'] }}</strong>@if ($together['is_yours']) <span class="font-bold" style="color: var(--leaf)">(that's you!)</span>@endif, {{ $together['perk'] }}.
+                                </li>
+                            @endforeach
+                        </ul>
+                    </div>
+                </div>
                 @endunless
             </div>
         @endforeach

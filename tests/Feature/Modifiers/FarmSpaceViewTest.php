@@ -135,3 +135,28 @@ it('offers skills that the player can afford, and locks the rest after two', fun
     expect($skills->fresh()->modifier_data[$this->viewer->id]['skills'])->toMatchArray(['Farmer' => 1, 'Scout' => 1, 'Thief' => 0]);
     $page()->assertSee('Current XP: 0')->assertSee('Locked')->assertSee('3 XP')->assertDontSee('Learn');
 });
+
+it('lists how skills work together, and marks the ones the player has', function () {
+    $skills = $this->game->fresh()->modifiers->firstWhere('class_key', FarmSkills::key());
+    $page = fn () => Livewire::actingAs($this->viewer->user->fresh())
+        ->test(SecretsPage::class, ['game' => $this->game->fresh(), 'modifier' => $skills->fresh()]);
+    $learn = function (string $skill) use ($page) {
+        $page()
+            ->set('round_properties.'.FarmSkills::key().'.selected_skill_to_upgrade', $skill)
+            ->call('callClassAction', 'upgradeSkill', 'modifier', FarmSkills::key(), ['elements' => [['type' => 'button', 'action' => 'upgradeSkill']]])
+            ->assertHasNoErrors();
+
+        return $page();
+    };
+
+    // open for the skill they have, and behind a button for the 4 they could learn
+    $farmer = $learn('Farmer')
+        ->assertSeeHtml('When on a space with a <strong>Brute</strong>')
+        ->assertSee('and they can build roads')
+        ->assertDontSeeHtml("open === 'Farmer'");
+    expect(substr_count($farmer->html(), 'How it works with other skills'))->toBe(4);
+
+    // both of their skills point at each other, and the other 3 are locked
+    $both = $learn('Builder')->assertSee('and you can build roads');
+    expect(substr_count($both->html(), '(that\'s you!)'))->toBe(2);
+});
