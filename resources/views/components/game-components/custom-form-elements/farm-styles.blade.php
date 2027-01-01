@@ -112,6 +112,11 @@
 .farm-nearby > .farm-cell { overflow: hidden; transition: visibility .3s; } .farm-nearby.is-close > :not(.is-here) { visibility: hidden; }
 .farm-nearby:not(.is-close) .is-reachable:active { filter: brightness(1.15); }
 .farm-edge { background: var(--wood-dark); }
+/* Walking: the player in the middle of a copy of the land they're leaving, while the new land slides in */
+.farm-walk { position: absolute; inset: 0; pointer-events: none; } .farm-walk > * { position: absolute; inset: 0; z-index: 3; }
+.is-walking > .farm-nearby { position: relative; z-index: 2; } .farm-walk > .is-behind { z-index: 1; }
+.farm-walk > .farm-walker { z-index: 4; grid-template-rows: repeat(3, var(--cell)); } .farm-walker > svg { grid-area: 2 / 2; }
+.is-walking .farm-nearby:not(.farm-walker) .farm-viewer, .is-walking .farm-step:not(.is-label), .is-walking .is-reachable::before { visibility: hidden; }
 /* people would be tiny from up here */
 .farm-viewer, .farm-other { transition: transform .3s ease-out; transform-box: fill-box; transform-origin: 50% 100%; }
 .farm-nearby:not(.is-close) .farm-viewer { transform: scale(1.9); } .farm-nearby:not(.is-close) .farm-other { transform: scale(1.5); }
@@ -167,8 +172,10 @@
 .farm-chosen { position: sticky; bottom: .5rem; z-index: 20; background: #fffaf0; border: 2px solid var(--wood); border-radius: .75rem; box-shadow: 0 6px 18px rgb(63 42 23 / .28); }
 
 @media (prefers-reduced-motion: no-preference) {
-    .farm-halo { animation: farm-halo 2s ease-in-out infinite; }
+    .farm-halo { animation: farm-halo 2s ease-in-out infinite; } .is-moving .farm-halo { animation: none; }
     @keyframes farm-halo { 50% { transform: scale(1.12); } }
+    .farm-walker image, .is-moving .farm-you { animation: farm-walk .36s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 100%; }
+    @keyframes farm-walk { 0%, 100% { rotate: -9deg; } 25%, 75% { translate: 0 -5%; } 50% { rotate: 9deg; } }
     .farm-blades { animation: farm-blades 9s linear infinite; transform-box: fill-box; transform-origin: center; }
     @keyframes farm-blades { to { transform: rotate(360deg); } }
     .farm-flame { animation: farm-flame .9s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: bottom; }

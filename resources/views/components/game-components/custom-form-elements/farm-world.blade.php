@@ -55,6 +55,9 @@
         here: null,
         is_moving: false,
         is_zooming: false,
+        is_walking: false,
+        when_refreshed: null,
+        prefers_stillness: matchMedia('(prefers-reduced-motion: reduce)').matches,
         init() {
             this.here = this.$root.dataset.farmHere;
             this.zoom = this.$root.dataset.farmOpensOn || this.picked;
@@ -66,8 +69,11 @@
         },
         {{-- the farm is re-rendered in place, so read what we need from it again --}}
         refreshed() {
+            this.when_refreshed?.();
+
             if (this.here !== this.$root.dataset.farmHere) {
-                this.arrive();
+                {{-- move() walks there first --}}
+                this.is_moving || this.arrive();
             } else if (this.chosen) {
                 this.choose(this.chosen.label);
             }
@@ -93,7 +99,7 @@
 
             this.zoom = level;
 
-            if ((from === 'map') === (level === 'map') || this.is_zooming || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            if ((from === 'map') === (level === 'map') || this.is_zooming || this.prefers_stillness) {
                 return;
             }
 
@@ -168,18 +174,80 @@
             }
         },
         async move(label) {
-            if (this.is_moving) {
+            if (this.is_moving || this.is_zooming) {
                 return;
             }
 
+            const from = this.here;
+            const refreshed = new Promise((resolve) => this.when_refreshed = resolve);
+
             this.is_moving = true;
+            this.startWalking();
             this.$wire.set('round_properties.{{ $map_key }}.selected_space', label, false);
 
             try {
                 {{-- FarmMap has no component of its own, and without one the action is ignored --}}
                 await this.$wire.callClassAction('move', 'modifier', '{{ $map_key }}', { elements: [] });
+                await refreshed;
+
+                if (this.$root.dataset.farmHere !== from) {
+                    await this.walk(from, this.$root.dataset.farmHere);
+                    this.arrive();
+                }
             } finally {
-                this.is_moving = false;
+                this.is_moving = this.is_walking = false;
+                this.$refs.walk.replaceChildren();
+            }
+        },
+        {{--
+            The player stays in the middle of the nearby spaces, and the land slides by under them. They start
+            walking right away, in front of a copy of the old spaces. Once the new ones are here, both slide.
+        --}}
+        startWalking() {
+            if (this.zoom !== 'nearby' || this.prefers_stillness) {
+                return;
+            }
+
+            const land = this.$refs.nearby.cloneNode(true);
+            const walker = this.$refs.nearby.cloneNode(false);
+            const space = this.$refs.nearby.querySelector('.is-here svg').cloneNode(false);
+
+            space.append(this.$refs.nearby.querySelector('.farm-viewer').cloneNode(true));
+            walker.append(space);
+            walker.classList.add('farm-walker');
+            [land, walker].forEach((copy) => copy.removeAttribute('x-ref'));
+            this.$refs.walk.replaceChildren(land, walker);
+            this.is_walking = true;
+        },
+        async walk(from, to) {
+            if (this.prefers_stillness) {
+                return;
+            }
+
+            const timing = { duration: 700, easing: 'ease-in-out' };
+            const slide = (element, start, end) => element.animate([
+                { transform: `translate(${start[0]}px, ${start[1]}px)` },
+                { transform: `translate(${end[0]}px, ${end[1]}px)` },
+            ], timing).finished;
+            const steps = [to.charCodeAt(0) - from.charCodeAt(0), to.slice(1) - from.slice(1)];
+
+            if (this.is_walking) {
+                const [land] = this.$refs.walk.children;
+                const offset = steps.map((step) => step * this.$refs.scene.clientWidth / 3);
+
+                land.classList.add('is-behind');
+
+                return Promise.allSettled([
+                    slide(land, [0, 0], offset.map((distance) => -distance)),
+                    slide(this.$refs.nearby, offset, [0, 0]),
+                ]);
+            }
+
+            if (this.zoom === 'map') {
+                const cell = this.$refs.grid.querySelector(`[data-space='${to}']`);
+                const offset = steps.map((step) => -step * cell.offsetWidth);
+
+                return Promise.allSettled([...cell.querySelectorAll('.farm-you, .farm-halo')].map((part) => slide(part, offset, [0, 0])));
             }
         },
         pickpocket(id) {
@@ -188,6 +256,9 @@
         },
     }"
     x-on:component-refreshed.window="$nextTick(() => refreshed())"
+    {{-- handled here, because what was tapped may be gone by the time the player arrives --}}
+    x-on:farm-tap="tap($event.detail)"
+    x-on:farm-move="move($event.detail)"
 >
     <x-game-components.custom-form-elements.farm-styles />
     <x-game-components.custom-form-elements.farm-hud :hud="$element['hud']" />
@@ -212,7 +283,7 @@
                 <svg x-show="zoom === 'space'" class="farm-news-tail" viewBox="0 0 24 16" aria-hidden="true"><path d="M1 0L12 14L23 0" /></svg>
             @endif
 
-            <div x-ref="scene" class="farm-scene">
+            <div x-ref="scene" class="farm-scene" :class="{ 'is-walking': is_walking }">
                 <div x-ref="nearby" class="farm-nearby {{ $opens_on === 'space' ? 'is-close' : '' }}" :class="{ 'is-close': zoom === 'space' }">
                     @foreach ($element['nearby'] as $i => $nearby)
                         @php
@@ -227,8 +298,8 @@
                                 tabindex="0"
                                 aria-label="{{ $cell['label'] }}, {{ $type_names[$cell['type']] ?? 'Uncharted land' }}{{ $cell['is_here'] ? ', you are here' : ($cell['can_move'] ? ', move here for '.$cell['cost'].' '.str('action')->plural($cell['cost']) : '') }}"
                                 data-nearby="{{ $cell['label'] }}"
-                                x-on:click="tap('{{ $cell['label'] }}')"
-                                x-on:keydown.enter="tap('{{ $cell['label'] }}')"
+                                x-on:click="$dispatch('farm-tap', '{{ $cell['label'] }}')"
+                                x-on:keydown.enter="$dispatch('farm-tap', '{{ $cell['label'] }}')"
                                 @class([
                                     'farm-cell' => true,
                                     'is-here' => $cell['is_here'],
@@ -263,6 +334,8 @@
                         @endif
                     @endforeach
                 </div>
+
+                <div x-ref="walk" wire:ignore class="farm-walk"></div>
 
                 <div class="farm-signs">
                     <div x-show="zoom === 'space'" class="farm-sign">You are on {{ $here['label'] }} ({{ $type_names[$space['type']] }})</div>
@@ -336,7 +409,7 @@
                             'is-reachable' => $cell['can_move'],
                         ])
                     >@foreach ($cell['rivers'] as $side => $crossing)<div class="farm-river farm-bank is-{{ $side }}"></div><div class="farm-river is-{{ $side }}" data-river="{{ $cell['label'] }}-{{ $side }}{{ $crossing === 'bridge' ? '-bridge' : '' }}"></div><div class="farm-{{ $crossing === 'bridge' ? 'bridge' : 'no-bridge' }} is-{{ $side }}"></div>@endforeach
-                    @foreach ($sprites as [$image, $description, $style])<img src="{{ $art($image) }}" alt="{{ $description }}" title="{{ $description }}" style="{{ $style }}">@endforeach
+                    @foreach ($sprites as [$image, $description, $style])<img src="{{ $art($image) }}" @class(['farm-you' => $description === 'You']) alt="{{ $description }}" title="{{ $description }}" style="{{ $style }}">@endforeach
                     @foreach ($badges as [$text, $class, $style])<span class="{{ $class }}" style="{{ $style }}">{{ $text }}</span>@endforeach</div>
                 @endforeach
 
@@ -404,7 +477,7 @@
                 <div class="farm-note" x-show="! chosen.is_in_reach && ! chosen.blocked_by_river">Too far to reach from here.</div>
             </div>
             <template x-if="chosen.can_move">
-                <button type="button" class="farm-button flex-shrink-0" x-on:click="move(chosen.label)" wire:loading.attr="disabled" data-farm-move>
+                <button type="button" class="farm-button flex-shrink-0" x-on:click="$dispatch('farm-move', chosen.label)" wire:loading.attr="disabled" data-farm-move>
                     Move <span class="farm-cost" x-text="chosen.cost === 0 ? 'free' : `${chosen.cost} 💪`"></span>
                 </button>
             </template>
