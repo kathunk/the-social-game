@@ -12,7 +12,6 @@ use App\Modifiers\Farm\FarmMap;
 use App\Modifiers\Farm\FarmSkills;
 use App\Modifiers\Farm\FarmTeams;
 use App\States\PlayerState;
-use App\Support\FormBuilder;
 use Illuminate\Support\Collection;
 
 class FarmRound extends BaseChallengeClass
@@ -82,37 +81,46 @@ class FarmRound extends BaseChallengeClass
         return 'Round '.$this->challenge->round_number;
     }
 
+    /**
+     * The card only shows how long the round has left. Players find out the rest from the crier and his companion.
+     */
     public function frontendComponent(Player $player): array
     {
-        if (! $player->team_id) {
-            return [];
-        }
+        return $player->team_id ? $this->form()->build() : [];
+    }
 
-        $is_final_round = $this->challenge->round_number === $this->challenge->game->challenges->count();
-
-        $actions = $this->actionsModifier($player);
+    /**
+     * What the town crier or his companion says to a player who is on their space.
+     */
+    public function newsFor(Player $player): ?array
+    {
         $npc = $this->playerSpace($player)['npc'] ?? null;
         $has_paid = in_array($player->id, $this->challenge->challenge_data['informed_player_ids']);
 
-        $price_tile = fn ($good) => $actions[$good] < self::NEWS_PRICE[$good] ? [] : [[
-            'action' => 'buyNewsWith'.ucfirst($good),
-            'label' => 'Pay '.self::NEWS_PRICE[$good].' '.$good,
-            'image' => $good === 'grain' ? 'field-ripe' : 'mill',
-        ]];
+        if ($npc === 'crier') {
+            return ['speaker' => '📣 The town crier', 'text' => 'Hear ye! '.$this->news(), 'countdown' => $this->newsCountdown(), 'offers' => []];
+        }
 
-        return $this->form()->title('Round '.$this->challenge->round_number)
-            ->when($is_final_round, fn ($form) => $form->subtitle('This is the final round. Good luck.'))
-            ->when(! in_array($npc, ['crier', 'gossip']), fn ($form) => $form->farmSpeech('leader-gray', 'Have you heard?', 'The town crier is out in the countryside with news about this round. His companion in town knows more.'))
-            ->when($npc === 'crier', fn ($form) => $form
-                ->farmSpeech('leader-gray', '📣 The town crier', '"Hear ye! '.$this->news().'"')
-                ->when(true, fn ($form) => $this->addNewsMoment($form)))
-            ->when($npc === 'gossip' && $has_paid, fn ($form) => $form
-                ->farmSpeech('player-gray', 'The crier\'s companion', '"As I told you: '.$this->news().'"')
-                ->when(true, fn ($form) => $this->addNewsMoment($form)))
-            ->when($npc === 'gossip' && ! $has_paid, fn ($form) => $form
-                ->farmSpeech('player-gray', 'The crier\'s companion', '"Something special is going on this round, and I\'ll tell you what it is for '.$this->newsPriceDescription().'. Or you can find my friend the town crier, who tells everyone for free. He is somewhere in '.$this->challenge->challenge_data['crier_hint'].'."')
-                ->farmTiles([...$price_tile('grain'), ...$price_tile('flour')], static::key(), 'challenge'))
-            ->build();
+        if ($npc !== 'gossip') {
+            return null;
+        }
+
+        if ($has_paid) {
+            return ['speaker' => 'The crier\'s companion', 'text' => 'As I told you: '.$this->news(), 'countdown' => $this->newsCountdown(), 'offers' => []];
+        }
+
+        $actions = $this->actionsModifier($player);
+
+        return [
+            'speaker' => 'The crier\'s companion',
+            'text' => 'Something special is going on this round, and I\'ll tell you what it is for '.$this->newsPriceDescription().'. Or find my friend the town crier, who tells everyone for free. He is somewhere in '.$this->challenge->challenge_data['crier_hint'].'.',
+            'countdown' => null,
+            'offers' => collect(self::NEWS_PRICE)
+                ->filter(fn ($price, $good) => $actions[$good] >= $price)
+                ->map(fn ($price, $good) => ['action' => 'buyNewsWith'.ucfirst($good), 'label' => 'Pay '.$price.' '.$good])
+                ->values()
+                ->all(),
+        ];
     }
 
     /**
@@ -131,13 +139,17 @@ class FarmRound extends BaseChallengeClass
         return null;
     }
 
-    protected function addNewsMoment(FormBuilder $form): void
+    protected function newsCountdown(): ?array
     {
         $news_moment = $this->newsMoment();
 
-        if ($news_moment !== null) {
-            $form->farmCountdown($news_moment['label'], FarmClock::momentOf($this->challenge->game->state(), $news_moment['moment']), 'Not before the game ends', show_time: true);
+        if ($news_moment === null) {
+            return null;
         }
+
+        return $this->form()
+            ->farmCountdown($news_moment['label'], FarmClock::momentOf($this->challenge->game->state(), $news_moment['moment']), 'Not before the game ends', show_time: true)
+            ->build()['elements'][0];
     }
 
     protected function news(): string

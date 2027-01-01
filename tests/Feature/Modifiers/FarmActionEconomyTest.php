@@ -155,7 +155,7 @@ it('scales to the length of the round and carries on into the next one', functio
     expect($this->game->fresh()->currentChallenge->round_number)->toBe(2);
     expect(($this->actions)())->toBe(3);
 
-    ($this->dashboard)()->assertSee('This is the final round');
+    ($this->dashboard)()->assertSee('(2 of 2)');
 });
 
 it('refuses a move the player has no actions for', function () {

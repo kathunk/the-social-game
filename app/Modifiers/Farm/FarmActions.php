@@ -135,6 +135,7 @@ class FarmActions extends BaseModifierClass
                 merchant_prices: $this->merchantPrices(),
                 merchant_prices_drop_at: $this->momentOf($this->round()->merchantPricesDropAt()),
                 skill_reset_cost: $this->round()->skillResetCost(),
+                news: $this->round()->newsFor($player),
                 river_is_dry: $this->round()->riverIsDry(),
                 player: $player,
                 all_leader_ids: $this->allLeaderIds()->toArray(),
@@ -381,7 +382,7 @@ class FarmActions extends BaseModifierClass
         return $player_skills['Builder'] > 0
             && $this->playerActions($player)['actions'] >= 4 - $player_skills['Builder']
             && ! $player_space['mill_exists']
-            && ! in_array($player_space['type'], ['swamp', 'volcano', 'ash_heap', 'town']);
+            && FarmMap::allowsMills($player_space);
     }
 
     public function buildMill(Player $player, array $params)

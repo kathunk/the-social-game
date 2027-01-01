@@ -93,6 +93,9 @@
     $others = collect($players)->reject(fn ($p) => $p['is_viewer'])->values();
     $shown_others = $others->take(12);
 
+    // the crier and his companion stand right beside the viewer
+    $spots = in_array($space['npc'] ?? null, ['crier', 'gossip']) ? [140, 235, 330, 690, 785, 880] : [140, 235, 330, 590, 685, 780];
+
     $label = collect([
         'Bird\'s eye view of a '.str_replace('_', ' ', $type).' space',
         ...collect($space['river_sides'])->map(fn ($side) => 'river to the '.$side.(in_array($side, $space['bridge_sides']) ? ' with a bridge' : '')),
@@ -240,18 +243,20 @@
         <image
             data-farm="{{ $other['image'] }}"
             href="{{ $art($other['image']) }}"
-            x="{{ [140, 235, 330, 590, 685, 780][$i % 6] }}" y="{{ 460 + 110 * intdiv($i, 6) }}" width="72" height="100"
+            x="{{ $spots[$i % 6] }}" y="{{ 460 + 110 * intdiv($i, 6) }}" width="72" height="100"
         ><title>{{ $other['name'] }}</title></image>
     @endforeach
     @if ($others->count() > $shown_others->count())
         <text x="870" y="640" font-size="40" font-weight="bold" fill="#fff" stroke="#000" stroke-width="7" paint-order="stroke">+{{ $others->count() - $shown_others->count() }}</text>
     @endif
 
+    {{-- where the speech bubble's tail points --}}
     @if (($space['npc'] ?? null) === 'crier')
         <g data-farm="crier">
             <image href="{{ $art('leader-gray') }}" x="560" y="460" width="90" height="125"><title>The town crier</title></image>
-            <text x="605" y="450" font-size="60" text-anchor="middle">📣</text>
         </g>
+    @elseif (($space['npc'] ?? null) === 'gossip')
+        <image data-farm="companion" href="{{ $art('player-gray') }}" x="565" y="465" width="86" height="120"><title>The crier's companion</title></image>
     @endif
 
     @foreach (collect($players)->where('is_viewer', true) as $viewer)
