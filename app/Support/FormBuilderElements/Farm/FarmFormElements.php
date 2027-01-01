@@ -25,6 +25,14 @@ class FarmFormElements implements FormElementProvider
         'volcano' => 'Volcano',
     ];
 
+    // what Kenney's pack has no picture of
+    const ICONS = ['bridge', 'stash', 'trap'];
+
+    public static function image(string $name): string
+    {
+        return asset(in_array($name, self::ICONS) ? "images/farm/icons/{$name}.svg" : "images/farm/medieval-rts/{$name}.png");
+    }
+
     public function farmMap(
         FormBuilder $form,
         array $spaces,
@@ -556,7 +564,7 @@ class FarmFormElements implements FormElementProvider
 
             $form->farmPanel(
                 title: 'Trap',
-                image: 'log',
+                image: 'trap',
                 level: $trap['status'] === 'set' ? $trap['level'] : null,
                 owner: $trap['status'] === 'set' ? Team::find($trap['owner_team_id'])->name : null,
                 notes: [$trap['status'] === 'set'
@@ -571,12 +579,12 @@ class FarmFormElements implements FormElementProvider
             $form
                 ->farmPanel(
                     title: 'Hidden stash',
-                    image: 'log',
+                    image: 'stash',
                     owner: Player::find($stash['player_owner_id'])?->name ?: 'A brave wanderer',
                     facts: ['🌾 '.$stash['amount'].' grain and '.$stash['flour'].' flour'],
                 )
                 ->farmTiles(FarmActions::stored($stash) > 0 ? [
-                    ['action' => 'stealStash', 'label' => 'Take stash', 'image' => 'log'],
+                    ['action' => 'stealStash', 'label' => 'Take stash', 'image' => 'stash'],
                 ] : [], $class_key)
                 ->when($can_deposit_stash, fn ($builder) => $builder->farmGoods(
                     label: 'Deposit amount',
@@ -593,12 +601,12 @@ class FarmFormElements implements FormElementProvider
             ...($can_build_mill ? [['action' => 'buildMill', 'label' => 'Build mill', 'image' => 'mill', 'cost' => $build_cost]] : []),
             ...($can_build_road ? [['action' => 'buildRoad', 'label' => 'Build road', 'image' => 'road', 'cost' => $build_cost]] : []),
             ...($can_build_wall ? [['action' => 'buildWall', 'label' => 'Build wall', 'image' => 'rocks', 'cost' => $build_cost]] : []),
-            ...($can_build_trap ? [['action' => 'buildTrap', 'label' => 'Build trap', 'image' => 'log', 'cost' => $build_cost]] : []),
+            ...($can_build_trap ? [['action' => 'buildTrap', 'label' => 'Build trap', 'image' => 'trap', 'cost' => $build_cost]] : []),
             ...($can_build_watchtower ? [['action' => 'buildWatchtower', 'label' => 'Build watchtower', 'image' => 'watchtower', 'cost' => $build_cost]] : []),
-            ...($can_create_stash ? [['action' => 'createStash', 'label' => 'Create hidden stash', 'image' => 'berry-bush', 'cost' => 4 - max($player_skills['Thief'], $player_skills['Scout'])]] : []),
+            ...($can_create_stash ? [['action' => 'createStash', 'label' => 'Create hidden stash', 'image' => 'stash', 'cost' => 4 - max($player_skills['Thief'], $player_skills['Scout'])]] : []),
         ];
 
-        $images = ['Road' => 'road', 'Wall' => 'rocks', 'Trap' => 'log', 'Watchtower' => 'watchtower'];
+        $images = ['Road' => 'road', 'Wall' => 'rocks', 'Trap' => 'trap', 'Watchtower' => 'watchtower'];
         $locked = collect($builds_missing_an_ally)->map(fn ($skill, $build) => [
             'label' => 'Build '.strtolower($build),
             'image' => $images[$build],
@@ -614,7 +622,7 @@ class FarmFormElements implements FormElementProvider
         $form
             ->when(count($bridgeable_sides) > 0, fn ($builder) => $builder->farmSides(
                 label: 'Build bridge',
-                image: 'log',
+                image: 'bridge',
                 action: 'buildBridge',
                 property_name: 'bridge_side',
                 sides: $bridgeable_sides,

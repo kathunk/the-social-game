@@ -226,17 +226,13 @@
 
     @if (($space['trap_status']['level'] ?? 0) > 0)
         <g data-farm="trap">
-            <circle cx="215" cy="790" r="70" fill="#1f2937" opacity="0.75" />
-            <svg x="165" y="740" width="100" height="100" viewBox="0 0 512 512">
-                @include('components.game-components.custom-form-elements.farm-space-elements.trap')
-            </svg>
+            <ellipse cx="215" cy="800" rx="80" ry="58" fill="#c9a26b" stroke="#8a6a3c" stroke-width="5" />
+            <image href="{{ asset('images/farm/icons/trap.svg') }}" x="155" y="735" width="120" height="120" />
         </g>
     @endif
 
     @if ($can_see_stash)
-        <svg data-farm="stash" x="320" y="725" width="118" height="130" viewBox="0 0 467 512.504">
-            @include('components.game-components.custom-form-elements.farm-space-elements.stash')
-        </svg>
+        <image data-farm="stash" href="{{ asset('images/farm/icons/stash.svg') }}" x="320" y="725" width="118" height="130" />
     @endif
 
     @foreach ($shown_others as $i => $other)

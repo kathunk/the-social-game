@@ -8,7 +8,7 @@
 
 <div class="farm farm-panel">
     <div class="farm-portrait">
-        <img src="{{ asset("images/farm/medieval-rts/{$element['image']}.png") }}" alt="">
+        <img src="{{ \App\Support\FormBuilderElements\Farm\FarmFormElements::image($element['image']) }}" alt="">
     </div>
     <div class="min-w-0 flex-1 space-y-1.5">
         <div class="flex flex-wrap items-center gap-x-2">
