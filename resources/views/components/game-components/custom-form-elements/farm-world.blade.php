@@ -54,13 +54,15 @@
         chosen: null,
         here: null,
         is_moving: false,
+        is_zooming: false,
         init() {
-            this.arrive();
+            this.here = this.$root.dataset.farmHere;
+            this.zoom = this.$root.dataset.farmOpensOn || this.picked;
         },
         arrive() {
             this.here = this.$root.dataset.farmHere;
-            this.zoom = this.$root.dataset.farmOpensOn || this.picked;
             this.chosen = null;
+            this.show(this.$root.dataset.farmOpensOn || this.picked);
         },
         {{-- the farm is re-rendered in place, so read what we need from it again --}}
         refreshed() {
@@ -71,8 +73,68 @@
             }
         },
         zoomTo(level) {
-            this.zoom = this.picked = level;
+            if (this.is_zooming) {
+                return;
+            }
+
+            this.picked = level;
             this.chosen = null;
+            this.show(level);
+        },
+        {{--
+            Your space and the nearby ones are one drawing, so CSS zooms between them. The map is another one.
+            To zoom to or from it, both are shown with the nearby spaces right on top of the same ones on
+            the map, and they shrink or grow together while the top one fades.
+        --}}
+        async show(level) {
+            const from = this.zoom;
+            const { stage, scene, nearby, grid } = this.$refs;
+            const old_height = stage.offsetHeight;
+
+            this.zoom = level;
+
+            if ((from === 'map') === (level === 'map') || this.is_zooming || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+                return;
+            }
+
+            this.is_zooming = true;
+            await Alpine.nextTick();
+
+            const box = (element) => {
+                const { left, top, width, height } = element.getBoundingClientRect();
+
+                return { left, top, width, x: left + width / 2, y: top + height / 2 };
+            };
+            const picture = box(scene);
+            const space = box(grid.querySelector(`[data-space='${this.here}']`));
+            const map = box(grid);
+            const close_up = from === 'space' || level === 'space' ? 3 : 1;
+            const shrunk = space.width * 3 / scene.clientWidth;
+            const grown = close_up / shrunk;
+            const timing = { duration: 500, easing: 'ease-in-out', direction: level === 'map' ? 'normal' : 'reverse' };
+
+            await Promise.allSettled([
+                nearby.animate([
+                    { transform: `translate(0px, 0px) scale(${close_up})`, opacity: 1 },
+                    { opacity: 1, offset: 0.4 },
+                    { transform: `translate(${space.x - picture.x}px, ${space.y - picture.y}px) scale(${shrunk})`, opacity: 0 },
+                ], timing),
+                grid.animate([
+                    { transform: `translate(${picture.x - map.left - grown * (space.x - map.left)}px, ${picture.y - map.top - grown * (space.y - map.top)}px) scale(${grown})` },
+                    { transform: 'translate(0px, 0px) scale(1)' },
+                ], timing),
+                stage.animate([
+                    { height: `${old_height}px` },
+                    { height: `${this.$refs[level === 'map' ? 'map' : 'picture'].offsetHeight}px` },
+                ], { ...timing, direction: 'normal' }),
+            ].map((animation) => animation.finished));
+
+            this.is_zooming = false;
+
+            {{-- the picture is shorter than the map, so they may have scrolled past it --}}
+            if (level !== 'map') {
+                scene.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+            }
         },
         about(label) {
             const cell = this.$root.querySelector(`[data-space='${label}']`);
@@ -130,8 +192,8 @@
     <x-game-components.custom-form-elements.farm-styles />
     <x-game-components.custom-form-elements.farm-hud :hud="$element['hud']" />
 
-    <div class="farm-stage" :class="{ 'is-moving': is_moving }">
-        <div x-show="zoom !== 'map'" class="{{ $news ? 'has-news' : '' }}" @if ($news) :class="{ 'has-news': zoom === 'space' }" @endif>
+    <div x-ref="stage" class="farm-stage" :class="{ 'is-moving': is_moving, 'is-zooming': is_zooming }">
+        <div x-ref="picture" class="farm-picture {{ $news ? 'has-news' : '' }}" :class="{ 'is-away': zoom === 'map' && ! is_zooming, 'has-news': {{ $news ? 'true' : 'false' }} && zoom === 'space' }">
             @if ($news)
                 <div x-show="zoom === 'space'" class="farm-news" role="group" aria-label="{{ $news['speaker'] }}">
                     <div class="font-bold">{{ $news['speaker'] }}</div>
@@ -150,8 +212,8 @@
                 <svg x-show="zoom === 'space'" class="farm-news-tail" viewBox="0 0 24 16" aria-hidden="true"><path d="M1 0L12 14L23 0" /></svg>
             @endif
 
-            <div class="farm-scene">
-                <div class="farm-nearby {{ $opens_on === 'space' ? 'is-close' : '' }}" :class="{ 'is-close': zoom === 'space' }">
+            <div x-ref="scene" class="farm-scene">
+                <div x-ref="nearby" class="farm-nearby {{ $opens_on === 'space' ? 'is-close' : '' }}" :class="{ 'is-close': zoom === 'space' }">
                     @foreach ($element['nearby'] as $i => $nearby)
                         @php
                             $cell = $cells_by_label->get($nearby['label'] ?? null);
@@ -211,8 +273,8 @@
             </div>
         </div>
 
-        <div x-show="zoom === 'map'" x-cloak class="farm-map">
-            <div class="farm-grid" x-on:click="choose($event.target.closest('[data-space]')?.dataset.space)" x-on:keydown.enter="choose($event.target.closest('[data-space]')?.dataset.space)">
+        <div x-ref="map" class="farm-map is-away" :class="{ 'is-away': zoom !== 'map' && ! is_zooming }">
+            <div x-ref="grid" class="farm-grid" x-on:click="choose($event.target.closest('[data-space]')?.dataset.space)" x-on:keydown.enter="choose($event.target.closest('[data-space]')?.dataset.space)">
                 <div class="farm-axis is-column is-corner"></div>
                 @for ($x = 0; $x <= $cells->max('x'); $x++)
                     <div class="farm-axis is-column">{{ chr(65 + $x) }}</div>
@@ -282,23 +344,28 @@
                     <div class="farm-chosen-cell" :style="`grid-area: ${chosen.y + 2} / ${chosen.x + 2}`"></div>
                 </template>
             </div>
-            <button type="button" class="farm-sign mt-1.5" x-on:click="show_key = ! show_key" :aria-expanded="show_key">🧭 Map key</button>
         </div>
 
-        <div class="farm-zoom" role="group" aria-label="Zoom">
-            @foreach ([
-                'space' => ['Your space', '<rect x="4" y="4" width="16" height="16" rx="2" />'],
-                'nearby' => ['Nearby', '<path d="M3 3h5v5H3zM9.5 3h5v5h-5zM16 3h5v5h-5zM3 9.5h5v5H3zM9.5 9.5h5v5h-5zM16 9.5h5v5h-5zM3 16h5v5H3zM9.5 16h5v5h-5zM16 16h5v5h-5z" />'],
-                'map' => ['Full map', '<path d="M2 5l6-2v16l-6 2zM9 3l6 2v16l-6-2zM16 5l6-2v16l-6 2z" />'],
-            ] as $level => [$name, $icon])
-                <button type="button" title="{{ $name }}" aria-label="{{ $name }}" x-on:click="zoomTo('{{ $level }}')" :aria-pressed="zoom === '{{ $level }}'" :class="{ 'is-chosen': zoom === '{{ $level }}' }">
-                    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">{!! $icon !!}</svg>
-                </button>
-            @endforeach
+        {{-- stays in reach while the map is taller than the screen --}}
+        <div class="farm-controls-rail">
+            <div class="farm-controls" :class="{ 'is-raised': chosen }">
+                <button type="button" class="farm-sign" x-on:click="show_key = ! show_key" :aria-expanded="show_key">Map key</button>
+                <div class="farm-zoom" role="group" aria-label="Zoom">
+                    @foreach ([
+                        'space' => ['Your space', '<rect x="4" y="4" width="16" height="16" rx="2" />'],
+                        'nearby' => ['Nearby', '<path d="M3 3h5v5H3zM9.5 3h5v5h-5zM16 3h5v5h-5zM3 9.5h5v5H3zM9.5 9.5h5v5h-5zM16 9.5h5v5h-5zM3 16h5v5H3zM9.5 16h5v5h-5zM16 16h5v5h-5z" />'],
+                        'map' => ['Full map', '<path d="M2 5l6-2v16l-6 2zM9 3l6 2v16l-6-2zM16 5l6-2v16l-6 2z" />'],
+                    ] as $level => [$name, $icon])
+                        <button type="button" title="{{ $name }}" aria-label="{{ $name }}" x-on:click="zoomTo('{{ $level }}')" :aria-pressed="zoom === '{{ $level }}'" :class="{ 'is-chosen': zoom === '{{ $level }}' }">
+                            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">{!! $icon !!}</svg>
+                        </button>
+                    @endforeach
+                </div>
+            </div>
         </div>
     </div>
 
-    <div x-show="show_key && zoom === 'map'" x-cloak class="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3 text-sm">
+    <div x-show="show_key" x-cloak class="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3 text-sm">
         @foreach ($known_types as $type)
             <div class="flex items-center gap-2">
                 <div class="farm-cell farm-{{ $type }} flex-shrink-0 rounded" style="--cell: 2.25rem; cursor: default"></div>

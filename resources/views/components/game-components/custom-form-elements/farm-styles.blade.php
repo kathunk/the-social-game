@@ -46,7 +46,7 @@
 @keyframes farm-gain { from { transform: translateY(4px); opacity: 0; } 20% { opacity: 1; } to { transform: translateY(-22px); opacity: 0; } }
 
 /* The map */
-.farm-map { --cell: calc((100cqw - 2.125rem) / 10); padding: 0 .375rem .375rem; }
+.farm-map { --cell: calc((100cqw - 2.125rem) / 10); padding: 0 .375rem 3.5rem; }
 .farm-grid { display: grid; grid-template-columns: 1.375rem repeat(10, var(--cell)); width: max-content; }
 .farm-axis { position: sticky; z-index: 7; display: flex; align-items: center; justify-content: center; font-size: .6875rem; font-weight: 700; color: #fff6e0; background: var(--wood); }
 .farm-axis.is-column { top: 0; height: 1.25rem; } .farm-axis.is-row { left: 0; } .farm-axis.is-corner { top: 0; left: 0; z-index: 8; }
@@ -97,6 +97,12 @@
 
 /* The picture. Your own space is the middle of the nearby ones, close up. */
 .farm-stage { position: relative; container-type: inline-size; background: var(--wood); border-radius: 0 0 .75rem .75rem; }
+.farm-stage > .is-away { display: none; }
+.farm-stage.is-zooming { overflow: clip; pointer-events: none; }
+.is-zooming > .farm-picture, .is-zooming > .farm-map { position: absolute; inset: 0 0 auto; } .is-zooming > .farm-picture { z-index: 1; }
+.is-zooming .farm-scene { overflow: visible; border-color: transparent; } .is-zooming .farm-signs > *, .is-zooming .farm-news, .is-zooming .farm-news-tail { visibility: hidden; }
+.is-zooming .farm-grid { transform-origin: 0 0; }
+.farm-stage.is-zooming::after { content: ''; position: absolute; inset: 0; z-index: 2; border: 6px solid var(--wood); }
 .farm-stage.is-moving { cursor: progress; } .farm-stage.is-moving .farm-cell { pointer-events: none; }
 .farm-scene { position: relative; overflow: hidden; border: 6px solid var(--wood); border-radius: .75rem; aspect-ratio: 1; }
 .farm-nearby { --cell: calc((100cqw - 12px) / 3); display: grid; grid-template-columns: repeat(3, var(--cell)); transition: transform .3s ease-out; }
@@ -109,16 +115,20 @@
 /* people would be tiny from up here */
 .farm-viewer, .farm-other { transition: transform .3s ease-out; transform-box: fill-box; transform-origin: 50% 100%; }
 .farm-nearby:not(.is-close) .farm-viewer { transform: scale(1.9); } .farm-nearby:not(.is-close) .farm-other { transform: scale(1.5); }
-.farm-zoom { position: absolute; right: .75rem; bottom: .75rem; z-index: 8; display: flex; padding: 2px; border-radius: .625rem; background: var(--wood); box-shadow: 0 2px 0 var(--wood-dark); }
+.farm-controls-rail { position: absolute; inset: .75rem; z-index: 8; display: flex; align-items: flex-end; pointer-events: none; }
+.farm-controls { position: sticky; bottom: .75rem; flex: 1; display: flex; align-items: flex-end; justify-content: space-between; } .farm-controls > * { pointer-events: auto; }
+.farm-controls.is-raised { bottom: 5.5rem; }
+.farm-controls .farm-sign { padding: .25rem .625rem; font-size: .75rem; cursor: pointer; touch-action: manipulation; }
+.farm-zoom { display: flex; padding: 2px; border-radius: .625rem; background: var(--wood); box-shadow: 0 2px 0 var(--wood-dark); }
 .farm-zoom button { display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: .5rem; color: #e6cfa3; cursor: pointer; touch-action: manipulation; }
 .farm-zoom button.is-chosen { background: var(--straw); color: var(--ink); } .farm-zoom svg { width: 1.25rem; height: 1.25rem; }
 .farm-signs { display: contents; }
-.farm-signs > * { position: absolute; z-index: 1; } .farm-signs > :first-child { left: .5rem; top: .5rem; pointer-events: none; } .farm-signs > a { left: .5rem; bottom: .5rem; }
+.farm-signs > * { position: absolute; z-index: 1; } .farm-signs > :first-child { left: .5rem; top: .5rem; pointer-events: none; } .farm-signs > a { left: .5rem; bottom: 3.25rem; }
 .farm-sign { display: inline-flex; align-items: center; min-height: 2rem; padding: .25rem .75rem; border-radius: .5rem; font-weight: 700; font-size: .875rem; color: #fff6e0; background: var(--wood); box-shadow: 0 2px 0 var(--wood-dark); }
 /* What the crier says sits right above his head, and grows upwards past the edge of the scene if it's long */
 .has-news { display: grid; grid-template: auto 44.5cqw auto / 100%; }
 .has-news > .farm-scene { grid-area: 2 / 1 / 4 / 2; }
-.has-news .farm-signs > :first-child { top: auto; bottom: .75rem; max-width: calc(100% - 9rem); } .has-news .farm-signs > a { bottom: 3.5rem; }
+.has-news .farm-signs { position: absolute; z-index: 1; inset: auto .5rem 3.25rem; display: flex; flex-wrap: wrap; gap: .375rem; } .has-news .farm-signs > * { position: static; }
 .farm-news { grid-area: 1 / 1 / 3 / 2; place-self: end center; z-index: 2; width: calc(100% - 1.75rem); max-width: 30rem; margin-bottom: 12px; padding: .5rem .75rem; border: 2px solid var(--wood); border-radius: .875rem; background: #fffaf0; font-size: .875rem; line-height: 1.35; }
 .farm-news-tail { grid-area: 2 / 1; align-self: end; z-index: 3; width: 24px; height: 16px; margin-left: calc(60.5cqw - 12px); margin-bottom: -2px; fill: #fffaf0; stroke: var(--wood); stroke-width: 2; }
 .farm-person { display: inline-flex; align-items: center; gap: .375rem; padding: .25rem .625rem .25rem .375rem; border-radius: .625rem; background: var(--straw); font-size: .8125rem; line-height: 1.2; }

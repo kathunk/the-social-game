@@ -132,6 +132,7 @@ it('draws the spaces around the player, without giving away what they have not d
     ($this->look)([])
         ->assertSeeHtml('data-nearby="B1"')
         ->assertSee('B2, Uncharted land')
+        ->assertSee('Map key')
         ->assertDontSeeHtml('data-nearby="C1"');
 
     // the map and the actions are one card
