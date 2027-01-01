@@ -10,7 +10,7 @@ it('auto-discovers every game mode\'s form element provider methods', function (
     $map = FormElementRegistry::getAll();
 
     expect($map['tierListGuess'])->toBe(TierListFormElements::class);
-    expect($map['farmMap'])->toBe(FarmFormElements::class);
+    expect($map['farmTiles'])->toBe(FarmFormElements::class);
     expect($map['farmActions'])->toBe(FarmFormElements::class);
     expect($map['elephantBoard'])->toBe(ElephantFormElements::class);
 });

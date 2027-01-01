@@ -162,7 +162,7 @@ Method categories on FormBuilder:
 - **Layout:** `title()`, `subtitle()`, `divider()`, `image()`, `table()`, `when(condition, fn)`, `merge()`, `poll(intervalMs)`.
 - **Inputs:** `input()`, `select()`, `radioGroup()`. All take `property_name`, `validation_rules`, `validation_messages`.
 - **Buttons:** `buttonGroup()` → one or more `button(label, action, properties_to_validate)` → `endGroup()`. `action` is the method name on the challenge/modifier; `properties_to_validate` lists which form fields validate before this specific button fires.
-- **Game-mode-specific:** `peckingOrderBallot()`, `teamSwap()`, `farmMap()`, `farmActions()`, `tierListGuess()`. These come from the per-mode FormBuilder traits and render via custom blade components in `resources/views/components/game-components/custom-form-elements/`. Add a new one only when no built-in primitive fits.
+- **Game-mode-specific:** `peckingOrderBallot()`, `teamSwap()`, `farmActions()`, `tierListGuess()`. These come from the per-mode FormBuilder traits and render via custom blade components in `resources/views/components/game-components/custom-form-elements/`. Add a new one only when no built-in primitive fits.
 - **Terminator:** `build()` — returns the array consumed by `form.blade.php`.
 
 **The flow** (read `app/Livewire/Concerns/HandlesClassActions.php`):
@@ -172,7 +172,7 @@ Method categories on FormBuilder:
 3. `resources/views/components/game-components/form.blade.php` renders each component. Inputs bind to `wire:model="round_properties.{class_key}.{property_name}"`. Buttons emit `wire:click="callClassAction('{action}', '{type}', '{class_key}', {form_json})"`.
 4. `callClassAction` looks up the handler, validates the listed properties, invokes `$handler->{$action}($player, $round_properties[$class_key])`, calls `Verbs::commit()`, then `softRefresh()` to re-fetch state and rebuild components.
 
-**Custom blade elements.** When a FormBuilder method emits an element with a `type` the switch in `form.blade.php` doesn't recognize, the blade looks for `game-components.custom-form-elements.{kebab-type}` and renders it dynamically. That's how `farm_map`, `farm_actions`, and `tier_list_guess` work. The pattern: add a method to a per-mode FormBuilder trait, register the trait on `FormBuilder`, create a blade in `custom-form-elements/`. Keep these isolated to one game mode.
+**Custom blade elements.** When a FormBuilder method emits an element with a `type` the switch in `form.blade.php` doesn't recognize, the blade looks for `game-components.custom-form-elements.{kebab-type}` and renders it dynamically. That's how `farm_world` and `tier_list_guess` work. The pattern: add a method to a per-mode FormBuilder trait, register the trait on `FormBuilder`, create a blade in `custom-form-elements/`. Keep these isolated to one game mode.
 
 ## Registries
 

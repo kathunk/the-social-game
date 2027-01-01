@@ -46,7 +46,7 @@ beforeEach(function () {
         $state = ModifierState::load($map->id);
         $state->modifier_data = collect($state->modifier_data)->map(fn ($s) => $s['x-index'] === 0 && $s['y-index'] === 0
             ? [...$s, 'river_sides' => [], 'bridge_sides' => [], 'type' => 'grass', ...$contents, 'player_ids' => [$this->viewer->id, $this->rival->id]]
-            : [...$s, 'player_ids' => []]
+            : [...$s, 'river_sides' => [], 'bridge_sides' => [], 'player_ids' => []]
         )->toArray();
         $map->updateModelWithStateData();
 
@@ -114,9 +114,52 @@ it('never sends the browser anything that the player has not discovered', functi
     }
 
     // the player has only been to town, and can see 1 space away
-    $cells = collect($page->get('modifier_components')[FarmMap::key()]['elements'][0]['cells'])->keyBy('label');
+    $cells = collect($page->get('modifier_components')[FarmActions::key()]['elements'][0]['cells'])->keyBy('label');
     expect($cells['B1']['type'])->not->toBeNull();
     expect($cells['J20'])->type->toBeNull()->details->toBe([]);
+});
+
+it('draws the spaces around the player, without giving away what they have not discovered', function () {
+    $component = fn () => ($this->look)([])->get('modifier_components');
+    $nearby = collect($component()[FarmActions::key()]['elements'][0]['nearby']);
+
+    // the player is in the top left corner of the map, so 5 of the 9 spaces don't exist
+    expect($nearby->pluck('label')->all())->toBe([null, null, null, null, 'A1', 'B1', null, 'A2', 'B2']);
+    $nearby = $nearby->filter()->keyBy('label');
+    expect($nearby['B1']['space']['type'])->not->toBeNull();
+    expect($nearby['B2']['space'])->toBeNull(); // they can't see diagonally
+
+    ($this->look)([])
+        ->assertSeeHtml('data-nearby="B1"')
+        ->assertSee('B2, Uncharted land')
+        ->assertDontSeeHtml('data-nearby="C1"');
+
+    // the map and the actions are one card
+    expect($component()[FarmMap::key()])->toBe([]);
+});
+
+it('hides a trap on the next space, but shows who is there', function () {
+    ($this->look)([]);
+    $map = $this->game->fresh()->modifiers->firstWhere('class_key', FarmMap::key());
+    $state = ModifierState::load($map->id);
+    $state->modifier_data = collect($state->modifier_data)->map(fn ($s) => match (FarmMap::label($s)) {
+        'A1' => [...$s, 'player_ids' => [$this->viewer->id]],
+        'B1' => [...$s, 'player_ids' => [$this->rival->id], 'trap_status' => ['level' => 2, 'owner_team_id' => $this->rival->fresh()->team_id, 'status' => 'set']],
+        default => $s,
+    })->toArray();
+    $map->updateModelWithStateData();
+
+    ($this->dashboard)($this->viewer)
+        ->assertSeeHtml('data-farm="leader-red"')
+        ->assertDontSeeHtml('data-farm="trap"');
+
+    $nearby = ($this->dashboard)($this->viewer)->get('modifier_components')[FarmActions::key()]['elements'][0]['nearby'];
+    expect(json_encode($nearby))->not->toContain('trap');
+});
+
+it('opens the whole map in the secret tunnel, since it leads anywhere', function () {
+    ($this->look)([])->assertSeeHtml('data-farm-opens-on=""');
+    ($this->look)(['type' => 'tunnel'])->assertSeeHtml('data-farm-opens-on="map"');
 });
 
 it('offers skills that the player can afford, and locks the rest after two', function () {

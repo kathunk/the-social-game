@@ -1,4 +1,4 @@
-@props(['space', 'players', 'can_see_stash' => false])
+@props(['space', 'label', 'players', 'can_see_stash' => false])
 
 {{--
     Bird's eye view of one space, on a 1000x1000 canvas with north at the top.
@@ -96,7 +96,7 @@
     // the crier and his companion stand right beside the viewer
     $spots = in_array($space['npc'] ?? null, ['crier', 'gossip']) ? [140, 235, 330, 690, 785, 880] : [140, 235, 330, 590, 685, 780];
 
-    $label = collect([
+    $description = collect([
         'Bird\'s eye view of a '.str_replace('_', ' ', $type).' space',
         ...collect($space['river_sides'])->map(fn ($side) => 'river to the '.$side.(in_array($side, $space['bridge_sides']) ? ' with a bridge' : '')),
     ])->implode(', ');
@@ -106,25 +106,25 @@
     xmlns="http://www.w3.org/2000/svg"
     viewBox="0 0 1000 1000"
     role="img"
-    aria-label="{{ $label }}"
+    aria-label="{{ $description }}"
     data-farm-space="{{ $type }}"
     class="block h-auto w-full"
 >
     <defs>
-        <pattern id="farm-ground" width="250" height="250" patternUnits="userSpaceOnUse">
+        <pattern id="farm-ground-{{ $label }}" width="250" height="250" patternUnits="userSpaceOnUse">
             <image href="{{ $art('tile-'.$ground) }}" width="251" height="251" />
         </pattern>
-        <pattern id="farm-water" width="180" height="180" patternUnits="userSpaceOnUse">
+        <pattern id="farm-water-{{ $label }}" width="180" height="180" patternUnits="userSpaceOnUse">
             <image href="{{ $art('tile-water') }}" width="181" height="181" />
             <rect width="181" height="181" fill="#2563eb" opacity="0.45" />
         </pattern>
-        <pattern id="farm-wall" width="60" height="60" patternUnits="userSpaceOnUse">
+        <pattern id="farm-wall-{{ $label }}" width="60" height="60" patternUnits="userSpaceOnUse">
             <rect width="60" height="60" fill="#9aa5a8" />
             <path d="M0 0H60M0 30H60M15 0V30M45 30V60" stroke="#667074" stroke-width="6" />
         </pattern>
     </defs>
 
-    <rect width="1000" height="1000" fill="url(#farm-ground)" />
+    <rect width="1000" height="1000" fill="url(#farm-ground-{{ $label }})" />
     @if ($tint)
         <rect width="1000" height="1000" fill="{{ $tint[0] }}" opacity="{{ $tint[1] }}" />
     @endif
@@ -158,7 +158,7 @@
         <path
             data-farm="walls"
             d="M115 400V115H400 M600 115H885V400 M885 600V885H600 M400 885H115V600"
-            fill="none" stroke="url(#farm-wall)" stroke-width="40" stroke-linecap="square"
+            fill="none" stroke="url(#farm-wall-{{ $label }})" stroke-width="40" stroke-linecap="square"
         />
     @endif
 
@@ -175,7 +175,7 @@
             data-farm="river-{{ $side }}"
             x="{{ $river_band[$side]['x'] }}" y="{{ $river_band[$side]['y'] }}"
             width="{{ $river_band[$side]['width'] }}" height="{{ $river_band[$side]['height'] }}"
-            fill="url(#farm-water)"
+            fill="url(#farm-water-{{ $label }})"
         />
     @endforeach
     @foreach ($space['bridge_sides'] as $side)
@@ -220,7 +220,7 @@
             @elseif ($field_stage === 'rotted')
                 <rect x="{{ 850 - $field_size }}" y="{{ 860 - $field_size }}" width="{{ $field_size }}" height="{{ $field_size }}" fill="#1f2410" opacity="0.6" />
             @endif
-            <text x="{{ 850 - $field_size / 2 }}" y="870" font-size="38" font-weight="bold" text-anchor="middle" fill="#fff" stroke="#000" stroke-width="7" paint-order="stroke">Lv {{ $field_level }}</text>
+            <text x="{{ 850 - $field_size / 2 }}" y="{{ 905 - $field_size }}" font-size="38" font-weight="bold" text-anchor="middle" fill="#fff" stroke="#000" stroke-width="7" paint-order="stroke">Lv {{ $field_level }}</text>
         </g>
     @endif
 
@@ -237,6 +237,7 @@
 
     @foreach ($shown_others as $i => $other)
         <image
+            class="farm-other"
             data-farm="{{ $other['image'] }}"
             href="{{ $art($other['image']) }}"
             x="{{ $spots[$i % 6] }}" y="{{ 460 + 110 * intdiv($i, 6) }}" width="72" height="100"
@@ -256,8 +257,10 @@
     @endif
 
     @foreach (collect($players)->where('is_viewer', true) as $viewer)
-        <ellipse cx="498" cy="628" rx="70" ry="24" fill="#facc15" stroke="#a16207" stroke-width="6" opacity="0.9" />
-        <image data-farm="viewer" href="{{ $art($viewer['image']) }}" x="440" y="470" width="116" height="161"><title>You</title></image>
-        <text x="498" y="694" font-size="44" font-weight="bold" text-anchor="middle" fill="#fff" stroke="#000" stroke-width="8" paint-order="stroke">You</text>
+        <g class="farm-viewer">
+            <ellipse cx="498" cy="628" rx="70" ry="24" fill="#facc15" stroke="#a16207" stroke-width="6" opacity="0.9" />
+            <image data-farm="viewer" href="{{ $art($viewer['image']) }}" x="440" y="470" width="116" height="161"><title>You</title></image>
+            <text x="498" y="694" font-size="44" font-weight="bold" text-anchor="middle" fill="#fff" stroke="#000" stroke-width="8" paint-order="stroke">You</text>
+        </g>
     @endforeach
 </svg>

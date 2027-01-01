@@ -33,25 +33,6 @@ class FarmFormElements implements FormElementProvider
         return asset(in_array($name, self::ICONS) ? "images/farm/icons/{$name}.svg" : "images/farm/medieval-rts/{$name}.png");
     }
 
-    public function farmMap(
-        FormBuilder $form,
-        array $spaces,
-        Player $player,
-        array $accessible_spaces,
-        array $scoutable_spaces,
-        ?array $player_space,
-        array $hud,
-    ): void {
-        $form->addElement([
-            'type' => 'farm_map',
-            'property_name' => 'selected_space',
-            'validation_rules' => 'required|in:'.implode(',', $accessible_spaces),
-            'validation_messages' => ['required' => 'Space is required', 'in' => 'Space is invalid'],
-            'cells' => $this->mapCells($spaces, $player, $accessible_spaces, $scoutable_spaces, $player_space, $hud['actions']),
-            'hud' => $hud,
-        ]);
-    }
-
     /**
      * What this player knows about each space. This is sent to the browser, so it must
      * never include anything that the player hasn't discovered.
@@ -61,15 +42,15 @@ class FarmFormElements implements FormElementProvider
         Player $player,
         array $accessible_spaces,
         array $scoutable_spaces,
-        ?array $player_space,
+        array $player_space,
         int $actions,
     ): array {
         $scoutable_spaces = collect($scoutable_spaces)->keyBy(fn ($space) => FarmMap::label($space));
         $all_spaces = collect($spaces)->keyBy(fn ($space) => FarmMap::label($space));
         $players = $player->game->players->keyBy('id');
         $team_names = $player->game->teams->pluck('name', 'id');
-        $here = $player_space === null ? null : FarmMap::label($player_space);
-        $blocked_sides = $player_space === null ? [] : FarmMap::blockedSides($player_space);
+        $here = FarmMap::label($player_space);
+        $blocked_sides = FarmMap::blockedSides($player_space);
 
         $has_visited = fn ($space) => in_array($player->id, $space['visited_by_player_ids']);
         $sees_rivers_of = fn ($space) => $space !== null && ($has_visited($space) || $scoutable_spaces->has(FarmMap::label($space)));
@@ -80,7 +61,7 @@ class FarmFormElements implements FormElementProvider
             $is_known = $in_view !== null || $has_visited($space);
             $is_accessible = in_array($label, $accessible_spaces);
             $cost = $is_accessible ? FarmMap::costToMove($player_space, $space) : null;
-            $side = $player_space === null ? null : FarmMap::sideBetween($player_space, $space);
+            $side = FarmMap::sideBetween($player_space, $space);
 
             $field = $space['field_status'];
             $silo = $space['silo_status'];
@@ -132,6 +113,49 @@ class FarmFormElements implements FormElementProvider
                 ])->filter()->values()->toArray(),
             ];
         })->values()->toArray();
+    }
+
+    /**
+     * The 3x3 block of spaces around the player, row by row, with everything needed to draw each one.
+     * Spaces past the edge of the map are null, and undiscovered ones only have a label. This is
+     * sent to the browser too, so it's based on the map cells, which only hold what the player knows.
+     */
+    protected function nearbySpaces(array $cells, array $spaces, Player $player, array $player_space, array $leader_ids): array
+    {
+        $cells = collect($cells)->keyBy('label');
+        $spaces = collect($spaces)->keyBy(fn ($space) => FarmMap::label($space));
+
+        return collect([-1, 0, 1])->crossJoin([-1, 0, 1])->map(function ($step) use ($cells, $spaces, $player, $player_space, $leader_ids) {
+            $label = FarmMap::label(['x-index' => $player_space['x-index'] + $step[1], 'y-index' => $player_space['y-index'] + $step[0]]);
+            $cell = $cells->get($label);
+
+            if ($cell === null || $cell['type'] === null || $cell['is_here']) {
+                return $cell === null ? null : ['label' => $label, 'space' => null, 'players' => []];
+            }
+
+            $space = $spaces[$label];
+            $visible_ids = $player->game->players
+                ->whereIn('id', $space['player_ids'])
+                ->filter(fn ($p) => $cell['in_view'] || $p->team_id === $player->team_id)
+                ->pluck('id')->all();
+
+            return [
+                'label' => $label,
+                'space' => [
+                    'type' => $cell['type'],
+                    'npc' => $cell['npc'],
+                    'river_sides' => $space['river_sides'],
+                    'bridge_sides' => $space['bridge_sides'],
+                    'road_exists' => $cell['road'],
+                    'walls_exist' => $cell['in_view'] && $space['walls_exist'],
+                    'watchtower_exists' => $cell['watchtower'],
+                    'mill_exists' => $cell['mill'],
+                    'field_status' => $cell['field'] === null ? null : ['level' => $space['field_status']['level'], 'stage' => $cell['field']],
+                    'silo_status' => $cell['silo'] ? ['level' => $space['silo_status']['level']] : null,
+                ],
+                'players' => $visible_ids === [] ? [] : $this->playersOnSpace(['player_ids' => $visible_ids], $player, $leader_ids, collect()),
+            ];
+        })->toArray();
     }
 
     /**
@@ -391,6 +415,7 @@ class FarmFormElements implements FormElementProvider
 
     public function farmActions(
         FormBuilder $form,
+        array $map,
         bool $can_bank_grain,
         array $merchant_prices,
         ?Carbon $merchant_prices_drop_at,
@@ -433,8 +458,13 @@ class FarmFormElements implements FormElementProvider
         $class_key = FarmActions::key();
         $build_cost = 4 - $player_skills['Builder'];
 
+        $cells = $this->mapCells($map['spaces'], $player, $map['accessible_spaces'], $map['scoutable_spaces'], $player_space, $player_actions['actions']);
+
         $form->addElement([
-            'type' => 'farm_actions',
+            'type' => 'farm_world',
+            'hud' => $map['hud'],
+            'cells' => $cells,
+            'nearby' => $this->nearbySpaces($cells, $map['spaces'], $player, $player_space, $all_leader_ids),
             // this is sent to the browser, so leave out anything that should stay hidden
             'player_space' => collect($player_space)->only([
                 'x-index', 'y-index', 'type', 'npc', 'road_exists', 'walls_exist', 'watchtower_exists',
@@ -658,9 +688,8 @@ class FarmFormElements implements FormElementProvider
     {
         $players = Player::with('team')->findMany($player_space['player_ids']);
 
-        $rival_colors = $players->pluck('team_id')
+        $rival_colors = $player->game->teams->pluck('id')
             ->reject(fn ($team_id) => $team_id === $player->team_id)
-            ->unique()
             ->values()
             ->mapWithKeys(fn ($team_id, $index) => [$team_id => ['red', 'green', 'gray'][$index % 3]]);
 
