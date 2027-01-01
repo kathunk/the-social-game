@@ -84,7 +84,8 @@ it('draws everything built on the space, and who is there', function () {
         'trap_status' => ['level' => 1, 'owner_team_id' => $team_id, 'status' => 'set'],
         'stash_status' => ['player_owner_id' => $this->rival->id, 'amount' => 5, 'flour' => 0],
     ])
-        ->assertSeeHtml('data-farm="road"')
+        ->assertSeeHtml('data-farm="road-north-south"')
+        ->assertSeeHtml('data-farm="road-east-west"')
         ->assertSeeHtml('data-farm="walls"')
         ->assertSeeHtml('data-farm="watchtower"')
         ->assertSeeHtml('data-farm="mill"')

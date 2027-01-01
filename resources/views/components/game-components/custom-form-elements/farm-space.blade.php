@@ -5,7 +5,7 @@
     Art is from Kenney's Medieval RTS pack (CC0), in public/images/farm/medieval-rts.
 
     River runs in a band along the edges. Everything else has a fixed spot inside it:
-    watchtower, silo and mill along the top, the road across the middle with players
+    watchtower, silo and mill along the top, a crossroads through the middle with players
     standing around it, and the trap, stash and field along the bottom.
 --}}
 @php
@@ -74,7 +74,7 @@
 
     // a road clears whatever was in its way
     if ($space['road_exists']) {
-        $scenery = array_filter($scenery, fn ($item) => $item[2] > 600 || $item[2] + $item[4] < 400);
+        $scenery = array_filter($scenery, fn ($item) => ($item[2] > 600 || $item[2] + $item[4] < 400) && ($item[1] > 570 || $item[1] + $item[3] < 430));
     }
 
     // the band along each edge, and the planks that cross it
@@ -156,8 +156,13 @@
 
     @if ($space['road_exists'])
         <g data-farm="road">
-            @foreach (range(0, 3) as $i)
-                <image href="{{ $art('road') }}" x="{{ $i * 250 }}" y="375" width="251" height="250" />
+            {{-- a crossroads, because a road helps in every direction --}}
+            @foreach (['north-south' => 90, 'east-west' => 0] as $direction => $rotation)
+                <g data-farm="road-{{ $direction }}" transform="rotate({{ $rotation }} 500 500)">
+                    @foreach (range(0, 3) as $i)
+                        <image href="{{ $art('road') }}" x="{{ $i * 250 }}" y="375" width="251" height="250" />
+                    @endforeach
+                </g>
             @endforeach
         </g>
     @endif
@@ -200,13 +205,13 @@
     @endforeach
 
     @if ($space['watchtower_exists'])
-        <image data-farm="watchtower" href="{{ $art('watchtower') }}" x="150" y="145" width="140" height="267" />
+        <image data-farm="watchtower" href="{{ $art('watchtower') }}" x="100" y="160" width="122" height="233" />
     @endif
 
     @if (($space['silo_status']['level'] ?? 0) > 0)
         <g data-farm="silo">
-            <image href="{{ $art('silo') }}" x="330" y="160" width="208" height="240" />
-            <text x="434" y="440" font-size="38" font-weight="bold" text-anchor="middle" fill="#fff" stroke="#000" stroke-width="7" paint-order="stroke">Lv {{ $space['silo_status']['level'] }}</text>
+            <image href="{{ $art('silo') }}" x="232" y="175" width="190" height="219" />
+            <text x="327" y="434" font-size="38" font-weight="bold" text-anchor="middle" fill="#fff" stroke="#000" stroke-width="7" paint-order="stroke">Lv {{ $space['silo_status']['level'] }}</text>
         </g>
     @endif
 
