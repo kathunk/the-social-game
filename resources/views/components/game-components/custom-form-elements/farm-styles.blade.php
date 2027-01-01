@@ -97,7 +97,7 @@
 .farm-stage > .is-away { display: none; }
 .farm-stage.is-zooming { overflow: clip; pointer-events: none; }
 .is-zooming > .farm-picture, .is-zooming > .farm-map { position: absolute; inset: 0 0 auto; } .is-zooming > .farm-picture { z-index: 1; }
-.is-zooming .farm-scene { overflow: visible; border-color: transparent; } .is-zooming .farm-signs > *, .is-zooming .farm-news, .is-zooming .farm-news-tail { visibility: hidden; }
+.is-zooming .farm-scene { overflow: visible; border-color: transparent; } .is-zooming .farm-signs > * { visibility: hidden; }
 .is-zooming .farm-grid { transform-origin: 0 0; }
 .farm-stage.is-zooming::after { content: ''; position: absolute; inset: 0; z-index: 2; border: 6px solid var(--wood); }
 .farm-stage.is-moving { cursor: progress; } .farm-stage.is-moving .farm-cell { pointer-events: none; }
@@ -128,12 +128,6 @@
 .farm-signs { display: contents; }
 .farm-signs > * { position: absolute; z-index: 1; } .farm-signs > :first-child { left: .5rem; top: .5rem; pointer-events: none; } .farm-signs > a { left: .5rem; bottom: 3.25rem; }
 .farm-sign { display: inline-flex; align-items: center; min-height: 2rem; padding: .25rem .75rem; border-radius: .5rem; font-weight: 700; font-size: .875rem; color: #fff6e0; background: var(--wood); box-shadow: 0 2px 0 var(--wood-dark); }
-/* What the crier says sits right above his head, and grows upwards past the edge of the scene if it's long */
-.has-news { display: grid; grid-template: auto 44.5cqw auto / 100%; }
-.has-news > .farm-scene { grid-area: 2 / 1 / 4 / 2; }
-.has-news .farm-signs { position: absolute; z-index: 1; inset: auto .5rem 3.25rem; display: flex; flex-wrap: wrap; gap: .375rem; } .has-news .farm-signs > * { position: static; }
-.farm-news { grid-area: 1 / 1 / 3 / 2; place-self: end center; z-index: 2; width: calc(100% - 1.75rem); max-width: 30rem; margin-bottom: 12px; padding: .5rem .75rem; border: 2px solid var(--wood); border-radius: .875rem; background: #fffaf0; font-size: .875rem; line-height: 1.35; }
-.farm-news-tail { grid-area: 2 / 1; align-self: end; z-index: 3; width: 24px; height: 16px; margin-left: calc(60.5cqw - 12px); margin-bottom: -2px; fill: #fffaf0; stroke: var(--wood); stroke-width: 2; }
 .farm-person { display: inline-flex; align-items: center; gap: .375rem; padding: .25rem .625rem .25rem .375rem; border-radius: .625rem; background: var(--straw); font-size: .8125rem; line-height: 1.2; }
 .farm-person img { height: 1.75rem; width: auto; }
 .farm-panel { display: flex; gap: .625rem; align-items: flex-start; margin-top: .75rem; padding-top: .75rem; border-top: 2px dashed var(--straw-dark); }
