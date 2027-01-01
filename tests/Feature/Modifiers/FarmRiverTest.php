@@ -290,3 +290,11 @@ it('lets a brute destroy any bridge except the ones in town', function () {
     placeInFarm($this, $brute, $town->first(fn ($s) => $s['bridge_sides'] !== []));
     farmDashboard($this, $brute)->assertDontSee('Destroy bridge');
 });
+
+it('opens the map zoomed out to show all of it', function () {
+    [$player] = startFarmGame($this);
+
+    farmDashboard($this, $player)
+        ->assertSeeHtml('class="farm-map-view is-whole"')
+        ->assertSee('Close up');
+});

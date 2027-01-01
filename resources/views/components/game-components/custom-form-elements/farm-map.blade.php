@@ -30,14 +30,12 @@
     data-farm-wide
     data-farm-here="{{ $here['label'] ?? '' }}"
     x-data="{
-        whole: false,
+        whole: true,
         show_key: false,
         chosen: null,
         here: null,
         init() {
             this.here = this.$root.dataset.farmHere;
-            this.whole = ! this.here;
-            this.$nextTick(() => this.center());
         },
         {{-- the map is re-rendered in place, so read what we need from it again --}}
         refreshed() {
@@ -93,7 +91,7 @@
     <x-game-components.custom-form-elements.farm-hud :hud="$element['hud']" />
 
     <div class="farm-map">
-        <div x-ref="view" class="farm-map-view" :class="{ 'is-whole': whole }" style="position: relative">
+        <div x-ref="view" class="farm-map-view is-whole" :class="{ 'is-whole': whole }" style="position: relative">
             <div class="farm-grid" x-on:click="choose($event.target.closest('[data-space]'))" x-on:keydown.enter="choose($event.target.closest('[data-space]'))">
                 <div class="farm-axis is-column is-corner"></div>
                 @for ($x = 0; $x <= $cells->max('x'); $x++)
@@ -171,7 +169,7 @@
     <div class="mt-3 flex gap-2">
         @if ($here)
             <button type="button" class="farm-button is-plain is-small" x-on:click="whole = ! whole; $nextTick(() => center())">
-                <span x-text="whole ? '🔍 Close up' : '🗺️ Whole map'">🗺️ Whole map</span>
+                <span x-text="whole ? '🔍 Close up' : '🗺️ Whole map'">🔍 Close up</span>
             </button>
         @endif
         <button type="button" class="farm-button is-plain is-small" x-on:click="show_key = ! show_key" :aria-expanded="show_key">🧭 Map key</button>
