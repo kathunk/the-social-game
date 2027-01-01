@@ -124,6 +124,7 @@
 .farm-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(6.25rem, 1fr)); gap: .625rem; }
 .farm-tile { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: .375rem; min-height: 6.5rem; padding: .625rem .375rem; border-radius: .75rem; cursor: pointer; touch-action: manipulation; text-align: center; font-size: .8125rem; line-height: 1.15; font-weight: 700; color: var(--ink); background: var(--straw); box-shadow: 0 3px 0 var(--straw-dark); }
 .farm-tile img { max-height: 2.75rem; max-width: 3.25rem; margin: auto; }
+.farm-tile.is-locked { color: var(--ink-soft); background: none; border: 2px dashed var(--straw-dark); box-shadow: none; transform: none; cursor: default; } .farm-tile.is-locked img { filter: grayscale(1); opacity: .5; }
 .farm-tile .farm-cost { color: #fff; background: var(--leaf); }
 .farm-stepper { display: flex; align-items: center; gap: .25rem; }
 .farm-stepper button { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: .625rem; font-size: 1.25rem; font-weight: 700; background: var(--straw); cursor: pointer; touch-action: manipulation; } .farm-stepper button:disabled { opacity: .4; }

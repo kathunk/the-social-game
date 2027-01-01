@@ -16,4 +16,11 @@
             @endif
         </button>
     @endforeach
+    @foreach ($element['locked'] as $tile)
+        <div class="farm-tile is-locked" wire:key="farm-tile-locked-{{ $tile['label'] }}">
+            <img src="{{ asset("images/farm/medieval-rts/{$tile['image']}.png") }}" alt="">
+            {{ $tile['label'] }}
+            <span class="text-xs font-medium">{{ $tile['needs'] }}</span>
+        </div>
+    @endforeach
 </div>
