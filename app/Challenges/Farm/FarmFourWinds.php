@@ -8,9 +8,9 @@ class FarmFourWinds extends FarmRound
 {
     const NAME = 'The Four Winds';
 
-    const DESCRIPTION = 'Each player in a far corner of the map at the end of the round earns their team 10 points divided by the size of the team.';
+    const DESCRIPTION = 'Each player in a far corner of the map at the end of the round earns their team 30 points divided by the size of the team.';
 
-    const POINTS = 10;
+    const POINTS = 30;
 
     public static function key(): string
     {
