@@ -35,6 +35,20 @@ class FarmFormElements implements FormElementProvider
         ]);
     }
 
+    protected function merchantDescription(array $prices): string
+    {
+        if ($prices === []) {
+            return 'The merchant is closed this round.';
+        }
+
+        $offers = collect($prices)
+            ->map(fn ($points, $good) => ucfirst($good).' is worth '.$points.' '.str('point')->plural($points).' each.')
+            ->implode(' ');
+
+        return 'Permanently bank your goods in exchange for victory points. '.$offers
+            .(count($prices) < count(FarmActions::GOODS) ? ' The merchant is not buying anything else this round.' : '');
+    }
+
     /**
      * Counts down to a moment, then refreshes the dashboard. A moment of null is after the game ends.
      */
@@ -51,6 +65,7 @@ class FarmFormElements implements FormElementProvider
     public function farmActions(
         FormBuilder $form,
         bool $can_bank_grain,
+        array $merchant_prices,
         array $player_actions,
         ?Carbon $next_action_at,
         ?Carbon $field_ripens_at,
@@ -174,15 +189,20 @@ class FarmFormElements implements FormElementProvider
 
             $form->divider()
                 ->title('Welcome to the grain exchange')
-                ->subtitle('Permanently bank your goods in exchange for victory points. Grain is worth '.FarmActions::POINTS['grain'].' point, and flour is worth '.FarmActions::POINTS['flour'].'.')
-                ->when($can_bank_grain, function ($builder) use ($player_actions) {
+                ->subtitle($this->merchantDescription($merchant_prices))
+                ->when($can_bank_grain, function ($builder) use ($player_actions, $merchant_prices) {
+                    $options = $this->goodsOptions(
+                        isset($merchant_prices['grain']) ? $player_actions['grain'] : 0,
+                        isset($merchant_prices['flour']) ? $player_actions['flour'] : 0,
+                    );
+
                     $builder
                         ->select(
                             label: 'Bank amount',
                             property_name: 'bank_amount',
-                            validation_rules: 'required|in:'.implode(',', array_keys($this->goodsOptions($player_actions['grain'], $player_actions['flour']))),
+                            validation_rules: 'required|in:'.implode(',', array_keys($options)),
                             validation_messages: ['required' => 'Amount is required', 'numeric' => 'Amount must be a number', 'min' => 'Amount must be greater than 0'],
-                            options: $this->goodsOptions($player_actions['grain'], $player_actions['flour']),
+                            options: $options,
                         )->buttonGroup()
                         ->button('Bank', 'bankGrain', ['bank_amount'])
                         ->endGroup();

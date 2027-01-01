@@ -50,7 +50,7 @@ Players construct and guess tier lists.
 
 Grid-based simulation with movement, harvesting, building, and team coordination.
 
-- Challenges: `app/Challenges/Farm/`
+- Challenges: `app/Challenges/Farm/` (`FarmRound` is a round with no mission; the others extend it, and each is one mission)
 - Modifiers: `app/Modifiers/Farm/` (FarmTeams, FarmActions, FarmSkills, FarmMap)
 - Shared: `app/Challenges/Support/Farm/FarmClock.php` (farm time as a fraction of a round; actions and crops are calculated from it, and nothing waits for a round to end)
 - Events: `app/Events/Farm/` (events that cost actions use `Concerns/SpendsFarmActions.php`)

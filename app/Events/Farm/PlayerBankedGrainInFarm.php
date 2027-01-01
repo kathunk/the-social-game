@@ -9,6 +9,7 @@ use App\Events\Traits\HasModifier;
 use App\Events\Traits\HasTeam;
 use App\Modifiers\Farm\FarmActions;
 use App\Modifiers\Farm\FarmMap;
+use App\States\ChallengeState;
 use App\States\GameState;
 use App\States\PlayerState;
 use App\States\TeamState;
@@ -41,6 +42,11 @@ class PlayerBankedGrainInFarm extends Event
             'Player is not on the broker space',
         );
 
+        $this->assert(
+            isset($this->merchantPrices()[$this->good]),
+            'The merchant is not buying '.$this->good.' this round',
+        );
+
         $player_amount = $actions_state->modifier_data[$this->player_id][$this->good];
         $this->assert(
             $player_amount >= $this->amount,
@@ -65,9 +71,14 @@ class PlayerBankedGrainInFarm extends Event
 
     public function applyToTeam(TeamState $team)
     {
-        $points = $this->amount * FarmActions::POINTS[$this->good];
+        $points = $this->amount * $this->merchantPrices()[$this->good];
 
         $team->addToScoreHistory('🌾', $points, $this->state(PlayerState::class)->name.' banked '.$this->amount.' '.$this->good.'.');
+    }
+
+    protected function merchantPrices(): array
+    {
+        return $this->state(ChallengeState::class)->handler()->merchantPrices();
     }
 
     public function handle()
