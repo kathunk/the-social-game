@@ -4,6 +4,7 @@ namespace App\Support\FormBuilderElements\Farm;
 
 use App\Models\Player;
 use App\Models\Team;
+use App\Modifiers\Farm\FarmActions;
 use App\Support\FormBuilder;
 use App\Support\FormElementProvider;
 use Illuminate\Support\Collection;
@@ -45,6 +46,8 @@ class FarmFormElements implements FormElementProvider
         bool $can_harvest_field,
         bool $can_burn_field,
         bool $can_build_silo,
+        bool $can_build_mill,
+        bool $can_grind_grain,
         bool $silo_exists,
         bool $can_upgrade_silo,
         bool $can_withdraw_silo,
@@ -151,19 +154,17 @@ class FarmFormElements implements FormElementProvider
 
             $form->divider()
                 ->title('Welcome to the grain exchange')
-                ->subtitle('Permanently bank your grain in exchange for victory points.')
+                ->subtitle('Permanently bank your goods in exchange for victory points. Grain is worth '.FarmActions::POINTS['grain'].' point, and flour is worth '.FarmActions::POINTS['flour'].'.')
                 ->when($can_bank_grain, function ($builder) use ($player_actions) {
                     $builder
                         ->select(
                             label: 'Bank amount',
                             property_name: 'bank_amount',
-                            validation_rules: 'required|in:'.implode(',', collect(range(1, $player_actions['grain']))->toArray()),
+                            validation_rules: 'required|in:'.implode(',', array_keys($this->goodsOptions($player_actions['grain'], $player_actions['flour']))),
                             validation_messages: ['required' => 'Amount is required', 'numeric' => 'Amount must be a number', 'min' => 'Amount must be greater than 0'],
-                            options: collect(range(1, $player_actions['grain']))->mapWithKeys(function ($amount) {
-                                return [$amount => $amount];
-                            })->toArray(),
+                            options: $this->goodsOptions($player_actions['grain'], $player_actions['flour']),
                         )->buttonGroup()
-                        ->button('Bank grain', 'bankGrain')
+                        ->button('Bank', 'bankGrain', ['bank_amount'])
                         ->endGroup();
                 })
                 ->divider()
@@ -192,23 +193,26 @@ class FarmFormElements implements FormElementProvider
         if ($silo_exists) {
             $amount_in_silo = $player_space['silo_status']['amount'];
             $silo_capacity = $player_space['silo_status']['capacity'];
-            $player_grain = $player_actions['grain'];
-            $player_capacity = $player_actions['grain_capacity'];
+            $amount_of_flour = $player_space['silo_status']['flour'];
+            $room_in_sack = $player_actions['grain_capacity'] - FarmActions::carried($player_actions);
+            $room_in_silo = $silo_capacity - FarmActions::stored($player_space['silo_status']);
             $silo_owner_team_id = $player_space['silo_status']['owner_team_id'];
 
-            $withdrawable = min($amount_in_silo, $player_capacity - $player_grain);
-            $depositable = min($player_grain, $silo_capacity - $amount_in_silo);
+            $withdrawable_grain = min($amount_in_silo, $room_in_sack);
+            $withdrawable_flour = min($amount_of_flour, $room_in_sack);
+            $depositable_grain = min($player_actions['grain'], $room_in_silo);
+            $depositable_flour = min($player_actions['flour'], $room_in_silo);
 
             $form->divider()
                 ->title('Silo')
                 ->subtitle('📈 Level: '.$player_space['silo_status']['level'])
                 ->subtitle('📜 Owner: '.Team::find($player_space['silo_status']['owner_team_id'])->name)
-                ->subtitle('🌾 Amount: '.$amount_in_silo.' / '.$silo_capacity)
+                ->subtitle('🌾 Stored: '.$amount_in_silo.' grain and '.$amount_of_flour.' flour / '.$silo_capacity)
                 ->subtitle($silo_seize_data['defense_description'])
                 ->when($player_space['silo_status']['owner_team_id'] !== $player->team_id, function ($builder) use ($silo_seize_data) {
                     $builder->subtitle($silo_seize_data['attack_description']);
                 })
-                ->when($can_withdraw_silo, function ($builder) use ($withdrawable, $silo_owner_team_id, $player, $player_skills) {
+                ->when($can_withdraw_silo, function ($builder) use ($withdrawable_grain, $withdrawable_flour, $silo_owner_team_id, $player, $player_skills) {
                     $silo_belongs_to_player = $silo_owner_team_id === $player->team_id;
 
                     $thief_cost = 4 - $player_skills['Thief'];
@@ -226,30 +230,26 @@ class FarmFormElements implements FormElementProvider
                     $builder->select(
                         label: 'Withdraw amount',
                         property_name: 'withdraw_amount',
-                        validation_rules: 'required|in:'.implode(',', collect(range(1, $withdrawable))->toArray()),
+                        validation_rules: 'required|in:'.implode(',', array_keys($this->goodsOptions($withdrawable_grain, $withdrawable_flour))),
                         validation_messages: ['required' => 'Amount is required', 'numeric' => 'Amount must be a number', 'min' => 'Amount must be greater than 0'],
-                        options: collect(range(1, $withdrawable))->mapWithKeys(function ($amount) {
-                            return [$amount => $amount];
-                        })->toArray(),
+                        options: $this->goodsOptions($withdrawable_grain, $withdrawable_flour),
                         placeholder: 'Select an amount...',
                     )
                         ->buttonGroup()
-                        ->button('Withdraw '.$cost_suffix, 'withdrawSilo')
+                        ->button('Withdraw '.$cost_suffix, 'withdrawSilo', ['withdraw_amount'])
                         ->endGroup();
                 })
-                ->when($can_deposit_silo, function ($builder) use ($depositable) {
+                ->when($can_deposit_silo, function ($builder) use ($depositable_grain, $depositable_flour) {
                     $builder->select(
                         label: 'Deposit amount',
                         property_name: 'deposit_amount',
-                        validation_rules: 'required|in:'.implode(',', collect(range(1, $depositable))->toArray()),
+                        validation_rules: 'required|in:'.implode(',', array_keys($this->goodsOptions($depositable_grain, $depositable_flour))),
                         validation_messages: ['required' => 'Amount is required', 'numeric' => 'Amount must be a number', 'min' => 'Amount must be greater than 0'],
-                        options: collect(range(1, $depositable))->mapWithKeys(function ($amount) {
-                            return [$amount => $amount];
-                        })->toArray(),
+                        options: $this->goodsOptions($depositable_grain, $depositable_flour),
                         placeholder: 'Select an amount...',
                     )
                         ->buttonGroup()
-                        ->button('Deposit', 'depositSilo')
+                        ->button('Deposit', 'depositSilo', ['deposit_amount'])
                         ->endGroup();
                 })
                 ->when($can_upgrade_silo, function ($builder) {
@@ -271,6 +271,29 @@ class FarmFormElements implements FormElementProvider
                 });
         }
 
+        if ($player_space['mill_exists']) {
+            $max_flour = intdiv($player_actions['grain'], FarmActions::GRAIN_PER_FLOUR);
+
+            $form->divider()
+                ->title('Mill')
+                ->subtitle('Anyone can grind '.FarmActions::GRAIN_PER_FLOUR.' grain into 1 flour here. It takes up less room in sacks and silos, and is worth just as much in town.')
+                ->when($can_grind_grain, function ($builder) use ($max_flour) {
+                    $builder->select(
+                        label: 'Flour to make',
+                        property_name: 'grind_amount',
+                        validation_rules: 'required|in:'.implode(',', range(1, $max_flour)),
+                        validation_messages: ['required' => 'Amount is required', 'in' => 'Amount is invalid'],
+                        options: collect(range(1, $max_flour))->mapWithKeys(fn ($flour) => [
+                            $flour => $flour.' flour (uses '.$flour * FarmActions::GRAIN_PER_FLOUR.' grain)',
+                        ])->toArray(),
+                        placeholder: 'Select an amount...',
+                    )
+                        ->buttonGroup()
+                        ->button('Grind grain', 'grindGrain', ['grind_amount'])
+                        ->endGroup();
+                });
+        }
+
         if ($player_space['trap_status']['level'] > 0) {
             $form->divider()
                 ->title('Trap')
@@ -288,31 +311,28 @@ class FarmFormElements implements FormElementProvider
 
         if ($can_see_stash) {
             $amount_in_stash = $player_space['stash_status']['amount'];
-            $player_grain = $player_actions['grain'];
             $stash_owner_player = Player::find($player_space['stash_status']['player_owner_id']);
 
             $form->divider()
                 ->title('Hidden stash')
                 ->subtitle('📜 Created by: '.($stash_owner_player?->name ?: 'A brave wanderer'))
-                ->subtitle('🌾 Amount: '.$amount_in_stash)
-                ->when($player_space['stash_status']['amount'] > 0, function ($builder) {
+                ->subtitle('🌾 Stored: '.$amount_in_stash.' grain and '.$player_space['stash_status']['flour'].' flour')
+                ->when(FarmActions::stored($player_space['stash_status']) > 0, function ($builder) {
                     $builder->buttonGroup()
                         ->button('Take stash', 'stealStash')
                         ->endGroup();
                 })
-                ->when($can_deposit_stash, function ($builder) use ($player_grain) {
+                ->when($can_deposit_stash, function ($builder) use ($player_actions) {
                     $builder->select(
                         label: 'Deposit amount',
                         property_name: 'deposit_stash_amount',
-                        validation_rules: 'required|in:'.implode(',', collect(range(1, $player_grain))->toArray()),
+                        validation_rules: 'required|in:'.implode(',', array_keys($this->goodsOptions($player_actions['grain'], $player_actions['flour']))),
                         validation_messages: ['required' => 'Amount is required', 'numeric' => 'Amount must be a number', 'min' => 'Amount must be greater than 0'],
-                        options: collect(range(1, $player_grain))->mapWithKeys(function ($amount) {
-                            return [$amount => $amount];
-                        })->toArray(),
+                        options: $this->goodsOptions($player_actions['grain'], $player_actions['flour']),
                         placeholder: 'Select an amount...',
                     )
                         ->buttonGroup()
-                        ->button('Stash grain', 'depositStash')
+                        ->button('Stash goods', 'depositStash', ['deposit_stash_amount'])
                         ->endGroup();
                 });
         }
@@ -336,7 +356,7 @@ class FarmFormElements implements FormElementProvider
                 ->endGroup();
         }
 
-        if ($can_plant_field || $can_build_silo || $can_build_road || $can_build_wall || $can_build_trap || $can_build_watchtower || $can_create_stash) {
+        if ($can_plant_field || $can_build_silo || $can_build_mill || $can_build_road || $can_build_wall || $can_build_trap || $can_build_watchtower || $can_create_stash) {
             $plant_cost = match ($player_skills['Farmer']) {
                 1 => '💪💪💪',
                 2 => '💪💪',
@@ -365,6 +385,9 @@ class FarmFormElements implements FormElementProvider
                 ->when($can_build_silo, function ($builder) use ($build_cost) {
                     $builder->button('Build silo '.$build_cost, 'buildSilo');
                 })
+                ->when($can_build_mill, function ($builder) use ($build_cost) {
+                    $builder->button('Build mill '.$build_cost, 'buildMill');
+                })
                 ->when($can_build_road, function ($builder) use ($build_cost) {
                     $builder->button('Build road '.$build_cost, 'buildRoad');
                 })
@@ -382,6 +405,19 @@ class FarmFormElements implements FormElementProvider
                 })
                 ->endGroup();
         }
+    }
+
+    /**
+     * Options for moving goods around, keyed the way FarmActions::parseGoods() reads them
+     */
+    protected function goodsOptions(int $max_grain, int $max_flour): array
+    {
+        return collect(['grain' => $max_grain, 'flour' => $max_flour])
+            ->filter()
+            ->flatMap(fn ($max, $good) => collect(range(1, $max))->mapWithKeys(fn ($amount) => [
+                $amount.'-'.$good => $amount.' '.$good,
+            ]))
+            ->toArray();
     }
 
     /**

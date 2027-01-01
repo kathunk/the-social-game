@@ -67,6 +67,7 @@ class FarmMap extends BaseModifierClass
                 'bridge_sides' => [],
                 'road_exists' => false,
                 'walls_exist' => false,
+                'mill_exists' => false,
                 'watchtower_exists' => false,
                 'trap_status' => [
                     'owner_team_id' => null,
@@ -77,11 +78,13 @@ class FarmMap extends BaseModifierClass
                     'level' => null,
                     'owner_team_id' => null,
                     'amount' => 0,
+                    'flour' => 0,
                     'capacity' => 0,
                 ],
                 'stash_status' => [
                     'player_owner_id' => null,
                     'amount' => rand(1, 10) > 9 ? rand(1, 20) : 0,
+                    'flour' => 0,
                 ],
                 'npc' => null,
                 'visited_by_player_ids' => [],
@@ -411,6 +414,7 @@ class FarmMap extends BaseModifierClass
                 $field_quantity = $space['field_status']['quantity'];
                 $silo_level = $space['silo_status']['level'];
                 $silo_amount = $space['silo_status']['amount'];
+                $silo_flour = $space['silo_status']['flour'];
                 $road_exists = $space['road_exists'];
                 $walls_exist = $space['walls_exist'];
                 $watchtower_exists = $space['watchtower_exists'];
@@ -430,7 +434,7 @@ class FarmMap extends BaseModifierClass
                     $space['history'][] = [
                         'round_number' => $game_state->currentChallenge()->round_number,
                         'emoji' => '🌋',
-                        'message' => 'Volcano destroyed a level '.$silo_level.' silo with '.$silo_amount.' grain owned by '.$silo_owner->name.'.',
+                        'message' => 'Volcano destroyed a level '.$silo_level.' silo with '.$silo_amount.' grain and '.$silo_flour.' flour owned by '.$silo_owner->name.'.',
                     ];
                 }
 
@@ -439,6 +443,14 @@ class FarmMap extends BaseModifierClass
                         'round_number' => $game_state->currentChallenge()->round_number,
                         'emoji' => '🌋',
                         'message' => 'Volcano destroyed a road.',
+                    ];
+                }
+
+                if ($space['mill_exists']) {
+                    $space['history'][] = [
+                        'round_number' => $game_state->currentChallenge()->round_number,
+                        'emoji' => '🌋',
+                        'message' => 'Volcano destroyed a mill.',
                     ];
                 }
 
@@ -475,10 +487,12 @@ class FarmMap extends BaseModifierClass
                 $space['silo_status']['level'] = null;
                 $space['silo_status']['owner_team_id'] = null;
                 $space['silo_status']['amount'] = 0;
+                $space['silo_status']['flour'] = 0;
                 $space['silo_status']['capacity'] = 0;
 
                 $space['road_exists'] = false;
                 $space['walls_exist'] = false;
+                $space['mill_exists'] = false;
                 $space['watchtower_exists'] = false;
                 $space['trap_status']['owner_team_id'] = null;
                 $space['trap_status']['level'] = null;

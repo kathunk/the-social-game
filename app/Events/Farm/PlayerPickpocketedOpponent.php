@@ -24,6 +24,8 @@ class PlayerPickpocketedOpponent extends Event
 
     public int $amount;
 
+    public int $flour_amount = 0;
+
     public int $target_player_id;
 
     public function validate()
@@ -51,11 +53,12 @@ class PlayerPickpocketedOpponent extends Event
         );
 
         // Player has enough capacity
-        $player_grain = $player_data['grain'];
+        $player_carried = FarmActions::carried($player_data);
+        $stolen = $this->amount + $this->flour_amount;
         $player_capacity = $player_data['grain_capacity'];
         $this->assert(
-            $player_grain + $this->amount <= $player_capacity,
-            'Player does not have enough capacity (has '.$player_grain.'/'.$player_capacity.', trying to withdraw '.$this->amount.')',
+            $player_carried + $stolen <= $player_capacity,
+            'Player does not have enough capacity (has '.$player_carried.'/'.$player_capacity.', trying to take '.$stolen.')',
         );
 
         // Opponent is on space
@@ -70,11 +73,11 @@ class PlayerPickpocketedOpponent extends Event
             'Opponent is on the same team',
         );
 
-        // opponent has that much grain
-        $target_grain = $actions_state->modifier_data[$this->target_player_id]['grain'];
+        // opponent has that much
+        $target_data = $actions_state->modifier_data[$this->target_player_id];
         $this->assert(
-            $target_grain >= $this->amount,
-            'Opponent does not have enough grain to pickpocket',
+            $target_data['grain'] >= $this->amount && $target_data['flour'] >= $this->flour_amount,
+            'Opponent does not have enough to pickpocket',
         );
     }
 
@@ -90,7 +93,7 @@ class PlayerPickpocketedOpponent extends Event
                 $space['history'][] = [
                     'round_number' => $game->currentChallenge()->round_number,
                     'emoji' => '🦹',
-                    'message' => $thief_state->name.' pickpocketed '.$target_state->name.' and stole '.$this->amount.' grain',
+                    'message' => $thief_state->name.' pickpocketed '.$target_state->name.' and stole '.$this->amount.' grain and '.$this->flour_amount.' flour',
                 ];
             }
 
@@ -109,10 +112,12 @@ class PlayerPickpocketedOpponent extends Event
 
                 if ($is_thief) {
                     $data['grain'] += $this->amount;
+                    $data['flour'] += $this->flour_amount;
                 }
 
                 if ($is_target) {
                     $data['grain'] -= $this->amount;
+                    $data['flour'] -= $this->flour_amount;
                 }
 
                 return $data;

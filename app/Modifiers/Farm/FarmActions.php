@@ -5,6 +5,7 @@ namespace App\Modifiers\Farm;
 use App\Modifiers\BaseModifierClass;
 use App\Events\Farm\PlayerBankedGrainInFarm;
 use App\Events\Farm\PlayerBuiltBridge;
+use App\Events\Farm\PlayerBuiltMill;
 use App\Events\Farm\PlayerBuiltRoad;
 use App\Events\Farm\PlayerBuiltSilo;
 use App\Events\Farm\PlayerBuiltTrapInFarm;
@@ -14,6 +15,7 @@ use App\Events\Farm\PlayerBurnedField;
 use App\Events\Farm\PlayerCreatedStash;
 use App\Events\Farm\PlayerDepositedToSilo;
 use App\Events\Farm\PlayerDepositedToStash;
+use App\Events\Farm\PlayerGroundGrainInFarm;
 use App\Events\Farm\PlayerHarvestedField;
 use App\Events\Farm\PlayerPickpocketedOpponent;
 use App\Events\Farm\PlayerPlantedField;
@@ -36,6 +38,12 @@ class FarmActions extends BaseModifierClass
     const DESCRIPTION = 'The actions for the farm game.';
 
     const TYPE = 'team';
+
+    const GOODS = ['grain', 'flour'];
+
+    const GRAIN_PER_FLOUR = 2;
+
+    const POINTS = ['grain' => 1, 'flour' => 2];
 
     public static function key(): string
     {
@@ -102,6 +110,8 @@ class FarmActions extends BaseModifierClass
                 can_harvest_field: $this->canHarvestField($player, $player_space, $player_actions, $player_skills, $ally_skills),
                 can_burn_field: $this->canBurnField($player, $player_space, $player_actions, $player_skills, $ally_skills, $all_players_on_space),
                 can_build_silo: $this->canBuildSilo($player, $player_skills, $player_space),
+                can_build_mill: $this->canBuildMill($player, $player_skills, $player_space),
+                can_grind_grain: $this->canGrindGrain($player_space, $player_actions),
                 silo_exists: $this->siloExists($player, $player_space),
                 can_upgrade_silo: $this->canUpgradeSilo($player, $player_skills, $player_space),
                 can_withdraw_silo: $this->canWithdrawSilo($player, $player_space, $player_actions, $player_skills, $seize_data, $all_players_on_space),
@@ -126,6 +136,31 @@ class FarmActions extends BaseModifierClass
     }
 
     // data helpers
+
+    // grain and flour share the same sack, one slot each
+    public static function carried(array $player_actions): int
+    {
+        return ($player_actions['grain'] ?? 0) + ($player_actions['flour'] ?? 0);
+    }
+
+    // silos and stashes keep their grain under 'amount'
+    public static function storageKey(string $good): string
+    {
+        return $good === 'grain' ? 'amount' : 'flour';
+    }
+
+    public static function stored(array $storage): int
+    {
+        return $storage['amount'] + $storage['flour'];
+    }
+
+    // selects offer goods as '5-grain' or '3-flour'
+    protected static function parseGoods(string $choice): array
+    {
+        [$amount, $good] = explode('-', $choice);
+
+        return ['amount' => (int) $amount, 'good' => $good];
+    }
 
     public function allSkills()
     {
@@ -262,6 +297,49 @@ class FarmActions extends BaseModifierClass
         );
     }
 
+    public function canBuildMill(Player $player, array $player_skills, array $player_space)
+    {
+        return $player_skills['Builder'] > 0
+            && $this->modifier->modifier_data[$player->id]['actions'] >= 4 - $player_skills['Builder']
+            && ! $player_space['mill_exists']
+            && ! in_array($player_space['type'], ['swamp', 'volcano', 'ash_heap', 'town']);
+    }
+
+    public function buildMill(Player $player, array $params)
+    {
+        $player_space = $this->playerSpace($player);
+
+        PlayerBuiltMill::fire(
+            game_id: $player->game_id,
+            modifier_id: $this->modifier->id,
+            player_id: $player->id,
+            team_id: $player->team_id,
+            x_index: $player_space['x-index'],
+            y_index: $player_space['y-index'],
+        );
+    }
+
+    public function canGrindGrain(array $player_space, array $player_actions)
+    {
+        return $player_space['mill_exists']
+            && $player_actions['grain'] >= self::GRAIN_PER_FLOUR;
+    }
+
+    public function grindGrain(Player $player, array $params)
+    {
+        $player_space = $this->playerSpace($player);
+
+        PlayerGroundGrainInFarm::fire(
+            game_id: $player->game_id,
+            modifier_id: $this->modifier->id,
+            player_id: $player->id,
+            team_id: $player->team_id,
+            x_index: $player_space['x-index'],
+            y_index: $player_space['y-index'],
+            flour_amount: (int) $params['grind_amount'],
+        );
+    }
+
     public function canUpgradeSilo(Player $player, array $player_skills, array $player_space)
     {
         return $this->modifier->modifier_data[$player->id]['actions'] > 0
@@ -290,8 +368,8 @@ class FarmActions extends BaseModifierClass
         $player_thief_level = $player_skills['Thief'];
         $owner_team_id = $player_space['silo_status']['owner_team_id'];
         $silo_belongs_to_player = $owner_team_id === $player->team_id;
-        $silo_has_grain = $player_space['silo_status']['amount'] > 0;
-        $player_is_at_capacity = ($player_actions['grain_capacity'] ?? 0) === ($player_actions['grain'] ?? 0);
+        $silo_has_goods = self::stored($player_space['silo_status']) > 0;
+        $player_is_at_capacity = ($player_actions['grain_capacity'] ?? 0) === self::carried($player_actions);
         $silo_exists = $player_space['silo_status']['level'] > 0;
 
         if (! $silo_exists) {
@@ -302,7 +380,7 @@ class FarmActions extends BaseModifierClass
             return false;
         }
 
-        if (! $silo_has_grain) {
+        if (! $silo_has_goods) {
             return false;
         }
 
@@ -335,20 +413,20 @@ class FarmActions extends BaseModifierClass
         $player_space = $this->playerSpace($player);
 
         PlayerWithdrewFromSilo::fire(
+            ...self::parseGoods($params['withdraw_amount']),
             game_id: $player->game_id,
             modifier_id: $this->modifier->id,
             player_id: $player->id,
             team_id: $player->team_id,
             x_index: $player_space['x-index'],
             y_index: $player_space['y-index'],
-            amount: (int) $params['withdraw_amount'],
         );
     }
 
     public function canDepositSilo(Player $player, array $player_space, array $player_actions)
     {
-        return ($player_actions['grain'] ?? 0) > 0
-            && $player_space['silo_status']['capacity'] > $player_space['silo_status']['amount']
+        return self::carried($player_actions) > 0
+            && $player_space['silo_status']['capacity'] > self::stored($player_space['silo_status'])
             && $player_space['silo_status']['owner_team_id'] === $player->team_id;
     }
 
@@ -357,13 +435,13 @@ class FarmActions extends BaseModifierClass
         $player_space = $this->playerSpace($player);
 
         PlayerDepositedToSilo::fire(
+            ...self::parseGoods($params['deposit_amount']),
             game_id: $player->game_id,
             modifier_id: $this->modifier->id,
             player_id: $player->id,
             team_id: $player->team_id,
             x_index: $player_space['x-index'],
             y_index: $player_space['y-index'],
-            amount: (int) $params['deposit_amount'],
         );
     }
 
@@ -383,7 +461,7 @@ class FarmActions extends BaseModifierClass
             return false;
         }
 
-        if (($player_actions['grain_capacity'] ?? 0) === ($player_actions['grain'] ?? 0)) {
+        if (($player_actions['grain_capacity'] ?? 0) === self::carried($player_actions)) {
             return false;
         }
 
@@ -414,7 +492,7 @@ class FarmActions extends BaseModifierClass
             y_index: $player_space['y-index'],
             field_quantity: $player_space['field_status']['quantity'],
             player_capacity: $mod_data['grain_capacity'],
-            player_grain: $mod_data['grain'],
+            player_grain: self::carried($mod_data),
         );
     }
 
@@ -498,7 +576,7 @@ class FarmActions extends BaseModifierClass
             return false;
         }
 
-        return ($player_actions['grain'] ?? 0) > 0;
+        return self::carried($player_actions) > 0;
     }
 
     public function depositStash(Player $player, array $params)
@@ -506,13 +584,13 @@ class FarmActions extends BaseModifierClass
         $player_space = $this->playerSpace($player);
 
         PlayerDepositedToStash::fire(
+            ...self::parseGoods($params['deposit_stash_amount']),
             game_id: $player->game_id,
             modifier_id: $this->modifier->id,
             player_id: $player->id,
             team_id: $player->team_id,
             x_index: $player_space['x-index'],
             y_index: $player_space['y-index'],
-            amount: (int) $params['deposit_stash_amount'],
         );
     }
 
@@ -849,12 +927,13 @@ class FarmActions extends BaseModifierClass
         $player_space = $this->playerSpace($player);
         $opponent_id = (int) $params['pickpocket_target_id'];
 
-        $player_capacity = $this->modifier->modifier_data[$player->id]['grain_capacity'];
-        $player_grain = $this->modifier->modifier_data[$player->id]['grain'];
-        $max_stealable = $player_capacity - $player_grain;
-        $opponent_grain = $this->modifier->modifier_data[$opponent_id]['grain'];
+        $player_actions = $this->modifier->modifier_data[$player->id];
+        $opponent_actions = $this->modifier->modifier_data[$opponent_id];
+        $room_in_sack = $player_actions['grain_capacity'] - self::carried($player_actions);
 
-        $amount = min($max_stealable, $opponent_grain);
+        // flour is worth more, so it goes first
+        $flour_amount = min($room_in_sack, $opponent_actions['flour']);
+        $amount = min($room_in_sack - $flour_amount, $opponent_actions['grain']);
 
         PlayerPickpocketedOpponent::fire(
             game_id: $player->game_id,
@@ -863,6 +942,7 @@ class FarmActions extends BaseModifierClass
             team_id: $player->team_id,
             target_player_id: $opponent_id,
             amount: $amount,
+            flour_amount: $flour_amount,
             x_index: $player_space['x-index'],
             y_index: $player_space['y-index'],
         );
@@ -886,18 +966,18 @@ class FarmActions extends BaseModifierClass
     public function canBankGrain(array $player_space, array $player_actions)
     {
         return $player_space['npc'] === 'broker'
-            && $player_actions['grain'] > 0;
+            && self::carried($player_actions) > 0;
     }
 
     public function bankGrain(Player $player, array $params)
     {
         PlayerBankedGrainInFarm::fire(
+            ...self::parseGoods($params['bank_amount']),
             player_id: $player->id,
             team_id: $player->team_id,
             game_id: $player->game_id,
             modifier_id: $this->modifier->id,
             challenge_id: $player->game->currentChallenge->id,
-            amount: (int) $params['bank_amount'],
         );
     }
 
@@ -908,6 +988,7 @@ class FarmActions extends BaseModifierClass
             'action_limit' => 20,
             'actions_gained_per_round' => 10,
             'grain' => 0,
+            'flour' => 0,
             'grain_capacity' => 20,
         ];
     }
@@ -946,6 +1027,7 @@ class FarmActions extends BaseModifierClass
                     'action_limit' => $limit,
                     'actions_gained_per_round' => $actions_to_gain,
                     'grain' => $data['grain'],
+                    'flour' => $data['flour'],
                     'grain_capacity' => $data['grain_capacity'],
                 ];
             })->toArray();

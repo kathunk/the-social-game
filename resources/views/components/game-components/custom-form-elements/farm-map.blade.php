@@ -290,6 +290,15 @@
                         </tr>
                     </template>
 
+                    <template x-if="selectedScoutSpace.mill_exists">
+                        <tr class="border-b">
+                            <td class="py-1 px-2 font-semibold bg-gray-100">Mill</td>
+                            <td class="py-1 px-2">
+                                <div>✅</div>
+                            </td>
+                        </tr>
+                    </template>
+
                     <template x-if="selectedScoutSpace.watchtower_exists">
                         <tr class="border-b">
                             <td class="py-1 px-2 font-semibold bg-gray-100">Watchtower</td>

@@ -49,7 +49,7 @@
         <div class="mt-4 flex justify-between">
             <div class="flex flex-col gap-1">
                 <x-subheading>💪 Actions available : {{ $element['actions']['actions'] }} / {{ $element['limit'] }}</x-subheading>
-                <x-subheading>🌾 Grain sack: {{ $element['actions']['grain'] }} / {{ $element['actions']['grain_capacity'] }}</x-subheading>
+                <x-subheading>🌾 Grain sack: {{ $element['actions']['grain'] }} grain, {{ $element['actions']['flour'] }} flour / {{ $element['actions']['grain_capacity'] }}</x-subheading>
             </div>
             <div class="flex flex-col gap-1">
                 <flux:link variant="ghost" class="text-sm" href="{{ route('games.mods', ['game' => $this->player->game, 'modifier' => $skills_modifier_id]) }}">Upgrade skills</flux:link>

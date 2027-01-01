@@ -22,9 +22,17 @@ class PlayerDepositedToSilo extends Event
 
     public int $amount;
 
+    public string $good = 'grain';
+
     public function validate()
     {
         $game = $this->state(GameState::class);
+
+        $this->assert(
+            in_array($this->good, FarmActions::GOODS),
+            'Only grain and flour can be moved',
+        );
+
         $actions_state = $game->modifiers()->firstWhere('class_key', FarmActions::key());
         $player_data = $actions_state->modifier_data[$this->player_id];
 
@@ -43,11 +51,11 @@ class PlayerDepositedToSilo extends Event
             'Player is not on the specified space',
         );
 
-        // Player has enough grain in grain sack
-        $player_grain = $player_data['grain'];
+        // Player has enough in their sack
+        $player_amount = $player_data[$this->good];
         $this->assert(
-            $player_grain >= $this->amount,
-            'Player does not have enough grain (has '.$player_grain.', needs '.$this->amount.')',
+            $player_amount >= $this->amount,
+            'Player does not have enough '.$this->good.' (has '.$player_amount.', needs '.$this->amount.')',
         );
 
         // There is a silo in the space
@@ -65,7 +73,7 @@ class PlayerDepositedToSilo extends Event
         );
 
         // Silo has enough capacity
-        $silo_amount = $player_space['silo_status']['amount'];
+        $silo_amount = FarmActions::stored($player_space['silo_status']);
         $silo_capacity = $player_space['silo_status']['capacity'];
         $this->assert(
             $silo_amount + $this->amount <= $silo_capacity,
@@ -79,11 +87,11 @@ class PlayerDepositedToSilo extends Event
 
         $map_state->modifier_data = collect($map_state->modifier_data)->map(function ($space) use ($game) {
             if ($space['x-index'] === $this->x_index && $space['y-index'] === $this->y_index) {
-                $space['silo_status']['amount'] += $this->amount;
+                $space['silo_status'][FarmActions::storageKey($this->good)] += $this->amount;
                 $space['history'][] = [
                     'round_number' => $game->currentChallenge()->round_number,
                     'emoji' => '📈',
-                    'message' => $this->state(PlayerState::class)->name.' deposited '.$this->amount.' grain to silo',
+                    'message' => $this->state(PlayerState::class)->name.' deposited '.$this->amount.' '.$this->good.' to silo',
                 ];
             }
 
@@ -97,7 +105,7 @@ class PlayerDepositedToSilo extends Event
                     return $data;
                 }
 
-                $data['grain'] -= $this->amount;
+                $data[$this->good] -= $this->amount;
 
                 return $data;
             })->toArray();

@@ -23,9 +23,17 @@ class PlayerDepositedToStash extends Event
 
     public int $amount;
 
+    public string $good = 'grain';
+
     public function validate()
     {
         $game = $this->state(GameState::class);
+
+        $this->assert(
+            in_array($this->good, FarmActions::GOODS),
+            'Only grain and flour can be moved',
+        );
+
         $map_state = $game->modifiers()->firstWhere('class_key', FarmMap::key());
         $actions_state = $game->modifiers()->firstWhere('class_key', FarmActions::key());
         $player_data = $actions_state->modifier_data[$this->player_id];
@@ -42,6 +50,12 @@ class PlayerDepositedToStash extends Event
         $this->assert(
             $player_space['x-index'] === $this->x_index && $player_space['y-index'] === $this->y_index,
             'Player is not on the specified space',
+        );
+
+        // Player has enough in their sack
+        $this->assert(
+            $player_data[$this->good] >= $this->amount,
+            'Player does not have enough '.$this->good.' to stash',
         );
 
         // Stash is in space
@@ -67,11 +81,11 @@ class PlayerDepositedToStash extends Event
 
         $map_state->modifier_data = collect($map_state->modifier_data)->map(function ($space) use ($game) {
             if ($space['x-index'] === $this->x_index && $space['y-index'] === $this->y_index) {
-                $space['stash_status']['amount'] += $this->amount;
+                $space['stash_status'][FarmActions::storageKey($this->good)] += $this->amount;
                 $space['history'][] = [
                     'round_number' => $game->currentChallenge()->round_number,
                     'emoji' => '📈',
-                    'message' => $this->state(PlayerState::class)->name.' hid '.$this->amount.' grain in a hidden stash',
+                    'message' => $this->state(PlayerState::class)->name.' hid '.$this->amount.' '.$this->good.' in a hidden stash',
                 ];
             }
 
@@ -85,7 +99,7 @@ class PlayerDepositedToStash extends Event
                     return $data;
                 }
 
-                $data['grain'] -= $this->amount;
+                $data[$this->good] -= $this->amount;
 
                 return $data;
             })->toArray();
