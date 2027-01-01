@@ -1,0 +1,4 @@
+trap.svg: "Wolf trap" by Lorc, https://game-icons.net, CC BY 3.0
+(https://creativecommons.org/licenses/by/3.0/). Recolored.
+
+stash.svg is the sack that the space view already used, and bridge.svg copies its bridges.

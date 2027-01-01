@@ -248,6 +248,7 @@ it('tells builders which teammate they are missing', function () {
     ($this->learn)($this->miller, 'Builder');
     ($this->dashboard)($this->miller)
         ->assertSeeInOrder(['Build road', 'Needs a Farmer here', 'Build wall', 'Needs a Brute here', 'Build trap', 'Needs a Thief here', 'Build watchtower', 'Needs a Scout here'])
+        ->assertSeeHtml('images/farm/icons/trap.svg')
         ->assertDontSeeHtml("callClassAction('buildRoad'");
 
     // a farmer on another team is no help

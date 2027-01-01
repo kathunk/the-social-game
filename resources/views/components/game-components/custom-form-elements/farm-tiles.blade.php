@@ -9,7 +9,7 @@
             wire:click="callClassAction('{{ $tile['action'] }}', '{{ $element['class_type'] }}', '{{ $element['class_key'] }}')"
             wire:loading.attr="disabled"
         >
-            <img src="{{ asset("images/farm/medieval-rts/{$tile['image']}.png") }}" alt="">
+            <img src="{{ \App\Support\FormBuilderElements\Farm\FarmFormElements::image($tile['image']) }}" alt="">
             {{ $tile['label'] }}
             @if ($tile['cost'] !== null)
                 <span class="farm-cost">{{ $tile['cost'] === 0 ? 'free' : $tile['cost'].' 💪' }}</span>
@@ -18,7 +18,7 @@
     @endforeach
     @foreach ($element['locked'] as $tile)
         <div class="farm-tile is-locked" wire:key="farm-tile-locked-{{ $tile['label'] }}">
-            <img src="{{ asset("images/farm/medieval-rts/{$tile['image']}.png") }}" alt="">
+            <img src="{{ \App\Support\FormBuilderElements\Farm\FarmFormElements::image($tile['image']) }}" alt="">
             {{ $tile['label'] }}
             <span class="text-xs font-medium">{{ $tile['needs'] }}</span>
         </div>

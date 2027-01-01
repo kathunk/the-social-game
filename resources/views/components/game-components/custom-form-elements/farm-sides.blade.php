@@ -14,7 +14,7 @@
         },
     }"
 >
-    <div class="farm-portrait"><img src="{{ asset("images/farm/medieval-rts/{$element['image']}.png") }}" alt=""></div>
+    <div class="farm-portrait"><img src="{{ \App\Support\FormBuilderElements\Farm\FarmFormElements::image($element['image']) }}" alt=""></div>
     <div class="flex-1">
         <span class="farm-title">{{ $element['label'] }}</span>
         <span class="farm-cost ml-1 text-white" style="background: var(--leaf)">{{ $element['cost'] }} 💪</span>
