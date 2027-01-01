@@ -2,11 +2,11 @@
 
 namespace App\Events\Farm;
 
+use App\Events\Farm\Concerns\SpendsFarmActions;
 use App\Events\Traits\HasActivePlayer;
 use App\Events\Traits\HasGame;
 use App\Events\Traits\HasModifier;
 use App\Events\Traits\HasTeam;
-use App\Modifiers\Farm\FarmActions;
 use App\Modifiers\Farm\FarmMap;
 use App\States\GameState;
 use App\States\PlayerState;
@@ -14,7 +14,7 @@ use Thunk\Verbs\Event;
 
 class PlayerPlantedField extends Event
 {
-    use HasActivePlayer, HasGame, HasModifier, HasTeam;
+    use HasActivePlayer, HasGame, HasModifier, HasTeam, SpendsFarmActions;
 
     public int $x_index;
 
@@ -22,20 +22,16 @@ class PlayerPlantedField extends Event
 
     public int $level;
 
+    protected function actionCost(GameState $game): int
+    {
+        return 4 - $this->level;
+    }
+
     public function validate()
     {
         $game = $this->state(GameState::class);
 
-        // Player has actions
-        $actions_state = $game->modifiers()->firstWhere('class_key', FarmActions::key());
-        $player_actions = $actions_state->modifier_data[$this->player_id]['actions'];
-
         $action_cost = 4 - $this->level;
-
-        $this->assert(
-            $player_actions >= $action_cost,
-            'Player does not have enough actions to plant field',
-        );
 
         // Player is in correct space
         $map_state = $game->modifiers()->firstWhere('class_key', FarmMap::key());
@@ -88,20 +84,6 @@ class PlayerPlantedField extends Event
 
             return $space;
         })->toArray();
-
-        $actions_state = $game->modifiers()->firstWhere('class_key', FarmActions::key());
-        $actions_state->modifier_data = collect($actions_state->modifier_data)
-            ->map(function ($data, $player_id) {
-                if ($player_id !== $this->player_id) {
-                    return $data;
-                }
-
-                $action_cost = 4 - $this->level;
-
-                $data['actions'] = $data['actions'] - $action_cost;
-
-                return $data;
-            })->toArray();
     }
 
     public function handle()

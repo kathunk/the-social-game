@@ -11,7 +11,7 @@
     <div class="mb-4">
         <div class="mt-4 flex justify-between">
             <div class="flex flex-col gap-1">
-                <x-subheading>💪 Actions available : {{ $element['actions']['actions'] }} / {{ $element['limit'] }}</x-subheading>
+                <x-game-components.custom-form-elements.farm-action-meter :element="$element" />
                 <x-subheading>🌾 Grain sack: {{ $element['actions']['grain'] }} grain, {{ $element['actions']['flour'] }} flour / {{ $element['actions']['grain_capacity'] }}</x-subheading>
             </div>
             <div class="flex flex-col gap-1">

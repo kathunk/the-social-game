@@ -598,7 +598,7 @@ class FarmMap extends BaseModifierClass
 
     public function playerActions(Player $player)
     {
-        return $this->modifier->game->modifiers->firstWhere('class_key', FarmActions::key())->modifier_data[$player->id]['actions'];
+        return $this->modifier->game->modifiers->firstWhere('class_key', FarmActions::key())->handler()->playerActions($player)['actions'];
     }
 
     public function playerSpace(Player $player)

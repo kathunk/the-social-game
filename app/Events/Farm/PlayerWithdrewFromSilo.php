@@ -2,6 +2,7 @@
 
 namespace App\Events\Farm;
 
+use App\Events\Farm\Concerns\SpendsFarmActions;
 use App\Events\Traits\HasActivePlayer;
 use App\Events\Traits\HasGame;
 use App\Events\Traits\HasModifier;
@@ -16,7 +17,7 @@ use Thunk\Verbs\Event;
 
 class PlayerWithdrewFromSilo extends Event
 {
-    use HasActivePlayer, HasGame, HasModifier, HasTeam;
+    use HasActivePlayer, HasGame, HasModifier, HasTeam, SpendsFarmActions;
 
     public int $x_index;
 
@@ -25,6 +26,16 @@ class PlayerWithdrewFromSilo extends Event
     public int $amount;
 
     public string $good = 'grain';
+
+    protected function actionCost(GameState $game): int
+    {
+        $silo_space = collect($game->modifiers()->firstWhere('class_key', FarmMap::key())->modifier_data)
+            ->firstWhere(fn ($space) => $space['x-index'] === $this->x_index && $space['y-index'] === $this->y_index);
+
+        return $silo_space['silo_status']['owner_team_id'] === $this->team_id
+            ? 0
+            : 4 - $this->skillLevel($game, 'Thief');
+    }
 
     public function validate()
     {
@@ -94,9 +105,6 @@ class PlayerWithdrewFromSilo extends Event
         $map_state = $game->modifiers()->firstWhere('class_key', FarmMap::key());
         $player_state = $this->state(PlayerState::class);
         $team_state = $this->state(TeamState::class);
-        $silo_data = collect($map_state->modifier_data)
-            ->filter(fn ($space) => $space['x-index'] === $this->x_index && $space['y-index'] === $this->y_index)
-            ->first()['silo_status'];
 
         $map_state->modifier_data = collect($map_state->modifier_data)->map(function ($space) use ($game) {
             if ($space['x-index'] === $this->x_index && $space['y-index'] === $this->y_index) {
@@ -113,19 +121,11 @@ class PlayerWithdrewFromSilo extends Event
 
         $actions_state = $game->modifiers()->firstWhere('class_key', FarmActions::key());
         $actions_state->modifier_data = collect($actions_state->modifier_data)
-            ->map(function ($data, $player_id) use ($game, $silo_data) {
+            ->map(function ($data, $player_id) {
                 if ($player_id !== $this->player_id) {
                     return $data;
                 }
 
-                $player_skills = $game->modifiers()->firstWhere('class_key', FarmSkills::key())
-                    ->modifier_data[$this->player_id]['skills'];
-                $silo_belongs_to_player = $silo_data['owner_team_id'] === $this->team_id;
-
-                $thief_cost = 4 - $player_skills['Thief'];
-                $action_cost = $silo_belongs_to_player ? 0 : $thief_cost;
-
-                $data['actions'] -= $action_cost;
                 $data[$this->good] += $this->amount;
 
                 return $data;

@@ -2,10 +2,10 @@
 
 namespace App\Events\Farm;
 
+use App\Events\Farm\Concerns\SpendsFarmActions;
 use App\Events\Traits\HasActivePlayer;
 use App\Events\Traits\HasGame;
 use App\Events\Traits\HasModifier;
-use App\Modifiers\Farm\FarmActions;
 use App\Modifiers\Farm\FarmMap;
 use App\States\GameState;
 use App\States\PlayerState;
@@ -13,14 +13,27 @@ use Thunk\Verbs\Event;
 
 class PlayerMovedInFarm extends Event
 {
-    use HasActivePlayer, HasGame, HasModifier;
+    use HasActivePlayer, HasGame, HasModifier, SpendsFarmActions;
 
     public ?array $origin_space = null;
 
     public array $destination_space;
 
-    // only used for computation
-    private int $action_cost = 0;
+    protected function actionCost(GameState $game): int
+    {
+        return FarmMap::costToMove($this->origin_space, $this->destination_space);
+    }
+
+    /**
+     * Springing a rival's trap costs extra actions, even if the player can't afford them.
+     */
+    protected function actionsLost(GameState $game): int
+    {
+        $trap_status = $this->destination_space['trap_status'];
+        $is_rival_trap = $trap_status['owner_team_id'] !== $this->state(PlayerState::class)->team_id;
+
+        return $trap_status['status'] === 'set' && $is_rival_trap ? $trap_status['level'] : 0;
+    }
 
     public function validate()
     {
@@ -57,16 +70,6 @@ class PlayerMovedInFarm extends Event
             $origin_is_tunnel || ! in_array($side, FarmMap::blockedSides($space_containing_player)),
             'The river is in the way, and there is no bridge',
         );
-
-        $actions_state = $this->state(GameState::class)->modifiers()->firstWhere('class_key', FarmActions::key());
-        $player_actions = $actions_state->modifier_data[$this->player_id]['actions'];
-
-        $this->action_cost = max(0, FarmMap::costToMove($this->origin_space, $this->destination_space));
-
-        $this->assert(
-            $player_actions >= $this->action_cost,
-            'Player does not have enough actions to move',
-        );
     }
 
     public function apply(GameState $game)
@@ -98,24 +101,6 @@ class PlayerMovedInFarm extends Event
 
             return $space;
         })->toArray();
-
-        $trap_status = $this->destination_space['trap_status'];
-
-        if ($trap_status['status'] === 'set' && $trap_status['owner_team_id'] !== $player_team_id) {
-            $this->action_cost += $trap_status['level'];
-        }
-
-        $actions_state = $game->modifiers()->firstWhere('class_key', FarmActions::key());
-        $actions_state->modifier_data = collect($actions_state->modifier_data)
-            ->map(function ($data, $player_id) {
-                if ($player_id !== $this->player_id) {
-                    return $data;
-                }
-
-                $data['actions'] = $data['actions'] - $this->action_cost;
-
-                return $data;
-            })->toArray();
     }
 
     public function handle()

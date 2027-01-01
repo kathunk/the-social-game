@@ -2,43 +2,32 @@
 
 namespace App\Events\Farm;
 
+use App\Events\Farm\Concerns\SpendsFarmActions;
 use App\Events\Traits\HasActivePlayer;
 use App\Events\Traits\HasGame;
 use App\Events\Traits\HasModifier;
 use App\Events\Traits\HasTeam;
-use App\Modifiers\Farm\FarmActions;
 use App\Modifiers\Farm\FarmMap;
-use App\Modifiers\Farm\FarmSkills;
 use App\States\GameState;
 use App\States\PlayerState;
 use Thunk\Verbs\Event;
 
 class PlayerBuiltRoad extends Event
 {
-    use HasActivePlayer, HasGame, HasModifier, HasTeam;
+    use HasActivePlayer, HasGame, HasModifier, HasTeam, SpendsFarmActions;
 
     public int $x_index;
 
     public int $y_index;
 
+    protected function actionCost(GameState $game): int
+    {
+        return 4 - $this->skillLevel($game, 'Builder');
+    }
+
     public function validate()
     {
         $game = $this->state(GameState::class);
-
-        // Player has actions
-        $actions_state = $game->modifiers()->firstWhere('class_key', FarmActions::key());
-
-        $this->assert(
-            isset($actions_state->modifier_data[$this->player_id]),
-            'Player actions have not been initialized',
-        );
-
-        $player_actions = $actions_state->modifier_data[$this->player_id]['actions'];
-
-        $this->assert(
-            $player_actions > 0,
-            'Player does not have enough actions to build road',
-        );
 
         // Player is in correct space
         $map_state = $game->modifiers()->firstWhere('class_key', FarmMap::key());
@@ -85,24 +74,6 @@ class PlayerBuiltRoad extends Event
 
             return $space;
         })->toArray();
-
-        $player_skills = $game->modifiers()->firstWhere('class_key', FarmSkills::key())
-            ->modifier_data[$this->player_id]['skills'];
-
-        $actions_state = $game->modifiers()->firstWhere('class_key', FarmActions::key());
-        $actions_state->modifier_data = collect($actions_state->modifier_data)
-            ->map(function ($data, $player_id) use ($player_skills) {
-                if ($player_id !== $this->player_id) {
-                    return $data;
-                }
-
-                $builder_level = $player_skills['Builder'];
-                $action_cost = 4 - $builder_level;
-
-                $data['actions'] = $data['actions'] - $action_cost;
-
-                return $data;
-            })->toArray();
     }
 
     public function handle()

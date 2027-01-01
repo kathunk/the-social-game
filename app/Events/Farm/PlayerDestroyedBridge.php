@@ -2,11 +2,11 @@
 
 namespace App\Events\Farm;
 
+use App\Events\Farm\Concerns\SpendsFarmActions;
 use App\Events\Traits\HasActivePlayer;
 use App\Events\Traits\HasGame;
 use App\Events\Traits\HasModifier;
 use App\Events\Traits\HasTeam;
-use App\Modifiers\Farm\FarmActions;
 use App\Modifiers\Farm\FarmMap;
 use App\Modifiers\Farm\FarmSkills;
 use App\States\GameState;
@@ -15,7 +15,7 @@ use Thunk\Verbs\Event;
 
 class PlayerDestroyedBridge extends Event
 {
-    use HasActivePlayer, HasGame, HasModifier, HasTeam;
+    use HasActivePlayer, HasGame, HasModifier, HasTeam, SpendsFarmActions;
 
     public int $x_index;
 
@@ -23,30 +23,21 @@ class PlayerDestroyedBridge extends Event
 
     public string $side;
 
+    protected function actionCost(GameState $game): int
+    {
+        return 4 - $this->skillLevel($game, 'Brute');
+    }
+
     public function validate()
     {
         $game = $this->state(GameState::class);
 
-        // Player has actions
-        $actions_state = $game->modifiers()->firstWhere('class_key', FarmActions::key());
-
-        $this->assert(
-            isset($actions_state->modifier_data[$this->player_id]),
-            'Player actions have not been initialized',
-        );
-
-        $player_actions = $actions_state->modifier_data[$this->player_id]['actions'];
         $brute_level = $game->modifiers()->firstWhere('class_key', FarmSkills::key())
             ->modifier_data[$this->player_id]['skills']['Brute'];
 
         $this->assert(
             $brute_level > 0,
             'Only a Brute can destroy a bridge',
-        );
-
-        $this->assert(
-            $player_actions >= 4 - $brute_level,
-            'Player does not have enough actions to destroy bridge',
         );
 
         // Player is in correct space
@@ -87,24 +78,6 @@ class PlayerDestroyedBridge extends Event
 
             return $space;
         })->toArray();
-
-        $player_skills = $game->modifiers()->firstWhere('class_key', FarmSkills::key())
-            ->modifier_data[$this->player_id]['skills'];
-
-        $actions_state = $game->modifiers()->firstWhere('class_key', FarmActions::key());
-        $actions_state->modifier_data = collect($actions_state->modifier_data)
-            ->map(function ($data, $player_id) use ($player_skills) {
-                if ($player_id !== $this->player_id) {
-                    return $data;
-                }
-
-                $brute_level = $player_skills['Brute'];
-                $action_cost = 4 - $brute_level;
-
-                $data['actions'] = $data['actions'] - $action_cost;
-
-                return $data;
-            })->toArray();
     }
 
     public function handle()
