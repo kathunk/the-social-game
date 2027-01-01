@@ -52,9 +52,9 @@ Grid-based simulation with movement, harvesting, building, and team coordination
 
 - Challenges: `app/Challenges/Farm/`
 - Modifiers: `app/Modifiers/Farm/` (FarmTeams, FarmActions, FarmSkills, FarmMap)
-- Shared: `app/Challenges/Support/Farm/FarmClock.php` (farm time as a fraction of a round; actions are calculated from it instead of handed out when rounds end)
+- Shared: `app/Challenges/Support/Farm/FarmClock.php` (farm time as a fraction of a round; actions and crops are calculated from it, and nothing waits for a round to end)
 - Events: `app/Events/Farm/` (events that cost actions use `Concerns/SpendsFarmActions.php`)
-- Custom UI: `app/Support/FormBuilderElements/Farm/FarmFormElements.php` → blade components for `farm-map`, `farm-actions`, `farm-action-meter`, and `farm-space` (the top-down view of a space, using the CC0 art in `public/images/farm/medieval-rts/`)
+- Custom UI: `app/Support/FormBuilderElements/Farm/FarmFormElements.php` → blade components for `farm-map`, `farm-actions`, `farm-action-meter`, `farm-countdown`, and `farm-space` (the top-down view of a space, using the CC0 art in `public/images/farm/medieval-rts/`)
 - Seeder: `database/seeders/Farm/FarmSeeder.php`
 
 ### ChooseSafetyOrDanger

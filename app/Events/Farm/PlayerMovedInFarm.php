@@ -89,6 +89,7 @@ class PlayerMovedInFarm extends Event
 
                 if ($space['trap_status']['status'] === 'set' && $space['trap_status']['owner_team_id'] !== $player_team_id) {
                     $space['trap_status']['status'] = 'sprung';
+                    $space['trap_status']['sprung_at'] = $this->farm_time;
                 }
 
                 // Only add to visited array if not already visited

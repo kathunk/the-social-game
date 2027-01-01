@@ -67,10 +67,10 @@ class PlayerDestroyedBridge extends Event
 
         $spaces = FarmMap::removeBridge($map_state->modifier_data, $this->x_index, $this->y_index, $this->side);
 
-        $map_state->modifier_data = collect($spaces)->map(function ($space) use ($game) {
+        $map_state->modifier_data = collect($spaces)->map(function ($space) {
             if ($space['x-index'] === $this->x_index && $space['y-index'] === $this->y_index) {
                 $space['history'][] = [
-                    'round_number' => $game->currentChallenge()->round_number,
+                    'farm_time' => $this->farm_time,
                     'emoji' => '💥',
                     'message' => $this->state(PlayerState::class)->name.' destroyed the '.$this->side.' bridge',
                 ];

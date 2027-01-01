@@ -2,6 +2,7 @@
 
 namespace App\Events\Farm;
 
+use App\Events\Farm\Concerns\HasFarmTime;
 use App\Events\Traits\HasActivePlayer;
 use App\Events\Traits\HasGame;
 use App\Events\Traits\HasModifier;
@@ -16,7 +17,7 @@ use Thunk\Verbs\Event;
 
 class PlayerPickpocketedOpponent extends Event
 {
-    use HasActivePlayer, HasGame, HasModifier, HasTeam;
+    use HasActivePlayer, HasFarmTime, HasGame, HasModifier, HasTeam;
 
     public int $x_index;
 
@@ -88,10 +89,10 @@ class PlayerPickpocketedOpponent extends Event
         $thief_state = $this->state(PlayerState::class);
         $target_state = PlayerState::load($this->target_player_id);
 
-        $map_state->modifier_data = collect($map_state->modifier_data)->map(function ($space) use ($game, $thief_state, $target_state) {
+        $map_state->modifier_data = collect($map_state->modifier_data)->map(function ($space) use ($thief_state, $target_state) {
             if ($space['x-index'] === $this->x_index && $space['y-index'] === $this->y_index) {
                 $space['history'][] = [
-                    'round_number' => $game->currentChallenge()->round_number,
+                    'farm_time' => $this->farm_time,
                     'emoji' => '🦹',
                     'message' => $thief_state->name.' pickpocketed '.$target_state->name.' and stole '.$this->amount.' grain and '.$this->flour_amount.' flour',
                 ];

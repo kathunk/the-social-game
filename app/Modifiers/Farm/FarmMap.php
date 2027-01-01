@@ -2,12 +2,14 @@
 
 namespace App\Modifiers\Farm;
 
-use App\Modifiers\BaseModifierClass;
+use App\Challenges\Support\Farm\FarmClock;
 use App\Events\Farm\PlayerMovedInFarm;
+use App\Events\Farm\VolcanoErupted;
+use App\Events\GameUpdatedForReverb;
 use App\Models\Game;
 use App\Models\Player;
-use App\States\GameState;
-use App\States\TeamState;
+use App\Modifiers\BaseModifierClass;
+use Thunk\Verbs\Facades\Verbs;
 
 class FarmMap extends BaseModifierClass
 {
@@ -18,6 +20,21 @@ class FarmMap extends BaseModifierClass
     const TYPE = 'team';
 
     // 'north' is up on the map. Each entry is the step to the neighboring space and the side it touches.
+    // in rounds
+    const CROP_STAGE_LENGTH = 1 / 5;
+
+    // one for each stage length since planting, and then the field is gone
+    const CROP_STAGES = ['seedlings', 'sprouts', 'mature', 'mature', 'mature', 'rotted'];
+
+    const EMPTY_FIELD = [
+        'owner_team_id' => null,
+        'level' => null,
+        'planted_at' => null,
+        'harvested' => 0,
+        'stage' => null,
+        'quantity' => 0,
+    ];
+
     const SIDES = [
         'north' => ['x' => 0, 'y' => -1, 'opposite' => 'south'],
         'east' => ['x' => 1, 'y' => 0, 'opposite' => 'west'],
@@ -60,8 +77,8 @@ class FarmMap extends BaseModifierClass
                 'field_status' => [
                     'owner_team_id' => null,
                     'level' => null,
-                    'stage' => null,
-                    'quantity' => 0,
+                    'planted_at' => null,
+                    'harvested' => 0,
                 ],
                 'river_sides' => [],
                 'bridge_sides' => [],
@@ -73,6 +90,7 @@ class FarmMap extends BaseModifierClass
                     'owner_team_id' => null,
                     'level' => null,
                     'status' => null,
+                    'sprung_at' => null,
                 ],
                 'silo_status' => [
                     'level' => null,
@@ -90,7 +108,7 @@ class FarmMap extends BaseModifierClass
                 'visited_by_player_ids' => [],
                 'history' => [
                     // [
-                    // 'round_number' => 1,
+                    // 'farm_time' => 1.5,
                     // 'emoji' => '🌾',
                     // 'message' => 'Player planted a level 1 farm',
                     // ],
@@ -140,7 +158,7 @@ class FarmMap extends BaseModifierClass
             && $space['y-index'] === $map_size / $spaces_per_row / 2
         )->first();
 
-        $spaces = $spaces->map(function ($space) use ($volcano_space, $tunnel_space, $town_anchor_space) {
+        $spaces = $spaces->map(function ($space) use ($game, $volcano_space, $tunnel_space, $town_anchor_space) {
             $x = $space['x-index'];
             $y = $space['y-index'];
 
@@ -150,8 +168,8 @@ class FarmMap extends BaseModifierClass
 
             if ($x === $volcano_space['x-index'] && $y === $volcano_space['y-index']) {
                 $space['type'] = 'volcano';
-                $explosion_count = rand(2, 4);
-                $space['explodes_on_rounds'] = collect(range(1, 28))->shuffle()->take($explosion_count)->toArray();
+                $space['erupts_at'] = self::randomEruptionTimes(rounds: $game ? count($game->gameTemplate->challenges) : 1);
+                $space['eruptions'] = 0;
             }
 
             if ($x === $volcano_space['x-index'] && ($y === $volcano_space['y-index'] + 1 || $y === $volcano_space['y-index'] - 1)) {
@@ -317,7 +335,7 @@ class FarmMap extends BaseModifierClass
 
         return $this->form()
             ->farmMap(
-                spaces: $this->modifier->modifier_data,
+                spaces: $this->currentSpaces(),
                 player: $player,
                 actions: $actions,
                 player_space: $player_space,
@@ -329,35 +347,35 @@ class FarmMap extends BaseModifierClass
 
     public function frontendComponentForDedicatedPage(Player $player): array
     {
-        $limit_of_rounds_to_show = match ($this->playerSkills($player)['Scout']) {
-            1 => 2,
-            2 => 5,
+        // how far back a Scout can see, in rounds
+        $scout_level = $this->playerSkills($player)['Scout'];
+        $rounds_to_show = match ($scout_level) {
+            1 => 2 / 5,
+            2 => 1,
             3 => null,
         };
 
         $current_round_number = $this->modifier->game->currentChallenge->round_number;
-        $first_round_number = $limit_of_rounds_to_show
-            ? max(1, $current_round_number - $limit_of_rounds_to_show + 1)
-            : 1;
+        $show_since = $rounds_to_show === null
+            ? 1
+            : max(1, FarmClock::now($this->modifier->game->state()) - $rounds_to_show);
 
-        $round_numbers_to_show = range($first_round_number, $current_round_number);
-
-        $history = collect($this->playerSpace($player)['history']);
-
-        if ($limit_of_rounds_to_show) {
-            $history = $history->filter(fn ($event) => in_array($event['round_number'], $round_numbers_to_show));
-        }
+        $history = collect($this->playerSpace($player)['history'])
+            ->filter(fn ($event) => $event['farm_time'] >= $show_since);
 
         $form = $this->form()
             ->title('Space History')
-            ->when($limit_of_rounds_to_show !== null, fn ($form) => $form->subtitle('Showing up to last '.$limit_of_rounds_to_show.' rounds of history'))
-            ->when($limit_of_rounds_to_show === null, fn ($form) => $form->subtitle('Showing complete history'));
+            ->subtitle(match ($scout_level) {
+                1 => 'Showing history from the last 2/5 of a round',
+                2 => 'Showing history from the last full round',
+                3 => 'Showing complete history',
+            });
 
-        foreach ($round_numbers_to_show as $round_number) {
+        foreach (range((int) floor($show_since), $current_round_number) as $round_number) {
             $form->divider()
                 ->title('Round '.$round_number);
 
-            $events = $history->filter(fn ($event) => $event['round_number'] === $round_number);
+            $events = $history->filter(fn ($event) => (int) floor($event['farm_time']) === $round_number);
 
             if ($events->isEmpty()) {
                 $form->subtitle('No events for round '.$round_number);
@@ -373,171 +391,45 @@ class FarmMap extends BaseModifierClass
         return $form->build();
     }
 
-    public function onChallengeEnded(GameState $game_state)
+    public function resolveMidRoundEvents(): void
     {
-        $modifier_state = $game_state->modifiers()->firstWhere('class_key', self::key());
+        $volcano = collect($this->modifier->modifier_data)->firstWhere('type', 'volcano');
+        $next_eruption_at = $volcano['erupts_at'][$volcano['eruptions'] ?? 0] ?? null;
 
-        $volcano_space = collect($modifier_state->modifier_data)->filter(fn ($space) => $space['type'] === 'volcano')->first();
-        $explosion = in_array($game_state->currentChallenge()->round_number, $volcano_space['explodes_on_rounds']);
-
-        $modifier_state->modifier_data = collect($modifier_state->modifier_data)->map(function ($space) use ($explosion, $game_state) {
-            $new_field_stage = match ($space['field_status']['stage'] ?? null) {
-                'seedlings' => 'sprouts',
-                'sprouts' => 'mature_1',
-                'mature_1' => 'mature_2',
-                'mature_2' => 'mature_3',
-                'mature_3' => 'rotted',
-                'rotted' => null,
-                null => null,
-            };
-
-            $new_field_quantity = match ($new_field_stage) {
-                'mature_1' => match ($space['field_status']['level']) {
-                    1 => 5,
-                    2 => 10,
-                    3 => 15,
-                },
-                'mature_2' => $space['field_status']['quantity'],
-                'mature_3' => $space['field_status']['quantity'],
-                default => 0,
-                null => 0,
-            };
-
-            if ($space['type'] === 'fertile_ashland') {
-                $new_field_quantity = $new_field_quantity * 2;
-            }
-
-            $space['field_status'] = [
-                'level' => $new_field_stage === null ? null : $space['field_status']['level'],
-                'owner_team_id' => $new_field_stage === null ? null : $space['field_status']['owner_team_id'],
-                'stage' => $new_field_stage,
-                'quantity' => $new_field_quantity,
-            ];
-
-            if (isset($space['trap_status']) && $space['trap_status']['status'] === 'sprung') {
-                $space['trap_status'] = [
-                    'level' => null,
-                    'owner_team_id' => null,
-                    'status' => null,
-                ];
-            }
-
-            if (! in_array($space['type'], ['fertile_ashland', 'ash_heap'])) {
-                return $space;
-            }
-
-            if ($explosion) {
-                $field_level = $space['field_status']['level'];
-                $field_quantity = $space['field_status']['quantity'];
-                $silo_level = $space['silo_status']['level'];
-                $silo_amount = $space['silo_status']['amount'];
-                $silo_flour = $space['silo_status']['flour'];
-                $road_exists = $space['road_exists'];
-                $walls_exist = $space['walls_exist'];
-                $watchtower_exists = $space['watchtower_exists'];
-                $trap_status = $space['trap_status'];
-
-                if ($field_level) {
-                    $field_owner = TeamState::load($space['field_status']['owner_team_id']);
-                    $space['history'][] = [
-                        'round_number' => $game_state->currentChallenge()->round_number,
-                        'emoji' => '🌋',
-                        'message' => 'Volcano destroyed a level '.$field_level.' field with '.$field_quantity.' grain owned by '.$field_owner->name.'.',
-                    ];
-                }
-
-                if ($silo_level) {
-                    $silo_owner = TeamState::load($space['silo_status']['owner_team_id']);
-                    $space['history'][] = [
-                        'round_number' => $game_state->currentChallenge()->round_number,
-                        'emoji' => '🌋',
-                        'message' => 'Volcano destroyed a level '.$silo_level.' silo with '.$silo_amount.' grain and '.$silo_flour.' flour owned by '.$silo_owner->name.'.',
-                    ];
-                }
-
-                if ($road_exists) {
-                    $space['history'][] = [
-                        'round_number' => $game_state->currentChallenge()->round_number,
-                        'emoji' => '🌋',
-                        'message' => 'Volcano destroyed a road.',
-                    ];
-                }
-
-                if ($space['mill_exists']) {
-                    $space['history'][] = [
-                        'round_number' => $game_state->currentChallenge()->round_number,
-                        'emoji' => '🌋',
-                        'message' => 'Volcano destroyed a mill.',
-                    ];
-                }
-
-                if ($walls_exist) {
-                    $space['history'][] = [
-                        'round_number' => $game_state->currentChallenge()->round_number,
-                        'emoji' => '🌋',
-                        'message' => 'Volcano destroyed a wall.',
-                    ];
-                }
-
-                if ($watchtower_exists) {
-                    $space['history'][] = [
-                        'round_number' => $game_state->currentChallenge()->round_number,
-                        'emoji' => '🌋',
-                        'message' => 'Volcano destroyed a watchtower.',
-                    ];
-                }
-
-                if ($trap_status['owner_team_id'] !== null) {
-                    $trap_owner = TeamState::load($trap_status['owner_team_id']);
-                    $space['history'][] = [
-                        'round_number' => $game_state->currentChallenge()->round_number,
-                        'emoji' => '🌋',
-                        'message' => 'Volcano destroyed a trap owned by '.$trap_owner->name.'.',
-                    ];
-                }
-
-                $space['field_status']['quantity'] = 0;
-                $space['field_status']['stage'] = null;
-                $space['field_status']['level'] = null;
-                $space['field_status']['owner_team_id'] = null;
-
-                $space['silo_status']['level'] = null;
-                $space['silo_status']['owner_team_id'] = null;
-                $space['silo_status']['amount'] = 0;
-                $space['silo_status']['flour'] = 0;
-                $space['silo_status']['capacity'] = 0;
-
-                $space['road_exists'] = false;
-                $space['walls_exist'] = false;
-                $space['mill_exists'] = false;
-                $space['watchtower_exists'] = false;
-                $space['trap_status']['owner_team_id'] = null;
-                $space['trap_status']['level'] = null;
-                $space['trap_status']['status'] = null;
-            }
-
-            if (! $explosion && $space['type'] === 'ash_heap') {
-                $space['type'] = 'fertile_ashland';
-            }
-
-            return $space;
-        })->toArray();
-
-        if ($explosion) {
-            $modifier_state->modifier_data = $this->destroyBridgesTouchingAshland(
-                $modifier_state->modifier_data,
-                $game_state->currentChallenge()->round_number,
-            );
+        if ($next_eruption_at === null || FarmClock::now($this->modifier->game->state()) < $next_eruption_at) {
+            return;
         }
+
+        VolcanoErupted::fire(
+            game_id: $this->modifier->game_id,
+            modifier_id: $this->modifier->id,
+            farm_time: $next_eruption_at,
+        );
+
+        Verbs::commit();
+
+        event(new GameUpdatedForReverb($this->modifier->game->fresh()));
     }
 
-    public function destroyBridgesTouchingAshland(array $spaces, int $round_number): array
+    /**
+     * The volcano erupts 2 to 4 times, at any moment in the game.
+     */
+    public static function randomEruptionTimes(int $rounds): array
+    {
+        return collect()
+            ->times(rand(2, 4), fn () => 1 + $rounds * mt_rand() / (mt_getrandmax() + 1))
+            ->sort()
+            ->values()
+            ->toArray();
+    }
+
+    public static function destroyBridgesTouchingAshland(array $spaces, float $farm_time): array
     {
         $ashland = collect($spaces)
             ->filter(fn ($space) => $space['type'] === 'fertile_ashland')
             ->map(fn ($space) => [$space['x-index'], $space['y-index']]);
 
-        return collect($spaces)->map(function ($space) use ($ashland, $round_number) {
+        return collect($spaces)->map(function ($space) use ($ashland, $farm_time) {
             $is_ashland = $ashland->contains([$space['x-index'], $space['y-index']]);
 
             $destroyed = collect($space['bridge_sides'])->filter(fn ($side) => $is_ashland || $ashland->contains([
@@ -547,7 +439,7 @@ class FarmMap extends BaseModifierClass
 
             foreach ($destroyed as $side) {
                 $space['history'][] = [
-                    'round_number' => $round_number,
+                    'farm_time' => $farm_time,
                     'emoji' => '🌋',
                     'message' => 'Volcano destroyed the '.$side.' bridge.',
                 ];
@@ -560,6 +452,57 @@ class FarmMap extends BaseModifierClass
     }
 
     // data helpers
+
+    /**
+     * Every space as it is right now.
+     */
+    public function currentSpaces(): array
+    {
+        $farm_time = FarmClock::now($this->modifier->game->state());
+
+        return collect($this->modifier->modifier_data)
+            ->map(fn ($space) => collect(self::spaceAt($space, $farm_time))->except('erupts_at')->toArray())
+            ->toArray();
+    }
+
+    /**
+     * Crops and sprung traps change as time passes, so we only store when they started.
+     * This fills in what they look like at a given farm time.
+     */
+    public static function spaceAt(array $space, float $farm_time): array
+    {
+        $sprung_at = $space['trap_status']['sprung_at'] ?? null;
+
+        if ($sprung_at !== null && $farm_time >= $sprung_at + self::CROP_STAGE_LENGTH) {
+            $space['trap_status'] = ['owner_team_id' => null, 'level' => null, 'status' => null, 'sprung_at' => null];
+        }
+
+        $field = $space['field_status'];
+        $planted_at = $field['planted_at'] ?? null;
+
+        // the small nudge stops float rounding from holding back a stage that's due exactly now
+        $stage = $planted_at === null
+            ? null
+            : self::CROP_STAGES[(int) floor(($farm_time - $planted_at) / self::CROP_STAGE_LENGTH + 0.000001)] ?? null;
+
+        if ($stage === null) {
+            $space['field_status'] = self::EMPTY_FIELD;
+
+            return $space;
+        }
+
+        $crop = 5 * $field['level'] * ($space['type'] === 'fertile_ashland' ? 2 : 1);
+
+        $space['field_status'] = [
+            ...$field,
+            'stage' => $stage,
+            'quantity' => $stage === 'mature' ? $crop - $field['harvested'] : 0,
+            'ripens_at' => $planted_at + array_search('mature', self::CROP_STAGES) * self::CROP_STAGE_LENGTH,
+            'rots_at' => $planted_at + array_search('rotted', self::CROP_STAGES) * self::CROP_STAGE_LENGTH,
+        ];
+
+        return $space;
+    }
 
     /**
      * Sides of a space that have river and no bridge.
@@ -591,8 +534,8 @@ class FarmMap extends BaseModifierClass
      */
     public static function sideBetween(array $origin_space, array $destination_space): ?string
     {
-        return collect(self::SIDES)->search(fn ($step) => $origin_space['x-index'] + $step['x'] === $destination_space['x-index']
-            && $origin_space['y-index'] + $step['y'] === $destination_space['y-index']
+        return collect(self::SIDES)->search(fn ($step) => $destination_space['x-index'] === $origin_space['x-index'] + $step['x']
+            && $destination_space['y-index'] === $origin_space['y-index'] + $step['y']
         ) ?: null;
     }
 
@@ -603,7 +546,7 @@ class FarmMap extends BaseModifierClass
 
     public function playerSpace(Player $player)
     {
-        return collect($this->modifier->modifier_data)->filter(fn ($space) => in_array($player->id, $space['player_ids']))->first();
+        return collect($this->currentSpaces())->filter(fn ($space) => in_array($player->id, $space['player_ids']))->first();
     }
 
     public function playerSkills(Player $player)
@@ -627,7 +570,7 @@ class FarmMap extends BaseModifierClass
         $player_y = $player_space['y-index'];
 
         // return spaces that are within scout distance using Manhattan distance (no diagonals)
-        return collect($this->modifier->modifier_data)->filter(function ($space) use ($player_x, $player_y, $scout_distance) {
+        return collect($this->currentSpaces())->filter(function ($space) use ($player_x, $player_y, $scout_distance) {
             $dx = abs($space['x-index'] - $player_x);
             $dy = abs($space['y-index'] - $player_y);
 

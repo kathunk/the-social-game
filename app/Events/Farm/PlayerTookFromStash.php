@@ -2,6 +2,7 @@
 
 namespace App\Events\Farm;
 
+use App\Events\Farm\Concerns\HasFarmTime;
 use App\Events\Traits\HasActivePlayer;
 use App\Events\Traits\HasGame;
 use App\Events\Traits\HasModifier;
@@ -15,7 +16,7 @@ use Thunk\Verbs\Event;
 
 class PlayerTookFromStash extends Event
 {
-    use HasActivePlayer, HasGame, HasModifier, HasTeam;
+    use HasActivePlayer, HasFarmTime, HasGame, HasModifier, HasTeam;
 
     public int $x_index;
 
@@ -74,12 +75,12 @@ class PlayerTookFromStash extends Event
         $flour_to_take = min($room_in_sack, $stash_data['flour']);
         $grain_to_take = min($room_in_sack - $flour_to_take, $stash_data['amount']);
 
-        $map_state->modifier_data = collect($map_state->modifier_data)->map(function ($space) use ($game, $grain_to_take, $flour_to_take) {
+        $map_state->modifier_data = collect($map_state->modifier_data)->map(function ($space) use ($grain_to_take, $flour_to_take) {
             if ($space['x-index'] === $this->x_index && $space['y-index'] === $this->y_index) {
                 $space['stash_status']['amount'] -= $grain_to_take;
                 $space['stash_status']['flour'] -= $flour_to_take;
                 $space['history'][] = [
-                    'round_number' => $game->currentChallenge()->round_number,
+                    'farm_time' => $this->farm_time,
                     'emoji' => '📉',
                     'message' => $this->state(PlayerState::class)->name.' took '.$grain_to_take.' grain and '.$flour_to_take.' flour from a hidden stash',
                 ];

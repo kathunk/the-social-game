@@ -69,6 +69,15 @@ abstract class BaseChallengeClass
         return false;
     }
 
+    /**
+     * Called every 15 seconds or so while a round is being played, for anything that should happen
+     * on its own in the middle of it. This runs outside of any event, so fire an event to change state.
+     */
+    public function resolveMidRoundEvents(): void
+    {
+        // Optional override
+    }
+
     public function onChallengeEnded(GameState $game_state)
     {
         // Optional override

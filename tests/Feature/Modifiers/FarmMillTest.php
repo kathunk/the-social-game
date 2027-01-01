@@ -200,11 +200,13 @@ it('keeps flour between rounds and destroys mills when the volcano erupts', func
 
     $map_state = ModifierState::load(($this->modifier)(FarmMap::key())->id);
     $map_state->modifier_data = collect($map_state->modifier_data)->map(fn ($s) => match ($s['type']) {
-        'volcano' => [...$s, 'explodes_on_rounds' => [1]],
+        'volcano' => [...$s, 'erupts_at' => [1.0]],
         'fertile_ashland', 'grass' => [...$s, 'mill_exists' => true],
         default => $s,
     })->toArray();
+    ($this->modifier)(FarmMap::key())->updateModelWithStateData();
 
+    $this->artisan('app:progress-games');
     $this->game->fresh()->currentChallenge->end();
 
     expect(($this->sack)($this->miller))->toBe(['grain' => 0, 'flour' => 4]);

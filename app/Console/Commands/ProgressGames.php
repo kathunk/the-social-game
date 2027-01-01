@@ -78,6 +78,18 @@ class ProgressGames extends Command
                 StartGameIfReady::dispatch($game->fresh());
             });
 
+        // one game's problem must never stop the others from progressing
+        Challenge::where('status', 'active')
+            ->whereHas('game', fn ($query) => $query->where('status', 'active'))
+            ->with('game.modifiers')
+            ->each(function (Challenge $challenge) {
+                rescue(fn () => $challenge->handler()->resolveMidRoundEvents());
+
+                $challenge->game->modifiers->each(
+                    fn ($modifier) => rescue(fn () => $modifier->handler()->resolveMidRoundEvents())
+                );
+            });
+
         Challenge::where('status', 'active')
             ->where('ends_at', '<=', now())
             ->each(function (Challenge $challenge) {

@@ -2,6 +2,7 @@
 
 namespace App\Events\Farm;
 
+use App\Challenges\Support\Farm\FarmClock;
 use App\Events\Farm\Concerns\SpendsFarmActions;
 use App\Events\Traits\HasActivePlayer;
 use App\Events\Traits\HasGame;
@@ -47,6 +48,8 @@ class PlayerHarvestedField extends Event
             'Player is not currently on any space',
         );
 
+        $player_space = FarmMap::spaceAt($player_space, FarmClock::now($game));
+
         $this->assert(
             $player_space['x-index'] === $this->x_index && $player_space['y-index'] === $this->y_index,
             'Player is not on the specified space',
@@ -62,7 +65,7 @@ class PlayerHarvestedField extends Event
         // Field is mature
         $field_stage = $player_space['field_status']['stage'] ?? null;
         $this->assert(
-            $field_stage === 'mature_1' || $field_stage === 'mature_2' || $field_stage === 'mature_3',
+            $field_stage === 'mature',
             'Field is not mature (current stage: '.$field_stage.')',
         );
 
@@ -96,19 +99,17 @@ class PlayerHarvestedField extends Event
         $amount_to_harvest = min($this->field_quantity, $this->player_capacity - $this->player_grain);
 
         $map_state->modifier_data = collect($map_state->modifier_data)
-            ->map(function ($space) use ($amount_to_harvest, $game) {
+            ->map(function ($space) use ($amount_to_harvest) {
                 if ($space['x-index'] === $this->x_index && $space['y-index'] === $this->y_index) {
-                    $space['field_status']['quantity'] = $this->field_quantity - $amount_to_harvest;
+                    $space['field_status']['harvested'] += $amount_to_harvest;
                     $space['history'][] = [
-                        'round_number' => $game->currentChallenge()->round_number,
+                        'farm_time' => $this->farm_time,
                         'emoji' => '🌾',
                         'message' => $this->state(PlayerState::class)->name.' harvested '.$amount_to_harvest.' grain',
                     ];
 
-                    if ($space['field_status']['quantity'] === 0) {
-                        $space['field_status']['stage'] = null;
-                        $space['field_status']['level'] = null;
-                        $space['field_status']['owner_team_id'] = null;
+                    if ($amount_to_harvest === $this->field_quantity) {
+                        $space['field_status'] = FarmMap::EMPTY_FIELD;
                     }
                 }
 

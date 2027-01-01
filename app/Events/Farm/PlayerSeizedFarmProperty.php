@@ -82,11 +82,11 @@ class PlayerSeizedFarmProperty extends Event
         $new_owner_state = TeamState::load($this->team_id);
 
         $map_state = $game->modifiers()->firstWhere('class_key', FarmMap::key());
-        $map_state->modifier_data = collect($map_state->modifier_data)->map(function ($space) use ($game, $previous_owner_state) {
+        $map_state->modifier_data = collect($map_state->modifier_data)->map(function ($space) use ($previous_owner_state) {
             if ($space['x-index'] === $this->x_index && $space['y-index'] === $this->y_index) {
                 $space[$this->property_type.'_status']['owner_team_id'] = $this->team_id;
                 $space['history'][] = [
-                    'round_number' => $game->currentChallenge()->round_number,
+                    'farm_time' => $this->farm_time,
                     'emoji' => '⚔️',
                     'message' => $this->state(PlayerState::class)->name.' seized '.$this->property_type.' from '.$previous_owner_state->name,
                 ];

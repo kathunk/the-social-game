@@ -73,7 +73,7 @@ class PlayerBuiltSilo extends Event
     {
         $map_state = $game->modifiers()->firstWhere('class_key', FarmMap::key());
 
-        $map_state->modifier_data = collect($map_state->modifier_data)->map(function ($space) use ($game) {
+        $map_state->modifier_data = collect($map_state->modifier_data)->map(function ($space) {
             if ($space['x-index'] === $this->x_index && $space['y-index'] === $this->y_index) {
                 $space['silo_status']['level'] = $this->level;
                 $space['silo_status']['owner_team_id'] = $this->team_id;
@@ -81,7 +81,7 @@ class PlayerBuiltSilo extends Event
                 $space['silo_status']['flour'] = 0;
                 $space['silo_status']['capacity'] = 20 * $this->level;
                 $space['history'][] = [
-                    'round_number' => $game->currentChallenge()->round_number,
+                    'farm_time' => $this->farm_time,
                     'emoji' => '🏠',
                     'message' => $this->state(PlayerState::class)->name.' built a silo',
                 ];
