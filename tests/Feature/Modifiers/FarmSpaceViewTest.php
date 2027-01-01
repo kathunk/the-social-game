@@ -78,7 +78,7 @@ it('draws everything built on the space, and who is there', function () {
         'watchtower_exists' => true,
         'mill_exists' => true,
         'silo_status' => ['level' => 2, 'owner_team_id' => $team_id, 'amount' => 0, 'flour' => 0, 'capacity' => 40],
-        'field_status' => ['level' => 3, 'owner_team_id' => $team_id, 'planted_at' => 0.75, 'harvested' => 0],
+        'field_status' => ['level' => 3, 'owner_team_id' => $team_id, 'planted_at' => 0.5, 'harvested' => 0],
         'trap_status' => ['level' => 1, 'owner_team_id' => $team_id, 'status' => 'set'],
         'stash_status' => ['player_owner_id' => $this->rival->id, 'amount' => 5, 'flour' => 0],
     ])

@@ -19,9 +19,8 @@ class FarmMap extends BaseModifierClass
 
     const TYPE = 'team';
 
-    // 'north' is up on the map. Each entry is the step to the neighboring space and the side it touches.
     // in rounds
-    const CROP_STAGE_LENGTH = 1 / 5;
+    const CROP_STAGE_LENGTH = 2 / 5;
 
     // one for each stage length since planting, and then the field is gone
     const CROP_STAGES = ['seedlings', 'sprouts', 'mature', 'mature', 'mature', 'rotted'];
@@ -35,6 +34,7 @@ class FarmMap extends BaseModifierClass
         'quantity' => 0,
     ];
 
+    // 'north' is up on the map. Each entry is the step to the neighboring space and the side it touches.
     const SIDES = [
         'north' => ['x' => 0, 'y' => -1, 'opposite' => 'south'],
         'east' => ['x' => 1, 'y' => 0, 'opposite' => 'west'],
@@ -187,6 +187,7 @@ class FarmMap extends BaseModifierClass
 
             if ($x === $town_anchor_space['x-index'] + 1 && $y === $town_anchor_space['y-index']) {
                 $space['type'] = 'town';
+                $space['npc'] = 'gossip';
             }
 
             if ($x === $town_anchor_space['x-index'] && $y === $town_anchor_space['y-index'] + 1) {
@@ -350,8 +351,8 @@ class FarmMap extends BaseModifierClass
         // how far back a Scout can see, in rounds
         $scout_level = $this->playerSkills($player)['Scout'];
         $rounds_to_show = match ($scout_level) {
-            1 => 2 / 5,
-            2 => 1,
+            1 => 4 / 5,
+            2 => 2,
             3 => null,
         };
 
@@ -366,8 +367,8 @@ class FarmMap extends BaseModifierClass
         $form = $this->form()
             ->title('Space History')
             ->subtitle(match ($scout_level) {
-                1 => 'Showing history from the last 2/5 of a round',
-                2 => 'Showing history from the last full round',
+                1 => 'Showing history from the last 4/5 of a round',
+                2 => 'Showing history from the last 2 rounds',
                 3 => 'Showing complete history',
             });
 
@@ -546,7 +547,9 @@ class FarmMap extends BaseModifierClass
 
     public function playerSpace(Player $player)
     {
-        return collect($this->currentSpaces())->filter(fn ($space) => in_array($player->id, $space['player_ids']))->first();
+        $space = collect($this->currentSpaces())->first(fn ($space) => in_array($player->id, $space['player_ids']));
+
+        return $space === null ? null : $this->withCrier($space);
     }
 
     public function playerSkills(Player $player)
@@ -578,7 +581,25 @@ class FarmMap extends BaseModifierClass
             $manhattan_distance = $dx + $dy;
 
             return $manhattan_distance > 0 && $manhattan_distance <= $scout_distance;
-        })->toArray();
+        })->map(fn ($space) => $this->withCrier($space))->toArray();
+    }
+
+    /**
+     * Adds the town crier to his space. Only use this for spaces the player can see.
+     */
+    protected function withCrier(array $space): array
+    {
+        $crier_space = $this->modifier->game->currentChallenge?->challenge_data['crier_space'] ?? null;
+
+        return self::label($space) === $crier_space ? [...$space, 'npc' => 'crier'] : $space;
+    }
+
+    /**
+     * The name of a space on the map, such as B12.
+     */
+    public static function label(array $space): string
+    {
+        return chr(65 + $space['x-index']).($space['y-index'] + 1);
     }
 
     public function accessibleSpaces(Player $player, array $spaces, ?array $player_space = null)

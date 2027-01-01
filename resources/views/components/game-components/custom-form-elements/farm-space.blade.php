@@ -63,6 +63,7 @@
         ],
         'town' => match ($space['npc'] ?? null) {
             'professor' => [['academy', 400, 130, 200, 327], ['chimney-house', 680, 200, 190, 175], ['house', 150, 690, 170, 185]],
+            'gossip' => [['house', 160, 180, 190, 207], ['chimney-house', 620, 170, 220, 203], ['market-stall', 420, 200, 150, 188]],
             'broker' => [['inn', 360, 130, 260, 279], ['market-stall', 680, 210, 150, 188], ['market-stall', 150, 210, 150, 188]],
             default => [['house', 160, 180, 190, 207], ['chimney-house', 620, 170, 220, 203], ['house', 660, 680, 180, 196]],
         },
@@ -244,6 +245,13 @@
     @endforeach
     @if ($others->count() > $shown_others->count())
         <text x="870" y="640" font-size="40" font-weight="bold" fill="#fff" stroke="#000" stroke-width="7" paint-order="stroke">+{{ $others->count() - $shown_others->count() }}</text>
+    @endif
+
+    @if (($space['npc'] ?? null) === 'crier')
+        <g data-farm="crier">
+            <image href="{{ $art('leader-gray') }}" x="560" y="460" width="90" height="125"><title>The town crier</title></image>
+            <text x="605" y="450" font-size="60" text-anchor="middle">📣</text>
+        </g>
     @endif
 
     @foreach (collect($players)->where('is_viewer', true) as $viewer)

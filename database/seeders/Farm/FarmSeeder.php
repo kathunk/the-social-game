@@ -48,17 +48,15 @@ class FarmSeeder extends Seeder
             type: 'team',
             is_public: true,
             team_names: [],
-            // each round gets a random mission from its list, with no repeats if possible.
+            // each round gets a random mission from its list, and only repeats one once the whole list has come up.
             // bonus actions or a closed merchant would be pointless or cruel in the final round.
             challenges: collect([
-                [FarmTownHall::key(), FarmHarvestFestival::key()],
-                [FarmTownHall::key(), FarmHarvestFestival::key(), FarmDayOfRest::key()],
-                [FarmTownHall::key(), FarmDayOfRest::key(), FarmBakersWeek::key()],
-                [FarmTownHall::key(), FarmDayOfRest::key(), FarmBakersWeek::key()],
+                ...array_fill(0, 4, [FarmTownHall::key(), FarmHarvestFestival::key(), FarmDayOfRest::key()]),
+                ...array_fill(0, 5, [FarmTownHall::key(), FarmDayOfRest::key(), FarmBakersWeek::key()]),
                 [FarmRound::key()],
             ])->map(fn ($missions) => [
                 'challenge_keys' => $missions,
-                'duration' => 24 * 60,
+                'duration' => 12 * 60,
             ])->toArray(),
             modifiers: [FarmMap::key(), FarmActions::key(), FarmSkills::key(), FarmTeams::key()],
             players_can_join_late: false,
