@@ -5,7 +5,6 @@ namespace App\Challenges\Farm;
 use App\Challenges\BaseChallengeClass;
 use App\Challenges\Support\Farm\FarmClock;
 use App\Challenges\Support\Farm\ResolvesFarmMissions;
-use App\Events\Farm\PlayerBoughtNewsInFarm;
 use App\Models\Player;
 use App\Modifiers\Farm\FarmActions;
 use App\Modifiers\Farm\FarmMap;
@@ -23,9 +22,6 @@ class FarmRound extends BaseChallengeClass
     const DESCRIPTION = 'description';
 
     const TYPE = 'team';
-
-    // what the crier's companion charges to tell a player about the round
-    const NEWS_PRICE = ['grain' => 4, 'flour' => 2];
 
     public static function key(): string
     {
@@ -49,19 +45,12 @@ class FarmRound extends BaseChallengeClass
     public function dataArrayForState(): array
     {
         $spaces = collect($this->mapState($this->challenge->game->state())->modifier_data);
-        $crier_space = $spaces->reject(fn ($space) => $space['type'] === 'town')->random();
 
-        return [
-            'crier_space' => FarmMap::label($crier_space),
-            'crier_hint' => collect(['column '.chr(65 + $crier_space['x-index']), 'row '.($crier_space['y-index'] + 1)])->random(),
-            'informed_player_ids' => [],
-            ...$this->missionData($spaces->reject(fn ($space) => $space === $crier_space)),
-        ];
+        return $this->missionData($spaces);
     }
 
     /**
      * Anything a mission needs to pick at the start of the round, such as a random space.
-     * It gets every space except the crier's.
      */
     public function missionData(Collection $spaces): array
     {
@@ -82,7 +71,7 @@ class FarmRound extends BaseChallengeClass
     }
 
     /**
-     * The card only shows how long the round has left. Players find out the rest from the crier and his companion.
+     * The card only shows how long the round has left. Players find out the rest from the crier.
      */
     public function frontendComponent(Player $player): array
     {
@@ -90,42 +79,19 @@ class FarmRound extends BaseChallengeClass
     }
 
     /**
-     * What the town crier or his companion says to a player who is on their space.
+     * What the town crier says. Players only hear it while they are on his space.
      */
     public function newsFor(Player $player): ?array
     {
-        $npc = $this->playerSpace($player)['npc'] ?? null;
-        $has_paid = in_array($player->id, $this->challenge->challenge_data['informed_player_ids']);
-
-        if ($npc === 'crier') {
-            return ['image' => 'leader-gray', 'speaker' => 'The town crier', 'text' => 'Hear ye! '.$this->news(), 'countdown' => $this->newsCountdown(), 'offers' => []];
-        }
-
-        if ($npc !== 'gossip') {
+        if (($this->playerSpace($player)['npc'] ?? null) !== 'crier') {
             return null;
         }
 
-        if ($has_paid) {
-            return ['image' => 'player-gray', 'speaker' => 'The crier\'s companion', 'text' => 'As I told you: '.$this->news(), 'countdown' => $this->newsCountdown(), 'offers' => []];
-        }
-
-        $actions = $this->actionsModifier($player);
-
-        return [
-            'image' => 'player-gray',
-            'speaker' => 'The crier\'s companion',
-            'text' => 'Something special is going on this round, and I\'ll tell you what it is for '.$this->newsPriceDescription().'. Or find my friend the town crier, who tells everyone for free. He is somewhere in '.$this->challenge->challenge_data['crier_hint'].'.',
-            'countdown' => null,
-            'offers' => collect(self::NEWS_PRICE)
-                ->filter(fn ($price, $good) => $actions[$good] >= $price)
-                ->map(fn ($price, $good) => ['action' => 'buyNewsWith'.ucfirst($good), 'label' => 'Pay '.$price.' '.$good, 'image' => $good === 'grain' ? 'field-ripe' : 'mill'])
-                ->values()
-                ->all(),
-        ];
+        return ['text' => 'Hear ye! '.$this->news(), 'countdown' => $this->newsCountdown()];
     }
 
     /**
-     * What makes this round special. Players only learn it from the town crier or his companion.
+     * What makes this round special. Players only learn it from the town crier.
      */
     public function mission(): ?string
     {
@@ -156,32 +122,6 @@ class FarmRound extends BaseChallengeClass
     protected function news(): string
     {
         return $this->mission() ?? 'Nothing special is going on this round.';
-    }
-
-    protected function newsPriceDescription(): string
-    {
-        return self::NEWS_PRICE['grain'].' grain or '.self::NEWS_PRICE['flour'].' flour';
-    }
-
-    public function buyNewsWithGrain(Player $player, array $params)
-    {
-        $this->buyNews($player, 'grain');
-    }
-
-    public function buyNewsWithFlour(Player $player, array $params)
-    {
-        $this->buyNews($player, 'flour');
-    }
-
-    protected function buyNews(Player $player, string $good)
-    {
-        PlayerBoughtNewsInFarm::fire(
-            player_id: $player->id,
-            game_id: $player->game_id,
-            challenge_id: $this->challenge->id,
-            modifier_id: $this->challenge->game->modifiers->firstWhere('class_key', FarmActions::key())->id,
-            good: $good,
-        );
     }
 
     /**

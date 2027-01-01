@@ -72,7 +72,7 @@
 .farm-tunnel { background-image: radial-gradient(ellipse at 50% 55%, #0c0a09 0 32%, #3c3a38 33% 42%, transparent 43%), {!! $art('tile-stone') !!}; background-size: 100% 100%; }
 /* the town's 4 spaces share paving and a border, and each has its own landmark */
 .farm-town { --landmark: {!! $art('house') !!}; background: var(--landmark) 50% 40% / auto 72% no-repeat #dfc39a; }
-.farm-town.is-professor { --landmark: {!! $art('academy-blue') !!}; } .farm-town.is-broker { --landmark: {!! $art('market-stall-red') !!}; } .farm-town.is-gossip { --landmark: {!! $art('inn-gold') !!}; }
+.farm-town.is-professor { --landmark: {!! $art('academy-blue') !!}; } .farm-town.is-broker { --landmark: {!! $art('market-stall-red') !!}; } .farm-town.is-crier { --landmark: {!! $art('inn-gold') !!}; }
 .farm-cell.farm-town { --n: 0px; --e: 0px; --s: 0px; --w: 0px; box-shadow: inset 0 var(--n) #8f5a3c, inset calc(var(--e) * -1) 0 #8f5a3c, inset 0 calc(var(--s) * -1) #8f5a3c, inset var(--w) 0 #8f5a3c; }
 .has-edge-north { --n: 2px !important; } .has-edge-east { --e: 2px !important; } .has-edge-south { --s: 2px !important; } .has-edge-west { --w: 2px !important; }
 

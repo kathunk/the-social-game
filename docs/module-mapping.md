@@ -50,7 +50,7 @@ Players construct and guess tier lists.
 
 Grid-based simulation with movement, harvesting, building, and team coordination.
 
-- Challenges: `app/Challenges/Farm/` (`FarmRound` is a round with no mission; the others extend it, and each is one mission. Players learn about it from the town crier, who is on a random space each round, or by paying his companion in town)
+- Challenges: `app/Challenges/Farm/` (`FarmRound` is a round with no mission; the others extend it, and each is one mission. Players only learn about it from the town crier, by visiting his space in town)
 - Modifiers: `app/Modifiers/Farm/` (FarmTeams, FarmActions, FarmSkills, FarmMap)
 - Adding a mission: extend `FarmRound`, write `mission()`, and pick anything random in `missionData()`. `onChallengeEnded()` can use the helpers in `app/Challenges/Support/Farm/ResolvesFarmMissions.php`. To change a rule during the round, override one of `FarmRound`'s methods, such as `merchantPrices()` or `riverIsDry()`
 - Shared: `app/Challenges/Support/Farm/FarmClock.php` (farm time as a fraction of a round; actions and crops are calculated from it, and nothing waits for a round to end)

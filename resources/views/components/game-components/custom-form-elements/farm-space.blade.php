@@ -65,7 +65,7 @@
         // one landmark each
         'town' => match ($space['npc'] ?? null) {
             'professor' => [['academy-blue', 385, 60, 230, 376]],
-            'gossip' => [['inn-gold', 330, 90, 320, 343]],
+            'crier' => [['inn-gold', 330, 90, 320, 343]],
             'broker' => [['market-stall-red', 360, 80, 280, 350]],
             default => [['house', 190, 130, 270, 295], ['chimney-house', 540, 130, 300, 277]],
         },
@@ -95,8 +95,8 @@
     $others = collect($players)->reject(fn ($p) => $p['is_viewer'])->values();
     $shown_others = $others->take(12);
 
-    // the crier and his companion stand right beside the viewer
-    $spots = in_array($space['npc'] ?? null, ['crier', 'gossip']) ? [140, 235, 330, 690, 785, 880] : [140, 235, 330, 590, 685, 780];
+    // the crier stands right beside the viewer
+    $spots = ($space['npc'] ?? null) === 'crier' ? [140, 235, 330, 690, 785, 880] : [140, 235, 330, 590, 685, 780];
 
     $description = collect([
         'Bird\'s eye view of a '.str_replace('_', ' ', $type).' space',
@@ -269,8 +269,6 @@
         <g data-farm="crier">
             <image href="{{ $art('leader-gray') }}" x="560" y="460" width="90" height="125"><title>The town crier</title></image>
         </g>
-    @elseif (($space['npc'] ?? null) === 'gossip')
-        <image data-farm="companion" href="{{ $art('player-gray') }}" x="565" y="465" width="86" height="120"><title>The crier's companion</title></image>
     @endif
 
     @foreach (collect($players)->where('is_viewer', true) as $viewer)
