@@ -188,7 +188,7 @@ class FarmMap extends BaseModifierClass
 
             if ($x === $town_anchor_space['x-index'] + 1 && $y === $town_anchor_space['y-index']) {
                 $space['type'] = 'town';
-                $space['npc'] = 'gossip';
+                $space['npc'] = 'crier';
             }
 
             if ($x === $town_anchor_space['x-index'] && $y === $town_anchor_space['y-index'] + 1) {
@@ -598,9 +598,7 @@ class FarmMap extends BaseModifierClass
 
     public function playerSpace(Player $player)
     {
-        $space = collect($this->currentSpaces())->first(fn ($space) => in_array($player->id, $space['player_ids']));
-
-        return $space === null ? null : $this->withCrier($space);
+        return collect($this->currentSpaces())->first(fn ($space) => in_array($player->id, $space['player_ids']));
     }
 
     public function playerSkills(Player $player)
@@ -616,17 +614,7 @@ class FarmMap extends BaseModifierClass
 
         return collect($this->currentSpaces())
             ->filter(fn ($space) => self::isInScoutingRange($player_space, $space, $player_skills['Scout']))
-            ->map(fn ($space) => $this->withCrier($space))->toArray();
-    }
-
-    /**
-     * Adds the town crier to his space. Only use this for spaces the player can see.
-     */
-    protected function withCrier(array $space): array
-    {
-        $crier_space = $this->modifier->game->currentChallenge?->challenge_data['crier_space'] ?? null;
-
-        return self::label($space) === $crier_space ? [...$space, 'npc' => 'crier'] : $space;
+            ->toArray();
     }
 
     /**

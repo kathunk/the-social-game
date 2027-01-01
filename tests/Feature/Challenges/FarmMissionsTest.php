@@ -16,7 +16,6 @@ use App\Modifiers\Farm\FarmActions;
 use App\Modifiers\Farm\FarmMap;
 use App\Modifiers\Farm\FarmSkills;
 use App\Modifiers\Farm\FarmTeams;
-use App\States\ChallengeState;
 use App\States\ModifierState;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
@@ -72,22 +71,8 @@ beforeEach(function () {
         destination_space: collect(($this->modifier)(FarmMap::key())->modifier_data)->firstWhere($key, $value),
     );
 
-    $this->goTo = fn ($player, string $label) => PlayerMovedInFarm::fire(
-        game_id: $this->game->id,
-        modifier_id: ($this->modifier)(FarmMap::key())->id,
-        player_id: $player->id,
-        origin_space: null,
-        destination_space: collect(($this->modifier)(FarmMap::key())->modifier_data)->first(fn ($space) => FarmMap::label($space) === $label),
-    );
-
-    $this->setCrier = function (string $label) {
-        $challenge = $this->game->fresh()->currentChallenge;
-        ChallengeState::load($challenge->id)->challenge_data['crier_space'] = $label;
-        $challenge->updateModelWithStateData();
-    };
-
     $this->news = function ($player) {
-        ($this->goTo)($player, $this->game->fresh()->currentChallenge->challenge_data['crier_space']);
+        ($this->place)($player, 'npc', 'crier');
 
         return ($this->dashboard)($player);
     };
@@ -105,16 +90,15 @@ beforeEach(function () {
     $this->actions = fn ($player) => ($this->modifier)(FarmActions::key())->handler()->playerActions($player->fresh())['actions'];
 });
 
-it('tells players about the round when they find the crier', function () {
+it('tells players about the round for free when they visit the crier in town', function () {
     ($this->start)(FarmHarvestFestival::key());
-    $crier_space = $this->game->fresh()->currentChallenge->challenge_data['crier_space'];
 
     ($this->dashboard)($this->loner)
         ->assertDontSee('Hear ye!')
         ->assertSee('(1 of 2)')
         ->assertDontSee('paying 1 extra point for grain');
 
-    ($this->goTo)($this->loner, $crier_space);
+    ($this->place)($this->loner, 'npc', 'crier');
     ($this->dashboard)($this->loner)
         ->assertSeeHtml('data-farm-opens-on=""')
         // below the map, like everyone else who talks
@@ -123,65 +107,6 @@ it('tells players about the round when they find the crier', function () {
     // they can't check again once they leave
     ($this->place)($this->loner, 'npc', 'broker');
     ($this->dashboard)($this->loner)->assertDontSee('paying 1 extra point for grain');
-});
-
-it('shows the crier on the map only when he is in scouting range', function () {
-    ($this->start)(FarmHarvestFestival::key());
-    ($this->setCrier)('E5');
-
-    ($this->goTo)($this->loner, 'E6');
-    ($this->dashboard)($this->loner)->assertSee('title="Town Crier"', false);
-
-    ($this->goTo)($this->loner, 'E7');
-    ($this->dashboard)($this->loner)->assertDontSee('title="Town Crier"', false);
-
-    // a watchtower helps
-    $map = ModifierState::load(($this->modifier)(FarmMap::key())->id);
-    $map->modifier_data = collect($map->modifier_data)->map(fn ($space) => [...$space, 'watchtower_exists' => true])->toArray();
-    ($this->modifier)(FarmMap::key())->updateModelWithStateData();
-    ($this->dashboard)($this->loner)->assertSee('title="Town Crier"', false);
-});
-
-it('sells the news in town, along with a free hint', function (string $good, int $price) {
-    ($this->start)(FarmHarvestFestival::key());
-    ($this->place)($this->loner, 'npc', 'gossip');
-
-    $data = $this->game->fresh()->currentChallenge->challenge_data;
-    expect($data['crier_hint'])->toBeIn(['column '.$data['crier_space'][0], 'row '.substr($data['crier_space'], 1)]);
-
-    $button = 'Pay '.$price.' '.$good;
-    ($this->dashboard)($this->loner)
-        ->assertSee('He is somewhere in '.$data['crier_hint'])
-        ->assertDontSee($button)
-        ->assertDontSee('paying 1 extra point for grain');
-
-    ($this->give)($this->loner, [$good => $price + 1]);
-    ($this->dashboard)($this->loner)
-        ->assertSee($button)
-        ->call('callClassAction', 'buyNewsWith'.ucfirst($good), 'challenge', FarmHarvestFestival::key())
-        ->assertHasNoErrors()
-        ->assertSee('paying 1 extra point for grain')
-        ->assertDontSee($button);
-
-    expect(($this->modifier)(FarmActions::key())->modifier_data[$this->loner->id][$good])->toBe(1);
-
-    // only for the player who paid, and only for this round
-    ($this->place)($this->leader, 'npc', 'gossip');
-    ($this->dashboard)($this->leader)->assertDontSee('paying 1 extra point for grain');
-
-    ProgressChallenge::dispatchSync($this->game->fresh()->currentChallenge);
-    ($this->dashboard)($this->loner)->assertSee('He is somewhere in');
-})->with([['grain', 4], ['flour', 2]]);
-
-it('sends the crier somewhere outside of town every round', function () {
-    ($this->start)(FarmHarvestFestival::key());
-
-    $spaces = collect(($this->modifier)(FarmMap::key())->modifier_data)->keyBy(fn ($space) => FarmMap::label($space));
-    $challenge = $this->game->fresh()->currentChallenge;
-    $labels = collect()->times(40, fn () => $challenge->handler()->dataArrayForState()['crier_space']);
-
-    expect($labels->map(fn ($label) => $spaces[$label]['type']))->not->toContain('town');
-    expect($labels->unique()->count())->toBeGreaterThan(1);
 });
 
 it('pays 1 extra point for grain during the harvest festival, and only then', function () {

@@ -85,7 +85,7 @@ class FarmFormElements implements FormElementProvider
                 'x' => $space['x-index'],
                 'y' => $space['y-index'],
                 'type' => $is_known ? $space['type'] : null,
-                'npc' => $is_known ? ($in_view ?? $space)['npc'] ?? null : null,
+                'npc' => $is_known ? $space['npc'] : null,
                 'is_here' => $is_here,
                 'in_view' => $in_view !== null,
                 'field' => $shows_field ? $field['stage'] : null,
@@ -111,12 +111,12 @@ class FarmFormElements implements FormElementProvider
                 'details' => collect([
                     $shows_field ? '🌾 Level '.$field['level'].' field, '.$field['stage'].' ('.$team_names->get($field['owner_team_id'], 'no owner').')' : null,
                     $shows_silo ? '🛖 Level '.$silo['level'].' silo ('.$team_names->get($silo['owner_team_id'], 'no owner').')' : null,
+                    $is_known && $space['npc'] === 'crier' ? '📣 Town crier' : null,
                     $is_known && $space['road_exists'] ? '🛤️ Road' : null,
                     ...($in_view === null ? [] : [
                         $space['mill_exists'] ? '⚙️ Mill' : null,
                         $space['watchtower_exists'] ? '🔭 Watchtower' : null,
                         $space['walls_exist'] ? '🧱 Walls' : null,
-                        ($in_view['npc'] ?? null) === 'crier' ? '📣 Town crier' : null,
                     ]),
                     ...($in_view === null ? $teammates : $others)->map(fn ($p) => '👤 '.$p->name),
                 ])->filter()->values()->toArray(),
@@ -495,9 +495,8 @@ class FarmFormElements implements FormElementProvider
 
         if ($news !== null) {
             $form
-                ->farmSpeech($news['image'], $news['speaker'], $news['text'])
-                ->when($news['countdown'] !== null, fn ($builder) => $builder->addElement($news['countdown']))
-                ->farmTiles($news['offers'], $player->game->currentChallenge->class_key, 'challenge');
+                ->farmSpeech('leader-gray', 'The town crier', $news['text'])
+                ->when($news['countdown'] !== null, fn ($builder) => $builder->addElement($news['countdown']));
         }
 
         if ($player_space['npc'] === 'professor') {

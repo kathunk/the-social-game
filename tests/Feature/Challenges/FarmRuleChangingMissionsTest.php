@@ -103,7 +103,7 @@ beforeEach(function () {
     };
 
     $this->hear = function ($player) {
-        ($this->goTo)($player, $this->game->fresh()->currentChallenge->challenge_data['crier_space']);
+        ($this->goTo)($player, FarmMap::label(collect(($this->modifier)(FarmMap::key())->modifier_data)->firstWhere('npc', 'crier')));
 
         return ($this->dashboard)($player);
     };
@@ -325,7 +325,7 @@ it('can handle a verbs replay', function () {
     ($this->give)($this->players[0], ['grain' => 5]);
     $this->travel(750)->seconds();
     ($this->press)($this->players[0], 'bankGrain', ['bank_amount' => '5-grain']);
-    $crier_space = $this->game->fresh()->currentChallenge->challenge_data['crier_space'];
+    $terrain = collect(($this->modifier)(FarmMap::key())->modifier_data)->pluck('type')->all();
     expect(($this->scores)())->toBe([15]);
 
     // the price has dropped since, but the replay uses the one they were paid
@@ -334,5 +334,5 @@ it('can handle a verbs replay', function () {
     $this->artisan('verbs:replay');
 
     expect(($this->scores)())->toBe([15]);
-    expect($this->game->fresh()->currentChallenge->challenge_data['crier_space'])->toBe($crier_space);
+    expect(collect(($this->modifier)(FarmMap::key())->modifier_data)->pluck('type')->all())->toBe($terrain);
 });

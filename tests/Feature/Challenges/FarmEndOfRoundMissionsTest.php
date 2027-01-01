@@ -98,7 +98,7 @@ beforeEach(function () {
     };
 
     $this->hear = function ($player) {
-        ($this->goTo)($player, $this->game->fresh()->currentChallenge->challenge_data['crier_space']);
+        ($this->goTo)($player, FarmMap::label(collect(($this->modifier)(FarmMap::key())->modifier_data)->firstWhere('npc', 'crier')));
 
         return ($this->dashboard)($player);
     };
