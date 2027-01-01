@@ -123,8 +123,9 @@
 .farm-news-tail { grid-area: 2 / 1; align-self: end; z-index: 3; width: 24px; height: 16px; margin-left: calc(60.5cqw - 12px); margin-bottom: -2px; fill: #fffaf0; stroke: var(--wood); stroke-width: 2; }
 .farm-person { display: inline-flex; align-items: center; gap: .375rem; padding: .25rem .625rem .25rem .375rem; border-radius: .625rem; background: var(--straw); font-size: .8125rem; line-height: 1.2; }
 .farm-person img { height: 1.75rem; width: auto; }
-.farm-panel { display: flex; gap: .875rem; align-items: flex-start; margin-top: 1rem; padding-top: 1rem; border-top: 2px dashed var(--straw-dark); }
-.farm-portrait { position: relative; display: grid; place-items: center; flex-shrink: 0; width: 3.75rem; height: 3.75rem; border-radius: .75rem; background: #a9cf9a; overflow: hidden; }
+.farm-panel { display: flex; gap: .625rem; align-items: flex-start; margin-top: .75rem; padding-top: .75rem; border-top: 2px dashed var(--straw-dark); }
+.farm-divider { margin-top: .75rem; border-top: 2px dashed var(--straw-dark); }
+.farm-portrait { position: relative; display: grid; place-items: center; flex-shrink: 0; width: 2.5rem; height: 2.5rem; border-radius: .5rem; background: #a9cf9a; overflow: hidden; }
 .farm-portrait img { position: absolute; top: 9%; left: 11%; width: 78%; height: 82%; object-fit: contain; }
 .farm-chip { display: inline-block; padding: .125rem .5rem; border-radius: 99px; font-size: .8125rem; line-height: 1.35; background: var(--straw); }
 .farm-level { display: inline-flex; gap: 2px; vertical-align: middle; }
@@ -133,15 +134,18 @@
 .farm-meter { height: .625rem; border-radius: 99px; background: var(--straw-dark); overflow: hidden; display: flex; } .farm-meter i { background: #e0a100; } .farm-meter i + i { background: var(--wood-light); }
 .farm-stages { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px; font-size: .6875rem; text-align: center; color: var(--ink-soft); }
 .farm-stages span { padding-top: .25rem; border-top: 4px solid var(--straw-dark); } .farm-stages .is-past { border-color: var(--leaf); } .farm-stages .is-now { border-color: var(--sun); color: var(--ink); font-weight: 700; }
-.farm-bubble { position: relative; flex: 1; padding: .75rem .875rem; border-radius: .25rem .875rem .875rem .875rem; background: var(--straw); line-height: 1.45; }
-.farm-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(6.25rem, 1fr)); gap: .625rem; }
-.farm-tile { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: .375rem; min-height: 6.5rem; padding: .625rem .375rem; border-radius: .75rem; cursor: pointer; touch-action: manipulation; text-align: center; font-size: .8125rem; line-height: 1.15; font-weight: 700; color: var(--ink); background: var(--straw); box-shadow: 0 3px 0 var(--straw-dark); }
-.farm-tile img { max-height: 2.75rem; max-width: 3.25rem; margin: auto; }
+.farm-bubble { position: relative; flex: 1; padding: .5rem .75rem; border-radius: .25rem .875rem .875rem .875rem; background: var(--straw); font-size: .875rem; line-height: 1.4; }
+.farm-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); gap: .5rem; }
+.farm-tile { display: flex; align-items: center; gap: .5rem; min-height: 2.75rem; padding: .25rem .5rem; border-radius: .625rem; cursor: pointer; touch-action: manipulation; text-align: left; font-size: .8125rem; line-height: 1.15; font-weight: 700; color: var(--ink); background: var(--straw); box-shadow: 0 3px 0 var(--straw-dark); }
+.farm-tile img { width: 1.75rem; height: 1.75rem; object-fit: contain; flex-shrink: 0; }
 .farm-tile.is-locked { color: var(--ink-soft); background: none; border: 2px dashed var(--straw-dark); box-shadow: none; transform: none; cursor: default; } .farm-tile.is-locked img { filter: grayscale(1); opacity: .5; }
 .farm-tile .farm-cost { color: #fff; background: var(--leaf); }
 .farm-stepper { display: flex; align-items: center; gap: .25rem; }
-.farm-stepper button { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: .625rem; font-size: 1.25rem; font-weight: 700; background: var(--straw); cursor: pointer; touch-action: manipulation; } .farm-stepper button:disabled { opacity: .4; }
-.farm-stepper output { min-width: 2.25rem; text-align: center; font-size: 1.25rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.farm-stepper button { display: grid; place-items: center; width: 2.25rem; height: 2.75rem; border-radius: .625rem; font-size: 1.25rem; font-weight: 700; background: var(--straw); cursor: pointer; touch-action: manipulation; } .farm-stepper button:disabled { opacity: .4; }
+.farm-stepper output { min-width: 1.75rem; text-align: center; font-size: 1.125rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+/* what, how much, and go, on one line */
+.farm-goods { display: flex; align-items: center; justify-content: space-between; gap: .5rem; } .farm-goods .farm-choice button { padding: 0 .5rem; font-size: .8125rem; }
+.farm-goods > .farm-button { flex: 1; max-width: 14rem; flex-direction: column; gap: 0; padding: .25rem .375rem; font-size: .875rem; } .farm-goods small { font-size: .6875rem; font-weight: 600; }
 .farm-choice { display: inline-flex; padding: .1875rem; border-radius: .625rem; background: var(--straw); } .farm-choice button { min-height: 2.25rem; padding: 0 .75rem; border-radius: .5rem; font-size: .875rem; cursor: pointer; } .farm-choice button.is-chosen { background: #fff; font-weight: 700; box-shadow: 0 1px 2px rgb(63 42 23 / .3); }
 .farm-select { width: 100%; min-height: 2.75rem; padding: 0 2rem 0 .75rem; border: 2px solid var(--straw-dark); border-radius: .625rem; background-color: #fff; font-size: 1rem; }
 

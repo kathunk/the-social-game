@@ -184,6 +184,7 @@ class FarmFormElements implements FormElementProvider
         array $notes = [],
         ?string $stage = null,
         ?array $storage = null,
+        ?array $countdown = null,
     ): void {
         $form->addElement([
             'type' => 'farm_panel',
@@ -195,11 +196,12 @@ class FarmFormElements implements FormElementProvider
             'notes' => array_values(array_filter($notes)),
             'stage' => $stage,
             'storage' => $storage,
+            'countdown' => $countdown,
         ]);
     }
 
     /**
-     * Big illustrated buttons. A cost of null is not shown. Locked tiles can't be pressed, and say what they need.
+     * Illustrated buttons, two to a row. A cost of null is not shown. Locked tiles can't be pressed, and say what they need.
      *
      * @param  array<array{action: string, label: string, image: string, cost: ?int}>  $tiles
      * @param  array<array{label: string, image: string, needs: string}>  $locked
@@ -404,13 +406,18 @@ class FarmFormElements implements FormElementProvider
      */
     public function farmCountdown(FormBuilder $form, string $label, ?Carbon $moment, string $never, bool $show_time = false): void
     {
-        $form->addElement([
+        $form->addElement($this->countdown($label, $moment, $never, $show_time));
+    }
+
+    protected function countdown(string $label, ?Carbon $moment, string $never, bool $show_time = false): array
+    {
+        return [
             'type' => 'farm_countdown',
             'label' => $label,
             'moment' => $moment?->getTimestampMs(),
             'never' => $never,
             'show_time' => $show_time,
-        ]);
+        ];
     }
 
     public function farmActions(
@@ -525,9 +532,12 @@ class FarmFormElements implements FormElementProvider
                     owner: Team::find($field['owner_team_id'])->name,
                     facts: $is_mature ? ['🌾 Grain: '.$field['quantity']] : [],
                     stage: $field['stage'],
+                    countdown: match ($field['stage']) {
+                        'seedlings', 'sprouts' => $this->countdown('⏳ Ripe in', $field_ripens_at, 'Won\'t ripen before the game ends'),
+                        'mature' => $this->countdown('⏳ Rots in', $field_rots_at, 'Won\'t rot before the game ends'),
+                        default => null,
+                    },
                 )
-                ->when(in_array($field['stage'], ['seedlings', 'sprouts']), fn ($builder) => $builder->farmCountdown('⏳ Ripe in', $field_ripens_at, 'Won\'t ripen before the game ends'))
-                ->when($is_mature, fn ($builder) => $builder->farmCountdown('⏳ Rots in', $field_rots_at, 'Won\'t rot before the game ends'))
                 ->farmTiles([
                     ...($is_mature && $can_harvest_field ? [['action' => 'harvestField', 'label' => 'Harvest', 'image' => 'field-ripe', 'cost' => 3 - $player_skills['Farmer']]] : []),
                     ...($can_burn_field ? [['action' => 'burnField', 'label' => 'Burn', 'image' => 'fire', 'cost' => 4 - max($player_skills['Thief'], $player_skills['Brute'])]] : []),
@@ -645,7 +655,7 @@ class FarmFormElements implements FormElementProvider
 
         if ($builds !== [] || $locked !== []) {
             $form
-                ->addElement(['type' => 'farm_heading', 'text' => 'Get to work'])
+                ->addElement(['type' => 'farm_divider'])
                 ->farmTiles($builds, $class_key, locked: $locked);
         }
 

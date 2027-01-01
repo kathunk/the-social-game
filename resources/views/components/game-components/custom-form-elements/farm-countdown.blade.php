@@ -1,7 +1,7 @@
 @props(['element'])
 
 <div
-    class="farm mt-2"
+    class="farm"
     wire:key="farm-countdown-{{ $element['label'] }}-{{ $element['moment'] }}"
     x-data="{
         moment: {{ $element['moment'] ?? 'null' }},
