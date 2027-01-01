@@ -69,6 +69,7 @@ it('draws everything built on the space, and who is there', function () {
 
     ($this->look)([])
         ->assertSeeHtml('data-farm="viewer"')
+        ->assertSeeHtml('>You</text>')
         ->assertSeeHtml('data-farm="leader-red"')
         ->assertDontSeeHtml('data-farm="mill"')
         ->assertDontSeeHtml('data-farm="silo"');
