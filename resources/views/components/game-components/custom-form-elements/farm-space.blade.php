@@ -64,10 +64,10 @@
         ],
         // one landmark each
         'town' => match ($space['npc'] ?? null) {
-            'professor' => [['academy-blue', 385, 60, 230, 376]],
+            'professor' => [['school', 325, 110, 340, 314]],
             'crier' => [['inn-gold', 330, 90, 320, 343]],
             'broker' => [['market-stall-red', 360, 80, 280, 350]],
-            default => [['house', 190, 130, 270, 295], ['chimney-house', 540, 130, 300, 277]],
+            default => [['church', 385, 60, 230, 376]],
         },
         default => [],
     };
@@ -95,8 +95,15 @@
     $others = collect($players)->reject(fn ($p) => $p['is_viewer'])->values();
     $shown_others = $others->take(12);
 
-    // the crier stands right beside the viewer
-    $spots = ($space['npc'] ?? null) === 'crier' ? [140, 235, 330, 690, 785, 880] : [140, 235, 330, 590, 685, 780];
+    // these people stand right beside the viewer
+    $npc = match ($space['npc'] ?? null) {
+        'crier' => ['leader-gray', 'The town crier'],
+        'priest' => ['priest', 'The priest'],
+        'swamp_person' => ['swamp-person', 'A swamp person'],
+        'tax_collector' => ['tax-collector', 'An evil tax collector'],
+        default => null,
+    };
+    $spots = $npc ? [140, 235, 330, 690, 785, 880] : [140, 235, 330, 590, 685, 780];
 
     $description = collect([
         'Bird\'s eye view of a '.str_replace('_', ' ', $type).' space',
@@ -265,9 +272,9 @@
         <text x="870" y="640" font-size="40" font-weight="bold" fill="#fff" stroke="#000" stroke-width="7" paint-order="stroke">+{{ $others->count() - $shown_others->count() }}</text>
     @endif
 
-    @if (($space['npc'] ?? null) === 'crier')
-        <g data-farm="crier">
-            <image href="{{ $art('leader-gray') }}" x="560" y="460" width="90" height="125"><title>The town crier</title></image>
+    @if ($npc)
+        <g data-farm="{{ $space['npc'] }}">
+            <image href="{{ $art($npc[0]) }}" x="560" y="460" width="90" height="125"><title>{{ $npc[1] }}</title></image>
         </g>
     @endif
 

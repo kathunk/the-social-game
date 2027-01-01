@@ -2,6 +2,7 @@
 
 namespace App\Support\FormBuilderElements\Farm;
 
+use App\Challenges\Support\Farm\SwampPeople;
 use App\Models\Player;
 use App\Models\Team;
 use App\Modifiers\Farm\FarmActions;
@@ -52,15 +53,19 @@ class FarmFormElements implements FormElementProvider
         $here = FarmMap::label($player_space);
         $blocked_sides = FarmMap::blockedSides($player_space);
 
-        $has_visited = fn ($space) => in_array($player->id, $space['visited_by_player_ids']);
+        // a team always knows where the swamp people it helped are
+        $has_helped = fn ($space) => $player->team_id !== null && ($space['swamp_person']['helped_by_team_id'] ?? null) === $player->team_id;
+        $has_visited = fn ($space) => in_array($player->id, $space['visited_by_player_ids']) || $has_helped($space);
         $knows = fn ($space) => $space !== null && ($has_visited($space) || $scoutable_spaces->has(FarmMap::label($space)));
 
-        return $all_spaces->map(function ($space, $label) use ($player, $accessible_spaces, $scoutable_spaces, $player_space, $actions, $all_spaces, $players, $team_names, $here, $blocked_sides, $has_visited, $knows) {
+        return $all_spaces->map(function ($space, $label) use ($player, $accessible_spaces, $scoutable_spaces, $player_space, $actions, $all_spaces, $players, $team_names, $here, $blocked_sides, $has_visited, $has_helped, $knows) {
             $is_here = $label === $here;
             $in_view = $is_here ? $player_space : $scoutable_spaces->get($label);
             $is_known = $in_view !== null || $has_visited($space);
+            // townspeople never move, but anyone else has to be in sight
+            $npc = $in_view !== null || $has_helped($space) || ($is_known && $space['type'] === 'town') ? $space['npc'] : null;
             $is_accessible = in_array($label, $accessible_spaces);
-            $cost = $is_accessible ? FarmMap::costToMove($player_space, $space) : null;
+            $cost = $is_accessible ? FarmMap::costToMove($player_space, $space, $player->team_id) : null;
             $side = FarmMap::sideBetween($player_space, $space);
 
             $field = $space['field_status'];
@@ -85,7 +90,8 @@ class FarmFormElements implements FormElementProvider
                 'x' => $space['x-index'],
                 'y' => $space['y-index'],
                 'type' => $is_known ? $space['type'] : null,
-                'npc' => $is_known ? $space['npc'] : null,
+                'npc' => $npc,
+                'needs_help' => $npc === 'swamp_person' && $space['swamp_person']['helped_by_team_id'] === null,
                 'is_here' => $is_here,
                 'in_view' => $in_view !== null,
                 'field' => $shows_field ? $field['stage'] : null,
@@ -111,7 +117,17 @@ class FarmFormElements implements FormElementProvider
                 'details' => collect([
                     $shows_field ? '🌾 Level '.$field['level'].' field, '.$field['stage'].' ('.$team_names->get($field['owner_team_id'], 'no owner').')' : null,
                     $shows_silo ? '🛖 Level '.$silo['level'].' silo ('.$team_names->get($silo['owner_team_id'], 'no owner').')' : null,
-                    $is_known && $space['npc'] === 'crier' ? '📣 Town crier' : null,
+                    match ($npc) {
+                        'crier' => '📣 Town crier',
+                        'priest' => '⛪ Church',
+                        'tax_collector' => '💰 Tax collector',
+                        'swamp_person' => match ($space['swamp_person']['helped_by_team_id']) {
+                            null => '🆘 Someone in need',
+                            $player->team_id => '💚 Your team helped someone here, and can enter for free',
+                            default => '💚 Someone who was helped',
+                        },
+                        default => null,
+                    },
                     $is_known && $space['road_exists'] ? '🛤️ Road' : null,
                     ...($in_view === null ? [] : [
                         $space['mill_exists'] ? '⚙️ Mill' : null,
@@ -153,6 +169,7 @@ class FarmFormElements implements FormElementProvider
                 'space' => [
                     'type' => $cell['type'],
                     'npc' => $cell['npc'],
+                    'needs_help' => $cell['needs_help'],
                     'river_sides' => $space['river_sides'],
                     'bridge_sides' => $space['bridge_sides'],
                     'town_edges' => $cell['town_edges'],
@@ -179,6 +196,60 @@ class FarmFormElements implements FormElementProvider
             'speaker' => $speaker,
             'text' => $text,
         ]);
+    }
+
+    /**
+     * The priest, a swamp person or a tax collector, with a button for players who can help.
+     */
+    protected function farmTownsperson(FormBuilder $form, array $townsperson): void
+    {
+        [$image, $name] = match ($townsperson['npc']) {
+            'priest' => ['priest', 'The priest'],
+            'swamp_person' => ['swamp-person', 'A swamp person'],
+            'tax_collector' => ['tax-collector', 'An evil tax collector'],
+            default => [null, null],
+        };
+
+        if ($name !== null) {
+            $this->farmSpeech($form, $image, $name, $townsperson['says']);
+        }
+
+        $need = SwampPeople::NEEDS[$townsperson['need']] ?? null;
+        $cost = fn ($skill) => 4 - $townsperson['skills'][$skill];
+
+        $tile = match (true) {
+            $townsperson['can_rob'] => ['action' => 'pickpocketTaxCollector', 'label' => 'Pickpocket the tax collector', 'image' => 'stash', 'cost' => $cost('Thief')],
+            $need === null => null,
+            isset($need['good']) => [
+                'action' => 'helpSwampPerson',
+                'label' => 'Give '.$need['amount'].' '.$need['good'],
+                'image' => $need['good'] === 'grain' ? 'field-ripe' : 'mill',
+                'needs' => $townsperson['goods'][$need['good']] < $need['amount'] ? 'You have '.$townsperson['goods'][$need['good']] : null,
+            ],
+            $townsperson['need'] === 'purse' => $townsperson['has_purse']
+                ? ['action' => 'helpSwampPerson', 'label' => 'Return the purse', 'image' => 'stash']
+                : null,
+            $townsperson['skills'][$need['skill']] < 1 => null,
+            default => ['action' => 'helpSwampPerson', 'cost' => $cost($need['skill']), ...match ($townsperson['need']) {
+                'home' => ['label' => 'Build them a home', 'image' => 'house'],
+                'protection' => ['label' => 'Drive off the thugs', 'image' => 'fire'],
+                'information' => ['label' => 'Tell them what\'s out there', 'image' => 'watchtower'],
+            }],
+        };
+
+        if (($tile['cost'] ?? 0) > $townsperson['actions']) {
+            $tile['needs'] = 'Needs '.$tile['cost'].' 💪';
+        }
+
+        if ($tile !== null) {
+            $is_locked = isset($tile['needs']);
+            $this->farmTiles($form, $is_locked ? [] : [$tile], FarmActions::key(), locked: $is_locked ? [$tile] : []);
+        }
+
+        // a reminder for a thief on the way back
+        if ($townsperson['purse_owner_space'] !== null && ! $townsperson['has_purse']) {
+            $this->farmPanel($form, title: 'Stolen purse', image: 'stash', notes: ['Take it back to the swamp person in '.$townsperson['purse_owner_space'].'.']);
+        }
     }
 
     /**
@@ -438,6 +509,7 @@ class FarmFormElements implements FormElementProvider
         ?Carbon $merchant_prices_drop_at,
         int $skill_reset_cost,
         ?array $news,
+        array $townsperson,
         bool $river_is_dry,
         array $player_actions,
         ?Carbon $field_ripens_at,
@@ -499,11 +571,13 @@ class FarmFormElements implements FormElementProvider
                 ->when($news['countdown'] !== null, fn ($builder) => $builder->addElement($news['countdown']));
         }
 
+        $this->farmTownsperson($form, $townsperson);
+
         if ($player_space['npc'] === 'professor') {
             $form
-                ->farmSpeech('academy', 'The professor', 'Welcome to the academy. '.($skill_reset_cost > 0 ? 'In exchange for '.$skill_reset_cost.' grain' : 'For free, this round only').', you can reset your skills, and reallocate your XP to other skills.')
+                ->farmSpeech('school', 'The professor', 'Welcome to the academy. '.($skill_reset_cost > 0 ? 'In exchange for '.$skill_reset_cost.' grain' : 'For free, this round only').', you can reset your skills, and reallocate your XP to other skills.')
                 ->farmTiles($can_reset_skills ? [
-                    ['action' => 'resetSkills', 'label' => 'Reset skills', 'image' => 'academy'],
+                    ['action' => 'resetSkills', 'label' => 'Reset skills', 'image' => 'school'],
                 ] : [], $class_key);
         }
 

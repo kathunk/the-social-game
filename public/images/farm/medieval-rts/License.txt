@@ -21,5 +21,5 @@
 	@KenneyNL
 
 
-academy-blue.png, inn-gold.png and market-stall-red.png are recolored copies of the
-originals, made for this app.
+church.png, school.png, inn-gold.png, market-stall-red.png, priest.png, swamp-person.png and
+tax-collector.png are recolored copies of the originals, made for this app.

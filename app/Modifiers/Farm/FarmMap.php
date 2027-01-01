@@ -3,6 +3,7 @@
 namespace App\Modifiers\Farm;
 
 use App\Challenges\Support\Farm\FarmClock;
+use App\Challenges\Support\Farm\SwampPeople;
 use App\Events\Farm\PlayerMovedInFarm;
 use App\Events\Farm\VolcanoErupted;
 use App\Events\GameUpdatedForReverb;
@@ -105,6 +106,7 @@ class FarmMap extends BaseModifierClass
                     'flour' => 0,
                 ],
                 'npc' => null,
+                'swamp_person' => null,
                 'visited_by_player_ids' => [],
                 'seen_by_player_ids' => [],
                 'history' => [
@@ -159,7 +161,9 @@ class FarmMap extends BaseModifierClass
             && $space['y-index'] === $map_size / $spaces_per_row / 2
         )->first();
 
-        $spaces = $spaces->map(function ($space) use ($game, $volcano_space, $tunnel_space, $town_anchor_space) {
+        $rounds = $game ? count($game->gameTemplate->challenges) : 1;
+
+        $spaces = $spaces->map(function ($space) use ($rounds, $volcano_space, $tunnel_space, $town_anchor_space) {
             $x = $space['x-index'];
             $y = $space['y-index'];
 
@@ -169,7 +173,7 @@ class FarmMap extends BaseModifierClass
 
             if ($x === $volcano_space['x-index'] && $y === $volcano_space['y-index']) {
                 $space['type'] = 'volcano';
-                $space['erupts_at'] = self::randomEruptionTimes(rounds: $game ? count($game->gameTemplate->challenges) : 1);
+                $space['erupts_at'] = self::randomEruptionTimes($rounds);
                 $space['eruptions'] = 0;
             }
 
@@ -193,6 +197,7 @@ class FarmMap extends BaseModifierClass
 
             if ($x === $town_anchor_space['x-index'] && $y === $town_anchor_space['y-index'] + 1) {
                 $space['type'] = 'town';
+                $space['npc'] = 'priest';
             }
 
             if ($x === $town_anchor_space['x-index'] + 1 && $y === $town_anchor_space['y-index'] + 1) {
@@ -209,7 +214,7 @@ class FarmMap extends BaseModifierClass
             town_center: [$town_anchor_space['x-index'] + 1, $town_anchor_space['y-index'] + 1],
         );
 
-        return self::addRiver($spaces->toArray(), $river_path);
+        return SwampPeople::place(self::addRiver($spaces->toArray(), $river_path), $rounds);
     }
 
     public static function removeBridge(array $spaces, int $x, int $y, string $side): array
@@ -449,11 +454,17 @@ class FarmMap extends BaseModifierClass
      */
     public function currentSpaces(): array
     {
-        $farm_time = FarmClock::now($this->modifier->game->state());
+        return self::spacesAt($this->modifier->modifier_data, FarmClock::now($this->modifier->game->state()));
+    }
 
-        return collect($this->modifier->modifier_data)
-            ->map(fn ($space) => collect(self::spaceAt($space, $farm_time))->except('erupts_at')->toArray())
-            ->toArray();
+    public static function spacesAt(array $spaces, float $farm_time): array
+    {
+        return SwampPeople::appear(
+            collect($spaces)
+                ->map(fn ($space) => collect(self::spaceAt($space, $farm_time))->except('erupts_at')->toArray())
+                ->toArray(),
+            $farm_time,
+        );
     }
 
     /**
@@ -685,9 +696,14 @@ class FarmMap extends BaseModifierClass
         );
     }
 
-    public static function costToMove(?array $origin_space, array $destination_space)
+    public static function costToMove(?array $origin_space, array $destination_space, ?int $team_id)
     {
         if ($origin_space === null || $destination_space['type'] === 'town') {
+            return 0;
+        }
+
+        // swamp people let the team that helped them through for free
+        if ($team_id !== null && ($destination_space['swamp_person']['helped_by_team_id'] ?? null) === $team_id) {
             return 0;
         }
 

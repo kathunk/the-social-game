@@ -17,6 +17,13 @@
     $cells_by_label = $cells->keyBy('label');
     $here = $cells->firstWhere('is_here', true);
 
+    $npc_emoji = fn ($cell) => match ($cell['npc']) {
+        'crier' => '📣',
+        'swamp_person' => $cell['needs_help'] ? '🆘' : '💚',
+        'tax_collector' => '💰',
+        default => null,
+    };
+
     // the tunnel leads anywhere
     $opens_on = $space['type'] === 'tunnel' ? 'map' : '';
 
@@ -26,6 +33,8 @@
     $symbols = collect([
         ['player-blue', 'Teammate', $cells->contains('teammates', true)],
         ['player-red', 'Rival', $cells->contains('rivals', true)],
+        ['swamp-person', 'Swamp person', $cells->contains('npc', 'swamp_person')],
+        ['tax-collector', 'Tax collector', $cells->contains('npc', 'tax_collector')],
         ['field-plowed', 'Field', $cells->contains(fn ($cell) => in_array($cell['field'], ['seedlings', 'sprouts', 'rotted']))],
         ['field-ripe', 'Ripe field', $cells->contains('field', 'mature')],
         ['silo', 'Silo', $cells->contains('silo', true)],
@@ -300,8 +309,8 @@
                                     ])
                                 @endif
                                 <span class="farm-step is-label">{{ $cell['label'] }}</span>
-                                @if ($cell['npc'] === 'crier')
-                                    <span class="farm-emoji farm-announcer">📣</span>
+                                @if ($emoji = $npc_emoji($cell))
+                                    <span class="farm-emoji farm-announcer">{{ $emoji }}</span>
                                 @endif
                                 @if ($cell['cost'] !== null)
                                     <span @class(['farm-step', 'is-too-far' => ! $cell['can_move']])>{{ $cell['cost'] === 0 ? 'free' : $cell['cost'].' 💪' }}</span>
@@ -356,13 +365,15 @@
                             $cell['mill'] ? ['mill-blades', '', 'right: 2%; top: 1%; width: 34%'] : null,
                             $cell['field'] ? [$cell['field'] === 'mature' ? 'field-ripe' : 'field-plowed', 'Field', 'right: 5%; bottom: 5%; width: 42%'] : null,
                             $cell['field'] === 'sprouts' ? ['sprout', '', 'right: 15%; bottom: 14%; width: 22%'] : null,
+                            $cell['npc'] === 'swamp_person' ? ['swamp-person', 'Swamp person', 'left: 58%; top: 34%; width: 28%'] : null,
+                            $cell['npc'] === 'tax_collector' ? ['tax-collector', 'Tax collector', 'left: 58%; top: 34%; width: 28%'] : null,
                             $cell['rivals'] ? ['player-red', 'Rival', 'left: 4%; bottom: 8%; width: 25%'] : null,
                             $cell['teammates'] ? ['player-blue', 'Teammate', 'left: '.($cell['rivals'] ? 20 : 8).'%; bottom: 5%; width: 25%'] : null,
                             $cell['is_here'] ? ['leader-blue', 'You', 'left: 31%; top: 22%; width: 38%; z-index: 5'] : null,
                         ]);
                         $badges = array_filter([
                             $cell['field'] === 'mature' ? ['🌾', 'farm-emoji', 'right: 12%; bottom: 8%'] : null,
-                            $cell['npc'] === 'crier' ? ['📣', 'farm-emoji', 'left: 62%; top: 4%'] : null,
+                            $npc_emoji($cell) ? [$npc_emoji($cell), 'farm-emoji', 'left: 62%; top: 4%'] : null,
                             $cell['is_here'] ? ['', 'farm-halo', ''] : null,
                         ]);
                     @endphp
