@@ -106,6 +106,7 @@ class FarmMap extends BaseModifierClass
                 ],
                 'npc' => null,
                 'visited_by_player_ids' => [],
+                'seen_by_player_ids' => [],
                 'history' => [
                     // [
                     // 'farm_time' => 1.5,
@@ -505,6 +506,41 @@ class FarmMap extends BaseModifierClass
         return $space;
     }
 
+    public static function allowsSilos(array $space): bool
+    {
+        return ! in_array($space['type'], ['swamp', 'volcano', 'ash_heap', 'town']);
+    }
+
+    /**
+     * Whether a player on one space can scout the other, counting steps and not diagonals.
+     */
+    public static function isInScoutingRange(array $player_space, array $space, int $scout_level): bool
+    {
+        $distance = abs($space['x-index'] - $player_space['x-index']) + abs($space['y-index'] - $player_space['y-index']);
+
+        return $distance > 0 && $distance <= $scout_level + 1 + ($player_space['watchtower_exists'] ? 3 : 0);
+    }
+
+    /**
+     * Records every space that a player can see from where they are.
+     */
+    public static function markSeenFrom(array $spaces, ?array $player_space, int $player_id, int $scout_level): array
+    {
+        if ($player_space === null) {
+            return $spaces;
+        }
+
+        return collect($spaces)->map(function ($space) use ($player_space, $player_id, $scout_level) {
+            $is_seen = self::label($space) === self::label($player_space) || self::isInScoutingRange($player_space, $space, $scout_level);
+
+            if ($is_seen && ! in_array($player_id, $space['seen_by_player_ids'])) {
+                $space['seen_by_player_ids'][] = $player_id;
+            }
+
+            return $space;
+        })->toArray();
+    }
+
     /**
      * Sides of a space that have river and no bridge.
      */
@@ -563,25 +599,9 @@ class FarmMap extends BaseModifierClass
             return [];
         }
 
-        $scout_distance = $player_skills['Scout'] + 1;
-
-        if ($player_space['watchtower_exists']) {
-            $scout_distance = $scout_distance + 3;
-        }
-
-        $player_x = $player_space['x-index'];
-        $player_y = $player_space['y-index'];
-
-        // return spaces that are within scout distance using Manhattan distance (no diagonals)
-        return collect($this->currentSpaces())->filter(function ($space) use ($player_x, $player_y, $scout_distance) {
-            $dx = abs($space['x-index'] - $player_x);
-            $dy = abs($space['y-index'] - $player_y);
-
-            // Manhattan distance: sum of absolute differences
-            $manhattan_distance = $dx + $dy;
-
-            return $manhattan_distance > 0 && $manhattan_distance <= $scout_distance;
-        })->map(fn ($space) => $this->withCrier($space))->toArray();
+        return collect($this->currentSpaces())
+            ->filter(fn ($space) => self::isInScoutingRange($player_space, $space, $player_skills['Scout']))
+            ->map(fn ($space) => $this->withCrier($space))->toArray();
     }
 
     /**

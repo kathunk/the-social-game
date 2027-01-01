@@ -5,9 +5,19 @@ namespace Database\Seeders\Farm;
 // use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 
 use App\Challenges\Farm\FarmBakersWeek;
+use App\Challenges\Farm\FarmBlight;
 use App\Challenges\Farm\FarmDayOfRest;
+use App\Challenges\Farm\FarmEagleEye;
+use App\Challenges\Farm\FarmFamilyReunion;
+use App\Challenges\Farm\FarmFlood;
+use App\Challenges\Farm\FarmFourWinds;
 use App\Challenges\Farm\FarmHarvestFestival;
-use App\Challenges\Farm\FarmRound;
+use App\Challenges\Farm\FarmKingsGranary;
+use App\Challenges\Farm\FarmLocusts;
+use App\Challenges\Farm\FarmPilgrimage;
+use App\Challenges\Farm\FarmStrangeBedfellows;
+use App\Challenges\Farm\FarmTaxDay;
+use App\Challenges\Farm\FarmThreesACrowd;
 use App\Challenges\Farm\FarmTownHall;
 use App\Events\GameModeAdded;
 use App\Events\GameTemplateAdded;
@@ -42,18 +52,47 @@ class FarmSeeder extends Seeder
 
         $mode = GameMode::find($mode_id);
 
+        $missions = [
+            FarmBakersWeek::key(),
+            FarmEagleEye::key(),
+            FarmFamilyReunion::key(),
+            FarmFourWinds::key(),
+            FarmKingsGranary::key(),
+            FarmThreesACrowd::key(),
+        ];
+
+        $early_missions = [
+            FarmHarvestFestival::key(),
+        ];
+
+        // these only matter if there is another round to play, so they never come up in the last one
+        $lasting_missions = [
+            FarmDayOfRest::key(),
+            FarmPilgrimage::key(),
+            FarmTownHall::key(),
+        ];
+
+        // and these need teams that have had time to build something
+        $middle_missions = [
+            FarmBlight::key(),
+            FarmFlood::key(),
+            FarmLocusts::key(),
+            FarmStrangeBedfellows::key(),
+            FarmTaxDay::key(),
+        ];
+
         $template_id = GameTemplateAdded::fire(
             game_mode_id: $mode_id,
             name: 'Farm Template 1',
             type: 'team',
             is_public: true,
             team_names: [],
-            // each round gets a random mission from its list, and only repeats one once the whole list has come up.
-            // bonus actions or a closed merchant would be pointless or cruel in the final round.
+            // each round gets a random mission from its list, and only repeats one once the whole list has come up
             challenges: collect([
-                ...array_fill(0, 4, [FarmTownHall::key(), FarmHarvestFestival::key(), FarmDayOfRest::key()]),
-                ...array_fill(0, 5, [FarmTownHall::key(), FarmDayOfRest::key(), FarmBakersWeek::key()]),
-                [FarmRound::key()],
+                [...$missions, ...$early_missions],
+                ...array_fill(0, 2, [...$missions, ...$early_missions, ...$lasting_missions]),
+                ...array_fill(0, 6, [...$missions, ...$middle_missions, ...$lasting_missions]),
+                [...$missions, FarmStrangeBedfellows::key()],
             ])->map(fn ($missions) => [
                 'challenge_keys' => $missions,
                 'duration' => 12 * 60,

@@ -6,8 +6,7 @@ use App\Modifiers\Farm\FarmActions;
 
 class FarmBakersWeek extends FarmRound
 {
-    // round notifications include this name, so it must not hint at the mission
-    const NAME = 'Farm round D';
+    const NAME = 'The Bakers Feast';
 
     const DESCRIPTION = 'The merchant only buys flour this round.';
 

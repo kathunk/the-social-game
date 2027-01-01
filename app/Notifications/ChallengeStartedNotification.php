@@ -92,7 +92,7 @@ class ChallengeStartedNotification extends Notification implements ShouldQueue
             ];
         }
 
-        $challengeName = $this->challenge->handler()::NAME;
+        $challengeName = $this->challenge->handler()->notificationName();
         $description = "The next challenge starts now: {$challengeName}.";
 
         if ($sentence = $this->endsAtSentence()) {
@@ -128,7 +128,7 @@ class ChallengeStartedNotification extends Notification implements ShouldQueue
             return $message . "View game: {$this->game->url}";
         }
 
-        $challengeName = $this->challenge->handler()::NAME;
+        $challengeName = $this->challenge->handler()->notificationName();
         $message = "<b>A new challenge has begun!</b>\n\n" .
                    "The next challenge starts now: {$challengeName}.";
 
@@ -158,7 +158,7 @@ class ChallengeStartedNotification extends Notification implements ShouldQueue
             ];
         }
 
-        $challengeName = $this->challenge->handler()::NAME;
+        $challengeName = $this->challenge->handler()->notificationName();
         $body = "The next challenge starts now: {$challengeName}.";
 
         if ($sentence = $this->endsAtSentence()) {
