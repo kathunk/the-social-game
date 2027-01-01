@@ -54,6 +54,7 @@ class FarmFormElements implements FormElementProvider
         bool $can_deposit_silo,
         bool $can_build_road,
         array $bridgeable_sides,
+        array $smashable_sides,
         bool $can_build_wall,
         bool $can_build_trap,
         bool $can_build_watchtower,
@@ -353,6 +354,25 @@ class FarmFormElements implements FormElementProvider
                 )
                 ->buttonGroup()
                 ->button('Build bridge '.$bridge_cost, 'buildBridge', ['bridge_side'])
+                ->endGroup();
+        }
+
+        if (count($smashable_sides) > 0) {
+            $smash_cost = str_repeat('💪', 4 - $player_skills['Brute']);
+
+            $form->divider()
+                ->title('Bridge')
+                ->subtitle('Destroy a bridge so that nobody can cross that side of this space.')
+                ->select(
+                    label: 'Bridge to destroy',
+                    property_name: 'smash_side',
+                    options: collect($smashable_sides)->mapWithKeys(fn ($side) => [$side => ucfirst($side)])->toArray(),
+                    validation_rules: 'required|in:'.implode(',', $smashable_sides),
+                    validation_messages: ['required' => 'Side is required', 'in' => 'Side is invalid'],
+                    placeholder: 'Select a side...',
+                )
+                ->buttonGroup()
+                ->button('Destroy bridge '.$smash_cost, 'destroyBridge', ['smash_side'])
                 ->endGroup();
         }
 

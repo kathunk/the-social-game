@@ -192,6 +192,23 @@ class FarmMap extends BaseModifierClass
         return self::addRiver($spaces->toArray(), $river_path);
     }
 
+    public static function removeBridge(array $spaces, int $x, int $y, string $side): array
+    {
+        $step = self::SIDES[$side];
+
+        return collect($spaces)->map(function ($space) use ($x, $y, $side, $step) {
+            if ($space['x-index'] === $x && $space['y-index'] === $y) {
+                $space['bridge_sides'] = array_values(array_diff($space['bridge_sides'], [$side]));
+            }
+
+            if ($space['x-index'] === $x + $step['x'] && $space['y-index'] === $y + $step['y']) {
+                $space['bridge_sides'] = array_values(array_diff($space['bridge_sides'], [$step['opposite']]));
+            }
+
+            return $space;
+        })->toArray();
+    }
+
     /**
      * The river runs along the borders between spaces, so its path is a list of corners:
      * corner [x, y] is the top-left corner of the space at x-index x, y-index y.
@@ -550,6 +567,23 @@ class FarmMap extends BaseModifierClass
     public static function blockedSides(array $space): array
     {
         return array_values(array_diff($space['river_sides'], $space['bridge_sides']));
+    }
+
+    /**
+     * Sides of a space with a bridge that players can destroy. Town bridges are protected.
+     */
+    public static function smashableSides(array $space, array $spaces): array
+    {
+        $town = collect($spaces)->where('type', 'town');
+
+        if ($space['type'] === 'town') {
+            return [];
+        }
+
+        return array_values(array_filter(
+            $space['bridge_sides'],
+            fn ($side) => ! $town->contains(fn ($town_space) => self::sideBetween($space, $town_space) === $side),
+        ));
     }
 
     /**

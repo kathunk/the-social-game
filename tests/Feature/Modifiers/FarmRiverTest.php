@@ -248,3 +248,44 @@ it('destroys bridges touching fertile ashland when the volcano erupts', function
 
     farmDashboard($this, $player)->assertOk();
 });
+
+it('lets a brute destroy any bridge except the ones in town', function () {
+    [$builder, $brute] = startFarmGame($this);
+    [$near, $far, $side] = unbridgedCrossing($this);
+    $skills = farmModifier($this, FarmSkills::key())->id;
+    PlayerUpgradedSkillInFarm::fire(player_id: $builder->id, game_id: $this->game->id, modifier_id: $skills, skill_name: 'Builder', xp_cost: 1);
+
+    placeInFarm($this, $builder, $near);
+    farmDashboard($this, $builder)
+        ->set('round_properties.'.FarmActions::key().'.bridge_side', $side)
+        ->call('callClassAction', 'buildBridge', 'modifier', FarmActions::key())
+        ->assertHasNoErrors()
+        ->assertDontSee('Destroy bridge');
+
+    // the brute comes from the other side of the river
+    placeInFarm($this, $brute, $far);
+    farmDashboard($this, $brute)->assertDontSee('Destroy bridge');
+    PlayerUpgradedSkillInFarm::fire(player_id: $brute->id, game_id: $this->game->id, modifier_id: $skills, skill_name: 'Brute', xp_cost: 1);
+
+    $actions = farmModifier($this, FarmActions::key())->modifier_data[$brute->id]['actions'];
+    $opposite = FarmMap::SIDES[$side]['opposite'];
+
+    farmDashboard($this, $brute)
+        ->assertSee('Destroy bridge')
+        ->set('round_properties.'.FarmActions::key().'.smash_side', $opposite)
+        ->call('callClassAction', 'destroyBridge', 'modifier', FarmActions::key())
+        ->assertHasNoErrors();
+
+    expect(farmModifier($this, FarmActions::key())->modifier_data[$brute->id]['actions'])->toBe($actions - 3);
+    expect(FarmMap::blockedSides(farmSpaceAt($this, $near['x-index'], $near['y-index'])))->toContain($side);
+    expect(FarmMap::blockedSides(farmSpaceAt($this, $far['x-index'], $far['y-index'])))->toContain($opposite);
+
+    // town bridges are safe, both from inside town and from the spaces around it
+    $spaces = farmSpaces($this);
+    $town = $spaces->where('type', 'town');
+    expect($town->every(fn ($s) => FarmMap::smashableSides($s, $spaces->all()) === []))->toBeTrue();
+    expect($spaces->every(fn ($s) => FarmMap::smashableSides($s, $spaces->all()) === []))->toBeTrue();
+
+    placeInFarm($this, $brute, $town->first(fn ($s) => $s['bridge_sides'] !== []));
+    farmDashboard($this, $brute)->assertDontSee('Destroy bridge');
+});

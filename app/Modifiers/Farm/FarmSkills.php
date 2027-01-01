@@ -23,14 +23,15 @@ class FarmSkills extends BaseModifierClass
     const SKILLS = [
         'brute' => [
             'name' => 'Brute',
-            'level_1' => 'Seize and defend Silos and Fields',
+            'level_1' => 'Seize and defend Silos and Fields, and destroy Bridges',
             'level_2' => '+2 Seize and defense of structures, and spend fewer actions to seize',
             'level_3' => '+3 Seize and defense of structures, and spend fewer actions to seize',
             'long_description' => "You are strong, and make all of your teammates more powerful. 
                 Each of them gains special actions when on a space with you. You can seize and defend 
                 Silos and Fields. Currently you have +1 Attack and Defense. By standing on a space with 
                 one of your team's structures, you passively add to its defense. In order to seize an 
-                opponent's structure, you must have more Attack than it has defense. You also have some 
+                opponent's structure, you must have more Attack than it has defense. You can destroy any bridge 
+                next to your space, except in town. You also have some 
                 special collaborative abilities. If you and an ally Thief are on a space with an oppoenent's 
                 field, you may burn it.",
         ],
