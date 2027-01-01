@@ -24,6 +24,8 @@ Route::get('/', function () {
     return view('welcome');
 })->name('dashboard');
 
+Route::redirect('/marketing-page', '/dashboard');
+
 Route::get('/laracon', [LaraconRedirectController::class, 'handle'])
     ->name('laracon.shortcut');
 
