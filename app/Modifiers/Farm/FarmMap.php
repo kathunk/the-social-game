@@ -319,18 +319,10 @@ class FarmMap extends BaseModifierClass
 
     public function frontendComponent(Player $player): array
     {
-        // dd([
-        //     // 'volcano' => collect($this->modifier->modifier_data)->filter(fn ($space) => $space['type'] === 'volcano')->first(),
-        //     // 'tunnel' => collect($this->modifier->modifier_data)->filter(fn ($space) => $space['type'] === 'tunnel')->first(),
-        //     'town' => collect($this->modifier->modifier_data)->filter(fn ($space) => $space['type'] === 'town'),
-        //     // 'stash' => collect($this->modifier->modifier_data)->filter(fn ($space) => $space['stash_status']['player_owner_id'] === null && $space['stash_status']['amount'] > 0)->first(),
-        // ]);
-
         if ($player->team_id === null) {
             return [];
         }
 
-        $actions = $this->playerActions($player);
         $player_space = $this->playerSpace($player);
         $accessible_spaces = $this->accessibleSpaces($player, $this->modifier->modifier_data, $player_space);
         $player_skills = $this->playerSkills($player);
@@ -339,10 +331,10 @@ class FarmMap extends BaseModifierClass
             ->farmMap(
                 spaces: $this->currentSpaces(),
                 player: $player,
-                actions: $actions,
                 player_space: $player_space,
                 accessible_spaces: $accessible_spaces,
                 scoutable_spaces: $this->scoutableSpaces($player_space, $player_skills),
+                hud: $this->hud($player),
             )
             ->build();
     }
@@ -582,9 +574,27 @@ class FarmMap extends BaseModifierClass
         ) ?: null;
     }
 
-    public function playerActions(Player $player)
+    /**
+     * What the player is carrying, which is always shown above the map.
+     */
+    protected function hud(Player $player): array
     {
-        return $this->modifier->game->modifiers->firstWhere('class_key', FarmActions::key())->handler()->playerActions($player)['actions'];
+        $farm_actions = $this->modifier->game->modifiers->firstWhere('class_key', FarmActions::key())->handler();
+        $farm_skills = $this->modifier->game->modifiers->firstWhere('class_key', FarmSkills::key());
+        $player_actions = $farm_actions->playerActions($player);
+
+        return [
+            'actions' => $player_actions['actions'],
+            'limit' => $player_actions['action_limit'],
+            'per_round' => $player_actions['actions_gained_per_round'],
+            'next_action_at' => $farm_actions->nextActionAt($player_actions)?->getTimestampMs(),
+            'seconds_per_action' => $farm_actions->secondsPerAction($player_actions),
+            'grain' => $player_actions['grain'],
+            'flour' => $player_actions['flour'],
+            'capacity' => $player_actions['grain_capacity'],
+            'xp' => $farm_skills->handler()->xp($player),
+            'skills_url' => route('games.mods', ['game' => $player->game_id, 'modifier' => $farm_skills->id]),
+        ];
     }
 
     public function playerSpace(Player $player)

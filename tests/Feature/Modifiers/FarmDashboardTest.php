@@ -47,7 +47,7 @@ it('lets a player create a team, see the map, and move', function () {
 
     Livewire::actingAs($player->user->fresh())->test(GameDashboard::class, ['game' => $this->game->fresh()])
         ->assertSee('Grain sack')
-        ->assertSee('Your Position')
+        ->assertSee('You are here')
         ->set('round_properties.'.FarmMap::key().'.selected_space', $destination)
         ->assertSee('Move')
         ->call('callClassAction', 'move', 'modifier', FarmMap::key())

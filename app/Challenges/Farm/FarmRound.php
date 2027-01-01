@@ -91,26 +91,24 @@ class FarmRound extends BaseChallengeClass
         $npc = $this->playerSpace($player)['npc'] ?? null;
         $has_paid = in_array($player->id, $this->challenge->challenge_data['informed_player_ids']);
 
+        $price_tile = fn ($good) => $actions[$good] < self::NEWS_PRICE[$good] ? [] : [[
+            'action' => 'buyNewsWith'.ucfirst($good),
+            'label' => 'Pay '.self::NEWS_PRICE[$good].' '.$good,
+            'image' => $good === 'grain' ? 'field-ripe' : 'mill',
+        ]];
+
         return $this->form()->title('Round '.$this->challenge->round_number)
-            ->when(! $is_final_round, fn ($form) => $form->subtitle('You will gain '.$actions['actions_gained_per_round'].' actions over the course of this round, but you can only hold up to '.$actions['action_limit'].' at a time.'))
             ->when($is_final_round, fn ($form) => $form->subtitle('This is the final round. Good luck.'))
-            ->when(! in_array($npc, ['crier', 'gossip']), fn ($form) => $form->subtitle('📣 The town crier is out in the countryside with news about this round. His companion in town knows more.'))
-            ->when($npc === 'crier', fn ($form) => $form->divider()
-                ->title('📣 The town crier')
-                ->subtitle('"Hear ye! '.$this->news().'"')
+            ->when(! in_array($npc, ['crier', 'gossip']), fn ($form) => $form->farmSpeech('leader-gray', 'Have you heard?', 'The town crier is out in the countryside with news about this round. His companion in town knows more.'))
+            ->when($npc === 'crier', fn ($form) => $form
+                ->farmSpeech('leader-gray', '📣 The town crier', '"Hear ye! '.$this->news().'"')
                 ->when(true, fn ($form) => $this->addNewsMoment($form)))
-            ->when($npc === 'gossip', fn ($form) => $form->divider()
-                ->title('The crier\'s companion')
-                ->when($has_paid, function ($form) {
-                    $form->subtitle('"As I told you: '.$this->news().'"');
-                    $this->addNewsMoment($form);
-                })
-                ->when(! $has_paid, fn ($form) => $form
-                    ->subtitle('"Something special is going on this round, and I\'ll tell you what it is for '.$this->newsPriceDescription().'. Or you can find my friend the town crier, who tells everyone for free. He is somewhere in '.$this->challenge->challenge_data['crier_hint'].'."')
-                    ->buttonGroup()
-                    ->when($actions['grain'] >= self::NEWS_PRICE['grain'], fn ($form) => $form->button('Pay '.self::NEWS_PRICE['grain'].' grain', 'buyNewsWithGrain'))
-                    ->when($actions['flour'] >= self::NEWS_PRICE['flour'], fn ($form) => $form->button('Pay '.self::NEWS_PRICE['flour'].' flour', 'buyNewsWithFlour'))
-                    ->endGroup()))
+            ->when($npc === 'gossip' && $has_paid, fn ($form) => $form
+                ->farmSpeech('player-gray', 'The crier\'s companion', '"As I told you: '.$this->news().'"')
+                ->when(true, fn ($form) => $this->addNewsMoment($form)))
+            ->when($npc === 'gossip' && ! $has_paid, fn ($form) => $form
+                ->farmSpeech('player-gray', 'The crier\'s companion', '"Something special is going on this round, and I\'ll tell you what it is for '.$this->newsPriceDescription().'. Or you can find my friend the town crier, who tells everyone for free. He is somewhere in '.$this->challenge->challenge_data['crier_hint'].'."')
+                ->farmTiles([...$price_tile('grain'), ...$price_tile('flour')], static::key(), 'challenge'))
             ->build();
     }
 

@@ -97,7 +97,7 @@ it('refills actions continuously, up to the cap', function () {
 
     ($this->dashboard)()
         ->assertSeeInOrder(['Actions available:', '10', '/ 20', 'Next action in'])
-        ->assertSee('You will gain 25 actions over the course of this round');
+        ->assertSee('You gain 25 actions over the course of each round');
 
     $this->travel(119)->seconds();
     expect(($this->actions)())->toBe(10);

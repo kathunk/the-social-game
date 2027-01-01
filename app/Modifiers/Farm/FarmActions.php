@@ -105,14 +105,10 @@ class FarmActions extends BaseModifierClass
         return $this->form()
             ->farmActions(
                 player_actions: $player_actions,
-                next_action_at: $this->nextActionAt($player_actions),
                 field_ripens_at: $this->momentOf($player_space['field_status']['ripens_at'] ?? null),
                 field_rots_at: $this->momentOf($player_space['field_status']['rots_at'] ?? null),
-                seconds_per_action: $this->secondsPerAction($player_actions),
-                xp: $this->modifier->game->modifiers->firstWhere('class_key', FarmSkills::key())->handler()->xp($player),
                 player_space: $player_space,
                 player_skills: $player_skills,
-                farm_map: $this->farmMap()->handler()->currentSpaces(),
                 teams_modifier_data: $this->farmTeams()->modifier_data,
                 can_plant_field: $this->canPlantField($player, $player_skills, $player_space, $ally_skills),
                 can_harvest_field: $this->canHarvestField($player, $player_space, $player_actions, $player_skills, $ally_skills),

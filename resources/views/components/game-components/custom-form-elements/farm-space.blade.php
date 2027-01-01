@@ -105,7 +105,7 @@
     role="img"
     aria-label="{{ $label }}"
     data-farm-space="{{ $type }}"
-    class="w-full max-w-lg h-auto mx-auto border border-gray-300 rounded-lg"
+    class="block h-auto w-full"
 >
     <defs>
         <pattern id="farm-ground" width="250" height="250" patternUnits="userSpaceOnUse">
@@ -197,7 +197,7 @@
     @if ($space['mill_exists'])
         <g data-farm="mill">
             <image href="{{ $art('mill') }}" x="630" y="150" width="160" height="291" />
-            <image href="{{ $art('mill-blades') }}" x="600" y="140" width="220" height="220" />
+            <image class="farm-blades" href="{{ $art('mill-blades') }}" x="600" y="140" width="220" height="220" />
         </g>
     @endif
 

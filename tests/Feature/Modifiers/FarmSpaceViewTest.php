@@ -2,6 +2,7 @@
 
 use App\Challenges\Farm\FarmRound;
 use App\Livewire\GameDashboard;
+use App\Livewire\SecretsPage;
 use App\Modifiers\Farm\FarmActions;
 use App\Modifiers\Farm\FarmMap;
 use App\Modifiers\Farm\FarmSkills;
@@ -102,3 +103,34 @@ it('draws every kind of terrain with images that exist', function (string $type)
         expect(file_exists(public_path($image)))->toBeTrue("{$image} is missing");
     }
 })->with(['grass', 'desert', 'swamp', 'mountain', 'volcano', 'fertile_ashland', 'tunnel', 'town']);
+
+it('never sends the browser anything that the player has not discovered', function () {
+    $page = ($this->look)(['stash_status' => ['player_owner_id' => $this->rival->id, 'amount' => 7, 'flour' => 0]]);
+    $sent = json_encode($page->get('modifier_components'));
+
+    foreach (['stash_status', 'erupts_at', 'visited_by_player_ids', '"history"'] as $secret) {
+        expect($sent)->not->toContain($secret);
+    }
+
+    // the player has only been to town, and can see 1 space away
+    $cells = collect($page->get('modifier_components')[FarmMap::key()]['elements'][0]['cells'])->keyBy('label');
+    expect($cells['B1']['type'])->not->toBeNull();
+    expect($cells['J20'])->type->toBeNull()->details->toBe([]);
+});
+
+it('offers skills that the player can afford, and locks the rest after two', function () {
+    $skills = $this->game->fresh()->modifiers->firstWhere('class_key', FarmSkills::key());
+    $page = fn () => Livewire::actingAs($this->viewer->user->fresh())
+        ->test(SecretsPage::class, ['game' => $this->game->fresh(), 'modifier' => $skills->fresh()]);
+
+    foreach (['Farmer', 'Scout'] as $skill) {
+        $page()
+            ->assertDontSee('Locked')
+            ->set('round_properties.'.FarmSkills::key().'.selected_skill_to_upgrade', $skill)
+            ->call('callClassAction', 'upgradeSkill', 'modifier', FarmSkills::key(), ['elements' => [['type' => 'button', 'action' => 'upgradeSkill']]])
+            ->assertHasNoErrors();
+    }
+
+    expect($skills->fresh()->modifier_data[$this->viewer->id]['skills'])->toMatchArray(['Farmer' => 1, 'Scout' => 1, 'Thief' => 0]);
+    $page()->assertSee('Current XP: 0')->assertSee('Locked')->assertSee('3 XP')->assertDontSee('Learn');
+});

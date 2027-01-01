@@ -27,6 +27,14 @@ class FarmTeams extends BaseModifierClass
 
     const TYPE = 'team';
 
+    const ADJECTIVES = [
+        'Adamant', 'Adroit', 'Amatory', 'Animistic', 'Antic', 'Arcadian', 'Baleful', 'Bellicose', 'Bilious', 'Boorish', 'Calamitous', 'Caustic', 'Cerulean', 'Comely', 'Concomitant', 'Contumacious', 'Corpulent', 'Crapulous', 'Defamatory', 'Didactic', 'Dilatory', 'Dowdy', 'Efficacious', 'Effulgent', 'Egregious', 'Endemic', 'Equanimous', 'Execrable', 'Fastidious', 'Feckless', 'Fecund', 'Friable', 'Fulsome', 'Garrulous', 'Guileless', 'Gustatory', 'Heuristic', 'Histrionic', 'Hubristic', 'Incendiary', 'Insidious', 'Insolent', 'Intransigent', 'Inveterate', 'Invidious', 'Irksome', 'Jejune', 'Jocular', 'Judicious', 'Lachrymose', 'Limpid', 'Loquacious', 'Luminous', 'Mannered', 'Mendacious', 'Meretricious', 'Minatory', 'Mordant', 'Munificent', 'Nefarious', 'Noxious', 'Obtuse', 'Parsimonious', 'Pendulous', 'Pernicious', 'Pervasive', 'Petulant', 'Platitudinous', 'Precipitate', 'Propitious', 'Puckish', 'Querulous', 'Quiescent', 'Rebarbative', 'Recalcitrant', 'Redolent', 'Rhadamanthine', 'Risible', 'Ruminative', 'Sagacious', 'Salubrious', 'Sartorial', 'Sclerotic', 'Serpentine', 'Spasmodic', 'Strident', 'Taciturn', 'Tenacious', 'Tremulous', 'Trenchant', 'Turbulent', 'Turgid', 'Ubiquitous', 'Uxorious', 'Verdant', 'Voluble', 'Voracious', 'Wheedling', 'Withering', 'Zealous',
+    ];
+
+    const NOUNS = [
+        'Bagpipes', 'Baboons', 'Bananapeels', 'Beanbags', 'Bellybuttons', 'Boomerangs', 'Burritos', 'Cabbagepatches', 'Cantalords', 'Cantaloupes', 'Cantankerbots', 'Cheeseboards', 'Clamdiggers', 'Cobwebs', 'Corkscrews', 'Crumpets', 'Cucumbers', 'Cummerbunds', 'Cupholders', 'Dingbats', 'Dinguses', 'Doilies', 'Doorknobs', 'Dustbunnies', 'Eggplants', 'Ferrets', 'Flipflops', 'Gazebos', 'Gargoyles', 'Goblets', 'Gobstoppers', 'Goobers', 'Grackles', 'Grapefruits', 'Gumballs', 'Gumdrops', 'Haversacks', 'Hedgehogs', 'Hooligans', 'Jackalopes', 'Jellybeans', 'Koozies', 'Kumquats', 'Marionettes', 'Marmosets', 'Meatballs', 'Meatloaves', 'Monocles', 'Mopeds', 'Mousetraps', 'Muffintops', 'Mudpies', 'Nachos', 'Napkinrings', 'Pajamas', 'Pancakelords', 'Pincushions', 'Plums', 'Platypuses', 'Plungers', 'Pogoers', 'Poptarts', 'Poodles', 'Porcupines', 'Poundcakes', 'Puddleducks', 'Puffballs', 'Pumperdoodles', 'Pumpernickels', 'Pretzels', 'Shenanigans', 'Shoeboxes', 'Shoelaces', 'Slinkies', 'Skedaddlers', 'Skunks', 'Snickerdoodles', 'Snorkels', 'Spatulas', 'Sporks', 'Sprinklers', 'Suitcases', 'Taterlings', 'Thumbtacks', 'Toadstools', 'Toasters', 'Toothbrushes', 'Toothpicks', 'Trampolines', 'Turnips', 'Turntables', 'Turtlenecks', 'Typewriters', 'Wafflebirds', 'Wafflecones', 'Wafflesticks', 'Weaselsnouts', 'Weenies', 'Whirligigs', 'Wombats', 'Yoyos', 'Zucchinis',
+    ];
+
     public static function key(): string
     {
         return 'farm_teams';
@@ -63,62 +71,20 @@ class FarmTeams extends BaseModifierClass
             return $this->form()
                 ->title('Create team')
                 ->subtitle('You are a lone wolf. Create a team to continue.')
-                ->select(
-                    label: 'Adjective',
-                    property_name: 'adjective',
-                    options: [
-                        'Adamant' => 'Adamant', 'Adroit' => 'Adroit', 'Amatory' => 'Amatory', 'Animistic' => 'Animistic', 'Antic' => 'Antic', 'Arcadian' => 'Arcadian', 'Baleful' => 'Baleful', 'Bellicose' => 'Bellicose', 'Bilious' => 'Bilious', 'Boorish' => 'Boorish', 'Calamitous' => 'Calamitous', 'Caustic' => 'Caustic', 'Cerulean' => 'Cerulean', 'Comely' => 'Comely', 'Concomitant' => 'Concomitant', 'Contumacious' => 'Contumacious', 'Corpulent' => 'Corpulent', 'Crapulous' => 'Crapulous', 'Defamatory' => 'Defamatory', 'Didactic' => 'Didactic', 'Dilatory' => 'Dilatory', 'Dowdy' => 'Dowdy', 'Efficacious' => 'Efficacious', 'Effulgent' => 'Effulgent', 'Egregious' => 'Egregious', 'Endemic' => 'Endemic', 'Equanimous' => 'Equanimous', 'Execrable' => 'Execrable', 'Fastidious' => 'Fastidious', 'Feckless' => 'Feckless', 'Fecund' => 'Fecund', 'Friable' => 'Friable', 'Fulsome' => 'Fulsome', 'Garrulous' => 'Garrulous', 'Guileless' => 'Guileless', 'Gustatory' => 'Gustatory', 'Heuristic' => 'Heuristic', 'Histrionic' => 'Histrionic', 'Hubristic' => 'Hubristic', 'Incendiary' => 'Incendiary', 'Insidious' => 'Insidious', 'Insolent' => 'Insolent', 'Intransigent' => 'Intransigent', 'Inveterate' => 'Inveterate', 'Invidious' => 'Invidious', 'Irksome' => 'Irksome', 'Jejune' => 'Jejune', 'Jocular' => 'Jocular', 'Judicious' => 'Judicious', 'Lachrymose' => 'Lachrymose', 'Limpid' => 'Limpid', 'Loquacious' => 'Loquacious', 'Luminous' => 'Luminous', 'Mannered' => 'Mannered', 'Mendacious' => 'Mendacious', 'Meretricious' => 'Meretricious', 'Minatory' => 'Minatory', 'Mordant' => 'Mordant', 'Munificent' => 'Munificent', 'Nefarious' => 'Nefarious', 'Noxious' => 'Noxious', 'Obtuse' => 'Obtuse', 'Parsimonious' => 'Parsimonious', 'Pendulous' => 'Pendulous', 'Pernicious' => 'Pernicious', 'Pervasive' => 'Pervasive', 'Petulant' => 'Petulant', 'Platitudinous' => 'Platitudinous', 'Precipitate' => 'Precipitate', 'Propitious' => 'Propitious', 'Puckish' => 'Puckish', 'Querulous' => 'Querulous', 'Quiescent' => 'Quiescent', 'Rebarbative' => 'Rebarbative', 'Recalcitrant' => 'Recalcitrant', 'Redolent' => 'Redolent', 'Rhadamanthine' => 'Rhadamanthine', 'Risible' => 'Risible', 'Ruminative' => 'Ruminative', 'Sagacious' => 'Sagacious', 'Salubrious' => 'Salubrious', 'Sartorial' => 'Sartorial', 'Sclerotic' => 'Sclerotic', 'Serpentine' => 'Serpentine', 'Spasmodic' => 'Spasmodic', 'Strident' => 'Strident', 'Taciturn' => 'Taciturn', 'Tenacious' => 'Tenacious', 'Tremulous' => 'Tremulous', 'Trenchant' => 'Trenchant', 'Turbulent' => 'Turbulent', 'Turgid' => 'Turgid', 'Ubiquitous' => 'Ubiquitous', 'Uxorious' => 'Uxorious', 'Verdant' => 'Verdant', 'Voluble' => 'Voluble', 'Voracious' => 'Voracious', 'Wheedling' => 'Wheedling', 'Withering' => 'Withering', 'Zealous' => 'Zealous',
-                    ],
-                    placeholder: 'Select an adjective...',
-                    validation_rules: 'required|min:1',
-                    validation_messages: [
-                        'required' => 'Must select a team',
-                        'min' => 'Must select an adjective',
-                    ],
-                )
-                ->select(
-                    label: 'Noun',
-                    property_name: 'noun',
-                    options: [
-                        'Bagpipes' => 'Bagpipes', 'Baboons' => 'Baboons', 'Bananapeels' => 'Bananapeels', 'Beanbags' => 'Beanbags', 'Bellybuttons' => 'Bellybuttons', 'Boomerangs' => 'Boomerangs', 'Burritos' => 'Burritos', 'Cabbagepatches' => 'Cabbagepatches', 'Cantalords' => 'Cantalords', 'Cantaloupes' => 'Cantaloupes', 'Cantankerbots' => 'Cantankerbots', 'Cheeseboards' => 'Cheeseboards', 'Clamdiggers' => 'Clamdiggers', 'Cobwebs' => 'Cobwebs', 'Corkscrews' => 'Corkscrews', 'Crumpets' => 'Crumpets', 'Cucumbers' => 'Cucumbers', 'Cummerbunds' => 'Cummerbunds', 'Cupholders' => 'Cupholders', 'Dingbats' => 'Dingbats', 'Dinguses' => 'Dinguses', 'Doilies' => 'Doilies', 'Doorknobs' => 'Doorknobs', 'Dustbunnies' => 'Dustbunnies', 'Eggplants' => 'Eggplants', 'Ferrets' => 'Ferrets', 'Flipflops' => 'Flipflops', 'Gazebos' => 'Gazebos', 'Gargoyles' => 'Gargoyles', 'Goblets' => 'Goblets', 'Gobstoppers' => 'Gobstoppers', 'Goobers' => 'Goobers', 'Grackles' => 'Grackles', 'Grapefruits' => 'Grapefruits', 'Gumballs' => 'Gumballs', 'Gumdrops' => 'Gumdrops', 'Haversacks' => 'Haversacks', 'Hedgehogs' => 'Hedgehogs', 'Hooligans' => 'Hooligans', 'Jackalopes' => 'Jackalopes', 'Jellybeans' => 'Jellybeans', 'Koozies' => 'Koozies', 'Kumquats' => 'Kumquats', 'Marionettes' => 'Marionettes', 'Marmosets' => 'Marmosets', 'Meatballs' => 'Meatballs', 'Meatloaves' => 'Meatloaves', 'Monocles' => 'Monocles', 'Mopeds' => 'Mopeds', 'Mousetraps' => 'Mousetraps', 'Muffintops' => 'Muffintops', 'Mudpies' => 'Mudpies', 'Nachos' => 'Nachos', 'Napkinrings' => 'Napkinrings', 'Pajamas' => 'Pajamas', 'Pancakelords' => 'Pancakelords', 'Pincushions' => 'Pincushions', 'Plums' => 'Plums', 'Platypuses' => 'Platypuses', 'Plungers' => 'Plungers', 'Pogoers' => 'Pogoers', 'Poptarts' => 'Poptarts', 'Poodles' => 'Poodles', 'Porcupines' => 'Porcupines', 'Poundcakes' => 'Poundcakes', 'Puddleducks' => 'Puddleducks', 'Puffballs' => 'Puffballs', 'Pumperdoodles' => 'Pumperdoodles', 'Pumpernickels' => 'Pumpernickels', 'Pretzels' => 'Pretzels', 'Shenanigans' => 'Shenanigans', 'Shoeboxes' => 'Shoeboxes', 'Shoelaces' => 'Shoelaces', 'Slinkies' => 'Slinkies', 'Skedaddlers' => 'Skedaddlers', 'Skunks' => 'Skunks', 'Snickerdoodles' => 'Snickerdoodles', 'Snorkels' => 'Snorkels', 'Spatulas' => 'Spatulas', 'Sporks' => 'Sporks', 'Sprinklers' => 'Sprinklers', 'Suitcases' => 'Suitcases', 'Taterlings' => 'Taterlings', 'Thumbtacks' => 'Thumbtacks', 'Toadstools' => 'Toadstools', 'Toasters' => 'Toasters', 'Toothbrushes' => 'Toothbrushes', 'Toothpicks' => 'Toothpicks', 'Trampolines' => 'Trampolines', 'Turnips' => 'Turnips', 'Turntables' => 'Turntables', 'Turtlenecks' => 'Turtlenecks', 'Typewriters' => 'Typewriters', 'Wafflebirds' => 'Wafflebirds', 'Wafflecones' => 'Wafflecones', 'Wafflesticks' => 'Wafflesticks', 'Weaselsnouts' => 'Weaselsnouts', 'Weenies' => 'Weenies', 'Whirligigs' => 'Whirligigs', 'Wombats' => 'Wombats', 'Yoyos' => 'Yoyos', 'Zucchinis' => 'Zucchinis',
-                    ],
-                    placeholder: 'Select a noun...',
-                    validation_rules: 'required|min:1',
-                    validation_messages: [
-                        'required' => 'Must select a team',
-                        'min' => 'Must select a noun',
-                    ],
-                )
-                ->buttonGroup()
-                ->button('Create team', 'createTeam')
-                ->endGroup()
+                ->farmTeamName(self::ADJECTIVES, self::NOUNS)
                 ->build();
         }
 
-        $form = $this->form()->title($player->team->name);
-
-        if ($this->rivalLeadersOnSpace($player)->isNotEmpty()) {
-            $form
-                ->subtitle('A rival leader is on your space. You may request to join their team')
-                ->divider();
-        }
-
-        if ($this->outstandingRequesters($player)->isNotEmpty()) {
-            $form
-                ->subtitle('Players are requesting to join your team.')
-                ->divider();
-        }
-
-        if ($this->subjectsOnSpace($player)->isNotEmpty()) {
-            $form
-                ->subtitle('Teammates are on your space. You may boot them from your team.')
-                ->divider();
-        }
-
-        return $form
-            ->buttonGroup()
-            ->button('Manage team', 'seeTeams')
-            ->endGroup()
+        return $this->form()
+            ->farmTeamBanner(
+                name: $player->team->name,
+                notices: array_values(array_filter([
+                    $this->outstandingRequesters($player)->isNotEmpty() ? '✋ Players are requesting to join your team.' : null,
+                    $this->rivalLeadersOnSpace($player)->isNotEmpty() ? '👑 A rival leader is on your space. You may request to join their team.' : null,
+                    $this->subjectsOnSpace($player)->isNotEmpty() ? '🥾 Teammates are on your space. You may boot them from your team.' : null,
+                ])),
+                class_key: self::key(),
+            )
             ->build();
     }
 

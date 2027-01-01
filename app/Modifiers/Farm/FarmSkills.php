@@ -23,11 +23,14 @@ class FarmSkills extends BaseModifierClass
 
     const TOTAL_XP_FOR_LEVEL = [0 => 0, 1 => 1, 2 => 4, 3 => 9];
 
+    const MAX_SKILLS = 2;
+
     const TYPE = 'team';
 
     const SKILLS = [
         'brute' => [
             'name' => 'Brute',
+            'image' => 'rocks',
             'level_1' => 'Seize and defend Silos and Fields, and destroy Bridges',
             'level_2' => '+2 Seize and defense of structures, and spend fewer actions to seize',
             'level_3' => '+3 Seize and defense of structures, and spend fewer actions to seize',
@@ -42,6 +45,7 @@ class FarmSkills extends BaseModifierClass
         ],
         'builder' => [
             'name' => 'Builder',
+            'image' => 'house',
             'level_1' => 'Build Bridges, Mills, Roads, Silos, Watchtowers, and Traps',
             'level_2' => 'Build larger Silos, and spend fewer actions to build',
             'level_3' => 'Build larger Silos, and spend fewer actions to build',
@@ -56,6 +60,7 @@ class FarmSkills extends BaseModifierClass
         ],
         'farmer' => [
             'name' => 'Farmer',
+            'image' => 'field-ripe',
             'level_1' => 'Plant Fields, and spend fewer actions to harvest',
             'level_2' => 'Plant more bountiful Fields, and spend fewer actions to plant and harvest',
             'level_3' => 'Plant more bountiful Fields, and spend fewer actions to plant and harvest',
@@ -66,6 +71,7 @@ class FarmSkills extends BaseModifierClass
         ],
         'scout' => [
             'name' => 'Scout',
+            'image' => 'watchtower',
             'level_1' => 'Inspect up to 2 spaces away, and see recent history of your space.',
             'level_2' => 'Inspect up to 3 spaces away, and see more history of your space.',
             'level_3' => 'Spot hidden caches of grain. Inspect up to 4 spaces away, and see all history of your space.',
@@ -75,6 +81,7 @@ class FarmSkills extends BaseModifierClass
         ],
         'thief' => [
             'name' => 'Thief',
+            'image' => 'player-gray',
             'level_1' => 'Pickpocket opponents, and withdraw from unattended opposing silos.',
             'level_2' => 'Spend fewer actions to withdraw from unattended opposing silos.',
             'level_3' => 'Spend fewer actions to withdraw from unattended opposing silos.',
@@ -106,54 +113,10 @@ class FarmSkills extends BaseModifierClass
 
     public function frontendComponentForDedicatedPage(Player $player): array
     {
-        $affordable_skills = $this->affordableSkills($player);
-        $xp = $this->xp($player);
-
-        $form = $this->form()
-            ->title(
-                'Current XP: '.$xp['available'],
-            )
-            ->subtitle(
-                'You gain 1 XP for every '.self::ACTIONS_PER_XP.' actions you spend. You have spent '.$xp['progress'].' of '.self::ACTIONS_PER_XP.' towards the next one.',
-            )
-            ->subtitle(
-                'Spend XP to upgrade your skills. You can only upgrade 2 different skills. Once you have begun upgrading those skills, all other skills will be disabled for you.',
-            )
-            ->divider()
-            ->when(count($affordable_skills) > 0, function ($form) use ($affordable_skills) {
-                $form->radioGroup(
-                    label: 'Skills',
-                    property_name: 'selected_skill_to_upgrade',
-                    options: $affordable_skills,
-                    validation_rules: 'required|exists:skills,id',
-                    validation_messages: [
-                        'required' => 'Must select a skill',
-                        'exists' => 'Must select a valid skill',
-                    ],
-                )
-                    ->buttonGroup()
-                    ->button('Upgrade skill', 'upgradeSkill')
-                    ->endGroup();
-            })
-            ->when(count($affordable_skills) === 0, function ($form) {
-                $form->subtitle('You have upgraded as much as possible. Now get back to work!');
-            });
-
-        $skills = $this->skillLevels($player);
-
-        foreach ($skills as $skill_name => $skill_level) {
-            $lower_case = Str::snake($skill_name);
-
-            if ($skill_level === 0) {
-                continue;
-            }
-
-            $form->divider()
-                ->title(self::SKILLS[$lower_case]['name'])
-                ->subtitle(self::SKILLS[$lower_case]['long_description']);
-        }
-
-        return $form->build();
+        return $this->form()
+            ->title('Current XP: '.$this->xp($player)['available'])
+            ->farmSkills($this->skillTrees($player), $this->xp($player))
+            ->build();
     }
 
     public function seeUpgrades(Player $player, array $params)
@@ -224,40 +187,34 @@ class FarmSkills extends BaseModifierClass
         return $this->modifier->modifier_data[$player->id]['skills'];
     }
 
-    public function affordableSkills(Player $player)
+    /**
+     * Every skill, with how far the player has come and what they could do next.
+     */
+    public function skillTrees(Player $player): array
     {
-        $buying_power = $this->xp($player)['available'];
-        $skills = $this->skillLevels($player);
-
-        $existing_skills = collect($skills)->filter(fn ($level) => $level > 0)->keys()->toArray();
+        $xp = $this->xp($player)['available'];
+        $levels = $this->skillLevels($player);
+        $has_chosen_both = collect($levels)->filter()->count() === self::MAX_SKILLS;
 
         return collect(self::SKILLS)
-            ->map(function ($skill) use ($skills, $buying_power, $existing_skills) {
-                $existing_level = $skills[$skill['name']];
-
-                if ($existing_level === 3) {
-                    return [];
-                }
-
-                if (count($existing_skills) === 2 && $existing_level === 0) {
-                    return [];
-                }
-
-                $cost = match ($existing_level) {
-                    0 => 1,
-                    1 => 3,
-                    2 => 5,
-                };
-                $level_label = $existing_level === 0 ? '' : ' +'.$existing_level;
+            ->map(function ($skill) use ($xp, $levels, $has_chosen_both) {
+                $level = $levels[$skill['name']];
+                $is_locked = $level === 0 && $has_chosen_both;
+                $cost = $level === 3 || $is_locked ? null : self::TOTAL_XP_FOR_LEVEL[$level + 1] - self::TOTAL_XP_FOR_LEVEL[$level];
 
                 return [
-                    'label' => $skill['name'].$level_label,
-                    'value' => $skill['name'],
-                    'description' => $skill['level_'.$existing_level + 1].' (cost: '.$cost.' XP)',
-                    'disabled' => ($buying_power < $cost),
+                    'name' => $skill['name'],
+                    'image' => $skill['image'],
+                    'level' => $level,
+                    'is_locked' => $is_locked,
+                    'cost' => $cost,
+                    'can_upgrade' => $cost !== null && $xp >= $cost,
+                    'levels' => [1 => $skill['level_1'], 2 => $skill['level_2'], 3 => $skill['level_3']],
+                    'description' => Str::squish($skill['long_description']),
                 ];
             })
-            ->filter()
+            // the player's own skills come first, and the ones they can't learn come last
+            ->sortBy(fn ($skill) => $skill['is_locked'] ? 2 : ($skill['level'] > 0 ? 0 : 1))
             ->values()
             ->toArray();
     }
