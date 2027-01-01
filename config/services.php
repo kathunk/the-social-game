@@ -81,4 +81,8 @@ return [
     'stats_api' => [
         'secret' => env('STATS_API_SECRET'),
     ],
+
+    'debug_api' => [
+        'secret' => env('DEBUG_API_SECRET'),
+    ],
 ];
