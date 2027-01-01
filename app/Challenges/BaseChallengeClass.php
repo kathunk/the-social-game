@@ -62,6 +62,14 @@ abstract class BaseChallengeClass
         return [];
     }
 
+    /**
+     * What notifications call this challenge when it starts. Override it if the name would give something away.
+     */
+    public function notificationName(): string
+    {
+        return static::NAME;
+    }
+
     public function playerCanSwapTeams(
         ?Player $player = null,
         ?PlayerState $player_state = null

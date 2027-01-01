@@ -11,7 +11,7 @@ The challenge ends {{ $challenge->ends_at->diffForHumans() }}.
 @else
 # A new challenge has begun!
 
-The next challenge starts now: {{ $challenge->handler()::NAME }}.@if ($challenge->ends_at) The challenge ends {{ $challenge->ends_at->diffForHumans() }}.@endif
+The next challenge starts now: {{ $challenge->handler()->notificationName() }}.@if ($challenge->ends_at) The challenge ends {{ $challenge->ends_at->diffForHumans() }}.@endif
 @endif
 
 @component('mail::button', ['url' => route('game-dashboard', ['game' => $game])])

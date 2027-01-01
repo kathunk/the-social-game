@@ -4,8 +4,7 @@ namespace App\Challenges\Farm;
 
 class FarmDayOfRest extends FarmRound
 {
-    // round notifications include this name, so it must not hint at the mission
-    const NAME = 'Farm round C';
+    const NAME = 'The Day of Rest';
 
     const DESCRIPTION = 'The merchant is closed this round.';
 

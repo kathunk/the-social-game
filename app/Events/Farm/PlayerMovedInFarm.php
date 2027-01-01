@@ -83,6 +83,13 @@ class PlayerMovedInFarm extends Event
 
         $player_team_id = $this->state(PlayerState::class)->team_id;
 
+        // look around before leaving too, in case they leveled up or built a watchtower since they got here
+        $scout_level = $this->skillLevel($game, 'Scout');
+
+        foreach ([$this->origin_space, $this->destination_space] as $seen_from) {
+            $map_state->modifier_data = FarmMap::markSeenFrom($map_state->modifier_data, $seen_from, $this->player_id, $scout_level);
+        }
+
         $map_state->modifier_data = collect($map_state->modifier_data)->map(function ($space) use ($player_team_id) {
             if ($space['x-index'] === $this->destination_space['x-index'] && $space['y-index'] === $this->destination_space['y-index']) {
                 $space['player_ids'][] = $this->player_id;

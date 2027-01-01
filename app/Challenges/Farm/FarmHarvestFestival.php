@@ -6,8 +6,7 @@ use App\Modifiers\Farm\FarmActions;
 
 class FarmHarvestFestival extends FarmRound
 {
-    // round notifications include this name, so it must not hint at the mission
-    const NAME = 'Farm round B';
+    const NAME = 'The Harvest Festival';
 
     const DESCRIPTION = 'Grain sells for 1 extra point this round.';
 

@@ -357,10 +357,7 @@ class FarmActions extends BaseModifierClass
         return $player_skills['Builder'] > 0
             && $this->playerActions($player)['actions'] >= 4 - $player_skills['Builder']
             && ($player_space['silo_status']['level'] ?? null) === null
-            && $player_space['type'] !== 'swamp'
-            && $player_space['type'] !== 'volcano'
-            && $player_space['type'] !== 'ash_heap'
-            && $player_space['type'] !== 'town';
+            && FarmMap::allowsSilos($player_space);
     }
 
     public function buildSilo(Player $player, array $params)
