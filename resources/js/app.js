@@ -12,15 +12,13 @@ if (window.Alpine) {
   })
 }
 
-window.Echo.connector.socket.on('open', () => {
-  window.Livewire?.all()?.forEach(c => c.$refresh());
-});
-window.Echo.connector.socket.on('reconnect', () => {
-  window.Livewire?.all()?.forEach(c => c.$refresh());
+// Fires on every connection, including reconnecting after a drop
+window.Echo.connector.pusher.connection.bind('connected', () => {
+  window.Livewire?.all()?.forEach(c => c.$wire.$refresh());
 });
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') {
-    window.Livewire?.all()?.forEach(c => c.$refresh());
+    window.Livewire?.all()?.forEach(c => c.$wire.$refresh());
   }
 });
 
