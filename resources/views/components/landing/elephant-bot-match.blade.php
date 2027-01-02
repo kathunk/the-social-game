@@ -3,7 +3,11 @@
 
     These are recordings of real matches between the game's own bots (Support/BotLogic.php). Each turn is where the tile
     came in, which way it slid, and where the elephant went next. The last slide wins, so it has no elephant move.
+
+    The dashboard card shows only the board.
 --}}
+@props(['boardOnly' => false])
+
 @php
     $matches = [
         ['shape' => 'line', 'turns' => [[14, 'up', 5], [16, 'left', 6], [14, 'up', 5], [12, 'left', 6], [2, 'down', 5], [4, 'down', 6], [4, 'left', 7], [4, 'left', 11], [1, 'right', 15], [4, 'left', 15], [1, 'right', 11], [1, 'right', 10], [2, 'down']]],
@@ -158,40 +162,42 @@
 @endonce
 
 <div
-    class="bg-white p-3 text-zinc-900"
+    {{ $attributes->class(['bg-white p-3 text-zinc-900' => ! $boardOnly]) }}
     x-data="elephantBotMatch({{ Js::from($matches) }}, {{ Js::from($victories) }})"
     aria-hidden="true"
     data-elephant-bot-match
 >
-    <div class="flex h-7 items-center justify-center gap-2 mb-2">
-        <span class="text-[10px] font-semibold text-zinc-500 uppercase tracking-wide">Target shape</span>
-        <div class="grid gap-px" :class="shape === 'line' ? 'grid-cols-4' : 'grid-cols-2'">
-            @for ($i = 0; $i < 4; $i++)
-                <div class="w-2.5 h-2.5 rounded-sm bg-zinc-800"></div>
-            @endfor
-        </div>
-    </div>
-
-    <div class="grid grid-cols-2 gap-2 mb-3">
-        @foreach (['Hiron' => '#FF6857', 'Ivan' => '#007393'] as $name => $color)
-            <div
-                class="flex items-center gap-1.5 rounded-lg bg-slate-100 p-1.5 ring-2 transition-shadow"
-                :class="winner === {{ $loop->index }} ? 'ring-yellow-400' : (bot === {{ $loop->index }} ? 'ring-slate-400' : 'ring-transparent')"
-            >
-                <span
-                    class="inline-flex w-5 h-5 shrink-0 items-center justify-center rounded text-xs font-bold text-white"
-                    style="background-color: {{ $color }};"
-                    x-text="hands[{{ $loop->index }}]"
-                >8</span>
-                <span class="text-xs font-medium truncate">{{ $name }}</span>
+    @unless ($boardOnly)
+        <div class="flex h-7 items-center justify-center gap-2 mb-2">
+            <span class="text-[10px] font-semibold text-zinc-500 uppercase tracking-wide">Target shape</span>
+            <div class="grid gap-px" :class="shape === 'line' ? 'grid-cols-4' : 'grid-cols-2'">
+                @for ($i = 0; $i < 4; $i++)
+                    <div class="w-2.5 h-2.5 rounded-sm bg-zinc-800"></div>
+                @endfor
             </div>
-        @endforeach
-    </div>
+        </div>
 
-    <div class="relative mx-4 aspect-square overflow-hidden">
+        <div class="grid grid-cols-2 gap-2 mb-3">
+            @foreach (['Hiron' => '#FF6857', 'Ivan' => '#007393'] as $name => $color)
+                <div
+                    class="flex items-center gap-1.5 rounded-lg bg-slate-100 p-1.5 ring-2 transition-shadow"
+                    :class="winner === {{ $loop->index }} ? 'ring-yellow-400' : (bot === {{ $loop->index }} ? 'ring-slate-400' : 'ring-transparent')"
+                >
+                    <span
+                        class="inline-flex w-5 h-5 shrink-0 items-center justify-center rounded text-xs font-bold text-white"
+                        style="background-color: {{ $color }};"
+                        x-text="hands[{{ $loop->index }}]"
+                    >8</span>
+                    <span class="text-xs font-medium truncate">{{ $name }}</span>
+                </div>
+            @endforeach
+        </div>
+    @endunless
+
+    <div @class(['@container relative aspect-square overflow-hidden', 'mx-4' => ! $boardOnly])>
         <div class="grid h-full grid-cols-4 grid-rows-4">
             @for ($i = 0; $i < 16; $i++)
-                <div class="p-1"><div class="h-full rounded-lg bg-zinc-100"></div></div>
+                <div class="p-1"><div @class(['h-full rounded-[3.5cqw]', $boardOnly ? 'bg-white/15' : 'bg-zinc-100'])></div></div>
             @endfor
         </div>
 
@@ -203,7 +209,7 @@
             >
                 <div class="bot-match-tile h-full p-1" :style="`--enter-x: ${tile.from[0]}%; --enter-y: ${tile.from[1]}%;`">
                     <div
-                        class="h-full rounded-lg"
+                        class="h-full rounded-[3.5cqw]"
                         :class="{ 'ring-4 ring-inset ring-yellow-400': isWinning(tile) }"
                         :style="`background-color: ${tile.bot === 0 ? '#FF6857' : '#007393'};`"
                     ></div>
@@ -213,13 +219,15 @@
 
         {{-- starts in its place, so that it doesn't slide there when the page loads --}}
         <div
-            class="absolute left-0 top-0 flex h-1/4 w-1/4 items-center justify-center text-3xl transition-transform duration-700 ease-in-out"
+            class="absolute left-0 top-0 flex h-1/4 w-1/4 items-center justify-center text-[13cqw] leading-none transition-transform duration-700 ease-in-out"
             style="transform: translate(100%, 100%);"
             :style="place((elephant - 1) % 4, Math.floor((elephant - 1) / 4))"
         >🐘</div>
     </div>
 
-    <div class="mt-2 h-5 text-center text-xs font-medium text-zinc-600">
-        <span x-text="winner === null ? `${['Hiron', 'Ivan'][bot]} is thinking…` : ''"></span>
-    </div>
+    @unless ($boardOnly)
+        <div class="mt-2 h-5 text-center text-xs font-medium text-zinc-600">
+            <span x-text="winner === null ? `${['Hiron', 'Ivan'][bot]} is thinking…` : ''"></span>
+        </div>
+    @endunless
 </div>
