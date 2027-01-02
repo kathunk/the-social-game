@@ -1,5 +1,5 @@
 @props(['attributes' => ''])
 
-<flux:card class="!border-medium-orange" {{ $attributes }}>
+<flux:card data-card class="!border-medium-orange" {{ $attributes }}>
     {{ $slot }}
 </flux:card>

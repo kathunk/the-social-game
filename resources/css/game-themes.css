@@ -1,5 +1,5 @@
 /*
-    MOCKUP. Game pages take their background, cards and typeface from the game.
+    Game pages take their background, cards and typeface from the game.
     Only looks change here: every control keeps its place, size and wording.
 */
 [data-game-theme] {
@@ -10,11 +10,11 @@
 .game-backdrop { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
 body[data-game-theme] { isolation: isolate; }
 
-[data-game-theme] [data-flux-card] { background: var(--card); color: var(--ink); }
-[data-game-theme] :is([data-flux-heading], [data-flux-card] :is(h1, h2, h3)) { font-family: var(--font-fredoka-one); font-weight: var(--heading-weight); color: var(--heading); }
-[data-game-theme] [data-flux-card] :is([data-flux-text], [data-flux-cell], [data-flux-subheading]) { color: var(--ink-soft); }
-[data-game-theme] [data-flux-card] input:not([type="checkbox"]) { background: var(--field); border-color: var(--field-edge); color: var(--ink); }
-[data-game-theme] [data-flux-card] input::placeholder { color: var(--ink-soft); opacity: .8; }
+[data-game-theme] [data-card] { background: var(--card); color: var(--ink); }
+[data-game-theme] :is([data-flux-heading], [data-card] :is(h1, h2, h3)) { font-family: var(--font-fredoka-one); font-weight: var(--heading-weight); color: var(--heading); }
+[data-game-theme] [data-card] :is([data-flux-text], td, [data-flux-subheading]) { color: var(--ink-soft); }
+[data-game-theme] [data-card] input:not([type="checkbox"]) { background: var(--field); border-color: var(--field-edge); color: var(--ink); }
+[data-game-theme] [data-card] input::placeholder { color: var(--ink-soft); opacity: .8; }
 [data-game-theme] [data-flux-header] { color: var(--on-backdrop); }
 [data-game-theme] [data-flux-header] > button :is(svg, [data-flux-icon]) { color: var(--on-backdrop); }
 [data-game-theme] [data-flux-header] [data-flux-profile] > svg { color: var(--on-backdrop); }
@@ -23,8 +23,8 @@ body[data-game-theme] { isolation: isolate; }
 [data-game-theme] [data-flux-sidebar] { font-family: "Fredoka", ui-sans-serif, system-ui, sans-serif; font-size-adjust: none; }
 
 /* What sits straight on the background, outside a card */
-[data-game-theme] [data-flux-main] :is(a, [data-flux-link]):not([data-flux-card] *, [data-flux-button]) { color: var(--on-backdrop); font-weight: 700; }
-[data-game-theme] [data-flux-main] > div > :not([data-flux-card]) > [data-flux-text] { color: var(--on-backdrop); font-weight: 700; }
+[data-game-theme] [data-flux-main] :is(a, [data-flux-link]):not([data-card] *, dialog *, [data-flux-button]) { color: var(--on-backdrop); font-weight: 700; }
+[data-game-theme] [data-flux-main] > div > :not([data-card]) > [data-flux-text] { color: var(--on-backdrop); font-weight: 700; }
 [data-game-theme] [data-flux-main] > div > .text-red-600 { padding: .5rem .75rem; border-radius: .5rem; background: var(--card); font-weight: 700; }
 [data-game-theme] [data-flux-main] > div > [data-flux-button]:not([class*="--color-accent"]) { background: var(--card); color: var(--ink); }
 
@@ -58,8 +58,8 @@ body[data-game-theme] { isolation: isolate; }
 [data-game-theme="hot-takes"] .game-masthead span:last-child { color: #ffc22e; }
 [data-game-theme="hot-takes"] .game-nameplate { font-size: 1.375rem; text-transform: uppercase; }
 @media (width >= 64rem) { [data-game-theme="hot-takes"] .game-nameplate { font-size: 2.75rem; } }
-[data-game-theme="hot-takes"] [data-flux-card] { border-width: 0; border-radius: 1.25rem; }
-[data-game-theme="hot-takes"] [data-flux-card] h2 { font-size: 1.5rem; line-height: 1.15; }
+[data-game-theme="hot-takes"] [data-card] { border-width: 0; border-radius: 1.25rem; }
+[data-game-theme="hot-takes"] [data-card] h2 { font-size: 1.5rem; line-height: 1.15; }
 [data-game-theme="hot-takes"] [data-flux-button][class*="--color-accent"] { font-family: var(--font-masthead); font-weight: 400 !important; }
 /* the tier list itself, in the same heat */
 [data-game-theme="hot-takes"] .from-green-200 { background: linear-gradient(#c5170c, #e6330f 25%, #f75c12 50%, #ff8717 75%, #ffb01f); }
@@ -95,8 +95,8 @@ body[data-game-theme] { isolation: isolate; }
 [data-game-theme="commonwealths"] .game-masthead-picture { border: 6px solid #59351a; border-radius: .75rem; box-shadow: 0 0 0 1px #c98e50, 0 .5rem 1.25rem rgb(20 8 0 / .5); }
 [data-game-theme="commonwealths"] .game-nameplate { font-size: 1.875rem; font-weight: 700; text-shadow: 0 1px 0 #2c1607; }
 @media (width >= 64rem) { [data-game-theme="commonwealths"] .game-nameplate { font-size: 3.25rem; } }
-[data-game-theme="commonwealths"] [data-flux-card] { border: 2px solid #b97a3f !important; border-radius: .5rem; box-shadow: 0 .375rem 1rem rgb(20 8 0 / .45); }
-[data-game-theme="commonwealths"] [data-flux-card] h2 { font-size: 1.625rem; line-height: 1.15; }
+[data-game-theme="commonwealths"] [data-card] { border: 2px solid #b97a3f !important; border-radius: .5rem; box-shadow: 0 .375rem 1rem rgb(20 8 0 / .45); }
+[data-game-theme="commonwealths"] [data-card] h2 { font-size: 1.625rem; line-height: 1.15; }
 [data-game-theme="commonwealths"] [data-flux-heading] { font-size: 1.1875rem; }
 /* the painted planks that the farm's own buttons look like */
 @layer base { [data-game-theme="commonwealths"] [data-flux-button][class*="--color-accent"] { box-shadow: 0 3px 0 #125a2f !important; } }

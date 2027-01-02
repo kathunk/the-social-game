@@ -5,7 +5,7 @@ namespace App\Support;
 use App\Models\Game;
 
 /**
- * MOCKUP. Which game's look the current page should wear, if any. The look itself is CSS, in
+ * Which game's look the current page should wear, if any. The look itself is CSS, in
  * resources/css/game-themes.css. Games without one keep the site's normal look.
  */
 class GameTheme
