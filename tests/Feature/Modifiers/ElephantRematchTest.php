@@ -4,6 +4,7 @@ use App\Challenges\ElephantInTheRoom\ElephantMatch;
 use App\Livewire\GameDashboard;
 use App\Models\Challenge;
 use App\Models\Game;
+use App\Models\Player;
 use App\Modifiers\ElephantInTheRoom\ElephantRematch;
 use App\States\ChallengeState;
 use Livewire\Livewire;
@@ -286,4 +287,34 @@ it('rematches a bot game on a single tap', function () {
 
     $rematch_match = $rematch->challenges->firstWhere('class_key', ElephantMatch::key());
     expect($rematch_match->challenge_data['is_bot_game'])->toBeTrue();
+});
+
+it('does not let the scheduler start the rematch before both players are in it', function () {
+    ['players' => $players, 'challenge' => $challenge] = setupRematchGame($this);
+
+    // Production's template allows one player, for bot games
+    $this->game->gameTemplate->update(['min_players' => 1]);
+
+    finishMatchWithWinner($this, $players, $challenge);
+
+    rematchCallAction($this, $players[1], 'requestRematch', 'modifier', ElephantRematch::key());
+
+    // The scheduler runs each time a player is added to the rematch
+    $scheduler_runs = 0;
+    Player::created(function () use (&$scheduler_runs) {
+        $scheduler_runs++;
+        $this->artisan('app:progress-games')->run();
+    });
+
+    rematchCallAction($this, $players[0], 'requestRematch', 'modifier', ElephantRematch::key())
+        ->assertHasNoErrors();
+
+    $rematch = Game::where('id', '!=', $this->game->id)->sole();
+
+    expect($scheduler_runs)->toBe(2)
+        ->and($rematch->status)->toBe('active')
+        ->and($rematch->starts_at)->not->toBeNull()
+        ->and($rematch->modifiers)->toHaveCount(1)
+        ->and($rematch->challenges)->toHaveCount(1)
+        ->and($rematch->challenges->first()->challenge_data['is_bot_game'])->toBeFalse();
 });

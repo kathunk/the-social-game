@@ -118,12 +118,13 @@ class ElephantRematch extends BaseModifierClass
     {
         $creator = $this->rematchCreator($game);
 
+        // No start time yet: the scheduler starts any game whose time has come,
+        // and could start this one before the opponent is in it. start() sets it.
         $rematch = Game::fromTemplate(
             template: $game->gameTemplate,
             game_mode: $game->gameMode,
             user: $creator,
             requires_admin_approval_to_join: false,
-            starts_at: now(),
             is_public: false,
         );
 

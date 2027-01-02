@@ -18,6 +18,7 @@ use App\States\GameState;
 use Glhd\Bits\Database\HasSnowflakes;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
 use Thunk\Verbs\Facades\Verbs;
 
 class Game extends Model
@@ -201,12 +202,26 @@ class Game extends Model
             });
     }
 
+    /**
+     * The scheduler starts any upcoming game whose start time has passed, so it
+     * can reach a game while a player's own request is starting it. Starting
+     * twice at once leaves duplicate challenges and modifiers, and two Verbs
+     * snapshots for one state, after which every event on the game throws.
+     * So starts take turns, and only the first one does anything.
+     */
     public function start()
     {
-        if ($this->status !== 'upcoming') {
-            return;
-        }
+        return Cache::lock("start-game:{$this->id}", 60)->block(15, function () {
+            if ($this->fresh()?->status !== 'upcoming') {
+                return $this->fresh();
+            }
 
+            return $this->refresh()->startWhileLocked();
+        });
+    }
+
+    private function startWhileLocked(): self
+    {
         if (! $this->starts_at) {
             $duration = GameTemplate::find($this->game_template_id)
                 ->total_duration;
