@@ -37,6 +37,7 @@
     },
   }"
   x-init="sync()"
+  x-on:component-refreshed.window="sync()" {{-- a refresh empties the saved order --}}
 >
   <ul x-ref="list" x-sort="sync()" class="ranked-list flex flex-col gap-2 w-full">
     @foreach($element['answer_keys'] as $key)
