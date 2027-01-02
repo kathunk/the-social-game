@@ -89,7 +89,9 @@ it('shows the elephant card with both options on the home page', function () {
     Livewire::test(Home::class)
         ->assertSee('Elephant in the Room')
         ->assertSee('Challenge a friend')
-        ->assertSee('Practice vs the Bot');
+        ->assertSee('Practice vs the Bot')
+        ->assertSeeHtml('data-elephant-bot-match')
+        ->assertDontSee('Target shape');
 });
 
 it('sends "challenge a friend" through the pre-game lobby as usual', function () {
