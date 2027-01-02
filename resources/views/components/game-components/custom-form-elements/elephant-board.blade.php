@@ -674,7 +674,6 @@
                         style="background-color: #007393;"
                     >
                         Normal
-                        <span class="block text-[11px] font-medium opacity-80">The classic bot</span>
                     </button>
                     <button
                         @click="chooseDifficulty('hard')"
@@ -682,14 +681,12 @@
                         style="background-color: #FF6857;"
                     >
                         Hard
-                        <span class="block text-[11px] font-medium opacity-80">Guards the elephant. Hunts forks.</span>
                     </button>
                     <button
                         @click="chooseDifficulty('impossible')"
                         class="w-full rounded-xl bg-slate-900 text-white font-bold py-2.5 px-4 text-sm hover:scale-[1.02] transition-transform"
                     >
                         Impossible
-                        <span class="block text-[11px] font-medium opacity-80">It reads your replies. Good luck.</span>
                     </button>
                 </div>
             </div>
