@@ -1,9 +1,19 @@
+@php
+    $theme = App\Support\GameTheme::current();
+@endphp
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
     <head>
         @include('partials.head')
+        @if ($theme)
+            <link href="{{ $theme->fontUrl() }}" rel="stylesheet" />
+        @endif
     </head>
-    <body class="min-h-screen bg-light-orange">
+    <body class="min-h-screen bg-light-orange" @if ($theme) data-game-theme="{{ $theme->key }}" @endif>
+        @if ($theme)
+            <x-game-themes.backdrop :theme="$theme" />
+        @endif
+
         @php
             $user = auth()->user();
         @endphp
@@ -80,6 +90,11 @@
             <flux:sidebar.toggle class="lg:hidden" icon="bars-2" inset="left" />
 
             <flux:spacer />
+
+            @if ($theme && ! $theme->is_lobby)
+                <span class="game-nameplate">{{ $theme->name }}</span>
+                <flux:spacer />
+            @endif
 
             <flux:dropdown position="top" align="end">
                 <flux:profile

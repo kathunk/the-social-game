@@ -1,0 +1,57 @@
+<?php
+
+use App\Challenges\PeckingOrder\IndividualLowScoreQuiz;
+use App\Models\Game;
+use App\Models\GameMode;
+use App\Models\GameTemplate;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Thunk\Verbs\Facades\Verbs;
+
+uses(RefreshDatabase::class);
+
+function gameOfMode(string $name): Game
+{
+    Verbs::commitImmediately();
+
+    test()->mockGameTemplate(
+        challenges: [['challenge_keys' => [IndividualLowScoreQuiz::key()], 'duration' => 10]],
+        type: 'individual',
+    );
+    GameMode::first()->forceFill(['name' => $name])->save();
+
+    $host = test()->createUser('Host', 'host@example.com', 'password');
+    test()->actingAs($host);
+
+    return Game::fromTemplate(
+        template: GameTemplate::first(),
+        game_mode: GameMode::first(),
+        user: $host,
+        is_public: false,
+        requires_admin_approval_to_join: false,
+    );
+}
+
+it('dresses the lobby and the game like the game', function (string $name, string $theme) {
+    $game = gameOfMode($name);
+
+    $this->get(route('pre-game-lobby', $game))
+        ->assertOk()
+        ->assertSee('data-game-theme="'.$theme.'"', false)
+        ->assertSee('game-masthead')
+        ->assertSee('Invite your friends');
+
+    $game->fresh()->start();
+
+    $this->get(route('game-dashboard', $game))
+        ->assertOk()
+        ->assertSee('data-game-theme="'.$theme.'"', false)
+        ->assertSee('game-nameplate');
+
+    $this->get(route('settings.profile'))->assertOk()->assertDontSee('data-game-theme');
+})->with([['Hot Takes', 'hot-takes'], ['Commonwealths', 'commonwealths']]);
+
+it('leaves other games alone', function () {
+    $this->get(route('pre-game-lobby', gameOfMode('Pecking Order')))
+        ->assertOk()
+        ->assertDontSee('data-game-theme');
+});
