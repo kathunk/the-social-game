@@ -4,6 +4,9 @@
     Bird's eye view of one space, on a 1000x1000 canvas with north at the top.
     Art is from Kenney's Medieval RTS pack (CC0), in public/images/farm/medieval-rts.
 
+    The player always stands in the middle, and is drawn larger in the nearby view, so nothing
+    else goes between 420 and 580 across and 420 and 710 down.
+
     River runs in a band along the edges. Everything else has a fixed spot inside it:
     watchtower, silo and mill along the top, a crossroads through the middle with players
     standing around it, and the trap, stash and field along the bottom.
@@ -22,7 +25,7 @@
     };
 
     $tint = match ($type) {
-        'swamp' => ['#4d5b1e', 0.5],
+        'swamp' => ['#1f2a12', 0.66],
         'fertile_ashland' => ['#2b1a12', 0.45],
         'ash_heap' => ['#222222', 0.6],
         'volcano' => ['#3b1410', 0.4],
@@ -32,42 +35,42 @@
     // [image, x, y, width, height]
     $scenery = match ($type) {
         'grass' => [
-            ['tree', 130, 420, 60, 145], ['tree', 880, 130, 50, 120], ['sprout', 560, 170, 60, 69],
-            ['tree', 470, 720, 60, 145], ['sprout', 880, 500, 60, 69],
+            ['tree', 130, 250, 60, 145], ['tree', 880, 130, 50, 120], ['sprout', 560, 170, 60, 69],
+            ['tree', 470, 720, 60, 145], ['sprout', 840, 700, 60, 69],
         ],
         'desert' => [
-            ['red-rocks', 130, 440, 140, 130], ['red-rock-small', 560, 160, 60, 53], ['red-rock', 440, 750, 130, 110],
-            ['red-rock-small', 870, 510, 70, 62],
+            ['red-rocks', 130, 250, 140, 130], ['red-rock-small', 560, 160, 60, 53], ['red-rock', 440, 750, 130, 110],
+            ['red-rock-small', 800, 700, 70, 62],
         ],
         'mountain' => [
-            ['rocks', 120, 420, 190, 175], ['rock', 530, 130, 120, 101], ['rocks', 420, 720, 160, 147],
-            ['rock', 800, 480, 150, 126], ['rock-small', 130, 640, 70, 62], ['pine', 860, 120, 60, 110],
+            ['rocks', 120, 220, 190, 175], ['rock', 530, 130, 120, 101], ['rocks', 420, 720, 160, 147],
+            ['rock', 770, 300, 150, 126], ['rock-small', 130, 640, 70, 62], ['pine', 860, 120, 60, 110],
         ],
         'swamp' => [
-            ['stump', 200, 440, 60, 64], ['log', 620, 620, 170, 71], ['sprout', 300, 200, 80, 92],
-            ['stump', 800, 400, 60, 64], ['sprout', 480, 780, 80, 92], ['tree', 840, 130, 60, 145],
+            ['log', 690, 760, 170, 71], ['stump', 130, 170, 60, 64], ['sprout', 300, 690, 80, 92],
+            ['stump', 800, 190, 60, 64], ['sprout', 610, 130, 80, 92], ['tree', 370, 90, 60, 145],
         ],
         'fertile_ashland' => [
-            ['berry-bush', 140, 440, 90, 104], ['red-rock-small', 560, 160, 70, 62], ['berry-bush', 470, 750, 90, 104],
-            ['berry-bush', 860, 490, 80, 92],
+            ['berry-bush', 140, 260, 90, 104], ['red-rock-small', 560, 160, 70, 62], ['berry-bush', 470, 750, 90, 104],
+            ['berry-bush', 790, 690, 80, 92],
         ],
         'ash_heap' => [
-            ['rock-small', 140, 440, 90, 80], ['red-rock-small', 560, 160, 70, 62], ['stump', 470, 750, 60, 64],
+            ['rock-small', 140, 270, 90, 80], ['red-rock-small', 560, 160, 70, 62], ['stump', 470, 750, 60, 64],
         ],
         'volcano' => [
-            ['red-rocks', 230, 180, 170, 157], ['red-rocks', 690, 190, 170, 157], ['red-rock', 200, 420, 160, 135],
-            ['red-rock', 720, 440, 160, 135], ['fire', 470, 170, 70, 101], ['fire', 590, 250, 60, 87],
+            ['red-rocks', 130, 200, 170, 157], ['red-rocks', 690, 680, 170, 157], ['red-rock', 150, 680, 160, 135],
+            ['red-rock', 420, 750, 160, 135], ['fire', 650, 130, 70, 101], ['fire', 740, 200, 60, 87],
         ],
         'tunnel' => [
-            ['rocks', 540, 700, 170, 157], ['rocks', 760, 690, 170, 157], ['rock', 590, 590, 150, 126],
-            ['rock', 740, 580, 150, 126], ['tree', 130, 420, 60, 145], ['pine', 880, 130, 50, 92],
+            ['rocks', 540, 700, 170, 157], ['rocks', 760, 690, 170, 157], ['rock', 635, 590, 150, 126],
+            ['rock', 740, 580, 150, 126], ['tree', 130, 250, 60, 145], ['pine', 880, 130, 50, 92],
         ],
         // one landmark each
         'town' => match ($space['npc'] ?? null) {
-            'professor' => [['school', 325, 110, 340, 314]],
-            'crier' => [['inn-gold', 330, 90, 320, 343]],
-            'broker' => [['market-stall-red', 360, 80, 280, 350]],
-            default => [['church', 385, 60, 230, 376]],
+            'professor' => [['school', 595, 130, 310, 286]],
+            'crier' => [['inn-gold', 610, 90, 290, 311]],
+            'broker' => [['market-stall-red', 640, 80, 255, 319]],
+            default => [['church', 660, 60, 215, 352]],
         },
         default => [],
     };
@@ -88,14 +91,14 @@
 
     $field_level = $space['field_status']['level'] ?? 0;
     $field_stage = $space['field_status']['stage'] ?? null;
-    $field_size = 180 + 35 * $field_level;
+    $field_size = 160 + 30 * $field_level;
     $field_is_ripe = $field_stage === 'mature';
 
     // the viewer stands in the middle, and everyone else lines up in rows around the road
     $others = collect($players)->reject(fn ($p) => $p['is_viewer'])->values();
-    $shown_others = $others->take(12);
+    $shown_others = $others->take(10);
 
-    // these people stand right beside the viewer
+    // these people stand just to the right of the viewer
     $npc = match ($space['npc'] ?? null) {
         'crier' => ['leader-gray', 'The town crier'],
         'priest' => ['priest', 'The priest'],
@@ -103,7 +106,7 @@
         'tax_collector' => ['tax-collector', 'An evil tax collector'],
         default => null,
     };
-    $spots = $npc ? [140, 235, 330, 690, 785, 880] : [140, 235, 330, 590, 685, 780];
+    $spots = $npc ? [105, 190, 275, 770, 845] : [105, 190, 275, 650, 735, 820];
 
     $description = collect([
         'Bird\'s eye view of a '.str_replace('_', ' ', $type).' space',
@@ -145,13 +148,14 @@
     @endif
 
     @if ($type === 'swamp')
-        @foreach ([[680, 250, 170, 90], [330, 700, 180, 95], [760, 790, 110, 60], [220, 330, 90, 50]] as [$cx, $cy, $rx, $ry])
-            <ellipse cx="{{ $cx }}" cy="{{ $cy }}" rx="{{ $rx }}" ry="{{ $ry }}" fill="#2f4a3a" stroke="#22331f" stroke-width="10" />
+        @foreach ([[210, 230, 185, 130], [750, 240, 220, 140], [230, 780, 210, 140], [745, 790, 225, 135], [480, 110, 90, 50], [500, 860, 80, 50]] as [$cx, $cy, $rx, $ry])
+            <ellipse cx="{{ $cx }}" cy="{{ $cy }}" rx="{{ $rx }}" ry="{{ $ry }}" fill="#1f4a50" stroke="#14200f" stroke-width="14" />
+            <path d="M{{ $cx - $rx * 0.55 }} {{ $cy - $ry * 0.25 }}q{{ $rx * 0.2 }} -18 {{ $rx * 0.4 }} 0M{{ $cx + $rx * 0.1 }} {{ $cy + $ry * 0.35 }}q{{ $rx * 0.2 }} -18 {{ $rx * 0.4 }} 0" fill="none" stroke="#4d8288" stroke-width="9" stroke-linecap="round" />
         @endforeach
     @elseif ($type === 'volcano')
-        <circle cx="540" cy="360" r="210" fill="#5b2c1d" stroke="#3b1a10" stroke-width="16" />
-        <circle cx="540" cy="360" r="150" fill="#d9481c" stroke="#8f2b12" stroke-width="14" />
-        <circle cx="540" cy="360" r="85" fill="#fbbf24" />
+        <circle cx="715" cy="270" r="175" fill="#5b2c1d" stroke="#3b1a10" stroke-width="16" />
+        <circle cx="715" cy="270" r="125" fill="#d9481c" stroke="#8f2b12" stroke-width="14" />
+        <circle cx="715" cy="270" r="70" fill="#fbbf24" />
     @elseif ($type === 'town')
         <rect width="1000" height="1000" fill="url(#farm-paving-{{ $label }})" />
         @foreach ($space['town_edges'] as $side)
@@ -212,20 +216,20 @@
     @endforeach
 
     @if ($space['watchtower_exists'])
-        <image data-farm="watchtower" href="{{ $art('watchtower') }}" x="100" y="160" width="122" height="233" />
+        <image data-farm="watchtower" href="{{ $art('watchtower') }}" x="92" y="160" width="115" height="220" />
     @endif
 
     @if (($space['silo_status']['level'] ?? 0) > 0)
         <g data-farm="silo">
-            <image href="{{ $art('silo') }}" x="232" y="175" width="190" height="219" />
-            <text x="327" y="434" font-size="38" font-weight="bold" text-anchor="middle" fill="#fff" stroke="#000" stroke-width="7" paint-order="stroke">Lv {{ $space['silo_status']['level'] }}</text>
+            <image href="{{ $art('silo') }}" x="203" y="195" width="160" height="185" />
+            <text x="283" y="420" font-size="38" font-weight="bold" text-anchor="middle" fill="#fff" stroke="#000" stroke-width="7" paint-order="stroke">Lv {{ $space['silo_status']['level'] }}</text>
         </g>
     @endif
 
     @if ($space['mill_exists'])
         <g data-farm="mill">
-            <image href="{{ $art('mill') }}" x="630" y="150" width="160" height="291" />
-            <image class="farm-blades" href="{{ $art('mill-blades') }}" x="600" y="140" width="220" height="220" />
+            <image href="{{ $art('mill') }}" x="690" y="150" width="160" height="291" />
+            <image class="farm-blades" href="{{ $art('mill-blades') }}" x="660" y="140" width="220" height="220" />
         </g>
     @endif
 
@@ -233,19 +237,19 @@
         <g data-farm="field-{{ $field_stage }}">
             <image
                 href="{{ $art($field_is_ripe ? 'field-ripe' : 'field-plowed') }}"
-                x="{{ 850 - $field_size }}" y="{{ 860 - $field_size }}" width="{{ $field_size }}" height="{{ $field_size }}"
+                x="{{ 885 - $field_size }}" y="{{ 885 - $field_size }}" width="{{ $field_size }}" height="{{ $field_size }}"
                 preserveAspectRatio="none"
             />
             @if ($field_stage === 'sprouts')
                 @foreach ([0.15, 0.42, 0.69] as $row)
                     @foreach ([0.15, 0.42, 0.69] as $column)
-                        <image href="{{ $art('sprout') }}" x="{{ 850 - $field_size * (1 - $column) }}" y="{{ 860 - $field_size * (1 - $row) }}" width="45" height="52" />
+                        <image href="{{ $art('sprout') }}" x="{{ 885 - $field_size * (1 - $column) }}" y="{{ 885 - $field_size * (1 - $row) }}" width="45" height="52" />
                     @endforeach
                 @endforeach
             @elseif ($field_stage === 'rotted')
-                <rect x="{{ 850 - $field_size }}" y="{{ 860 - $field_size }}" width="{{ $field_size }}" height="{{ $field_size }}" fill="#1f2410" opacity="0.6" />
+                <rect x="{{ 885 - $field_size }}" y="{{ 885 - $field_size }}" width="{{ $field_size }}" height="{{ $field_size }}" fill="#1f2410" opacity="0.6" />
             @endif
-            <text x="{{ 850 - $field_size / 2 }}" y="{{ 905 - $field_size }}" font-size="38" font-weight="bold" text-anchor="middle" fill="#fff" stroke="#000" stroke-width="7" paint-order="stroke">Lv {{ $field_level }}</text>
+            <text x="{{ 885 - $field_size / 2 }}" y="{{ 930 - $field_size }}" font-size="38" font-weight="bold" text-anchor="middle" fill="#fff" stroke="#000" stroke-width="7" paint-order="stroke">Lv {{ $field_level }}</text>
         </g>
     @endif
 
@@ -265,7 +269,7 @@
             class="farm-other"
             data-farm="{{ $other['image'] }}"
             href="{{ $art($other['image']) }}"
-            x="{{ $spots[$i % 6] }}" y="{{ 460 + 110 * intdiv($i, 6) }}" width="72" height="100"
+            x="{{ $spots[$i % count($spots)] }}" y="{{ 460 + 110 * intdiv($i, count($spots)) }}" width="72" height="100"
         ><title>{{ $other['name'] }}</title></image>
     @endforeach
     @if ($others->count() > $shown_others->count())
@@ -274,15 +278,17 @@
 
     @if ($npc)
         <g data-farm="{{ $space['npc'] }}">
-            <image href="{{ $art($npc[0]) }}" x="560" y="460" width="90" height="125"><title>{{ $npc[1] }}</title></image>
+            <image href="{{ $art($npc[0]) }}" class="farm-other" x="660" y="450" width="90" height="125"><title>{{ $npc[1] }}</title></image>
         </g>
     @endif
 
     @foreach (collect($players)->where('is_viewer', true) as $viewer)
         <g class="farm-viewer">
-            <ellipse cx="498" cy="628" rx="70" ry="24" fill="#facc15" stroke="#a16207" stroke-width="6" opacity="0.9" />
-            <image data-farm="viewer" href="{{ $art($viewer['image']) }}" x="440" y="470" width="116" height="161"><title>You</title></image>
-            <text x="498" y="694" font-size="44" font-weight="bold" text-anchor="middle" fill="#fff" stroke="#000" stroke-width="8" paint-order="stroke">You</text>
+            <g class="farm-viewer-figure">
+                <ellipse cx="500" cy="606" rx="50" ry="17" fill="#facc15" stroke="#a16207" stroke-width="5" opacity="0.9" />
+                <image data-farm="viewer" href="{{ $art($viewer['image']) }}" x="460" y="498" width="80" height="111"><title>You</title></image>
+            </g>
+            <text class="farm-viewer-name" x="500" y="662" font-size="36" font-weight="bold" text-anchor="middle" fill="#fff" stroke="#000" stroke-width="8" paint-order="stroke">You</text>
         </g>
     @endforeach
 </svg>

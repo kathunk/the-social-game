@@ -310,7 +310,7 @@
                                 @endif
                                 <span class="farm-step is-label">{{ $cell['label'] }}</span>
                                 @if ($emoji = $npc_emoji($cell))
-                                    <span class="farm-emoji farm-announcer">{{ $emoji }}</span>
+                                    <span class="farm-emoji farm-announcer is-{{ $cell['npc'] }}">{{ $emoji }}</span>
                                 @endif
                                 @if ($cell['cost'] !== null)
                                     <span @class(['farm-step', 'is-too-far' => ! $cell['can_move']])>{{ $cell['cost'] === 0 ? 'free' : $cell['cost'].' 💪' }}</span>
@@ -359,21 +359,21 @@
                         $sprites = array_filter([
                             $cell['road'] ? ['road', '', 'left: 0; top: 29%; width: 100%; height: 42%; rotate: 90deg'] : null,
                             $cell['road'] ? ['road', 'Road', 'left: 0; top: 29%; width: 100%; height: 42%'] : null,
-                            $cell['watchtower'] ? ['watchtower', 'Watchtower', 'left: 6%; top: 4%; width: 23%'] : null,
-                            $cell['silo'] ? ['silo', 'Silo', 'left: '.($cell['mill'] ? 30 : 48).'%; top: 5%; width: 36%'] : null,
-                            $cell['mill'] ? ['mill', 'Mill', 'right: 8%; top: 5%; width: 22%'] : null,
-                            $cell['mill'] ? ['mill-blades', '', 'right: 2%; top: 1%; width: 34%'] : null,
-                            $cell['field'] ? [$cell['field'] === 'mature' ? 'field-ripe' : 'field-plowed', 'Field', 'right: 5%; bottom: 5%; width: 42%'] : null,
-                            $cell['field'] === 'sprouts' ? ['sprout', '', 'right: 15%; bottom: 14%; width: 22%'] : null,
-                            $cell['npc'] === 'swamp_person' ? ['swamp-person', 'Swamp person', 'left: 58%; top: 34%; width: 28%'] : null,
-                            $cell['npc'] === 'tax_collector' ? ['tax-collector', 'Tax collector', 'left: 58%; top: 34%; width: 28%'] : null,
-                            $cell['rivals'] ? ['player-red', 'Rival', 'left: 4%; bottom: 8%; width: 25%'] : null,
-                            $cell['teammates'] ? ['player-blue', 'Teammate', 'left: '.($cell['rivals'] ? 20 : 8).'%; bottom: 5%; width: 25%'] : null,
-                            $cell['is_here'] ? ['leader-blue', 'You', 'left: 31%; top: 22%; width: 38%; z-index: 5'] : null,
+                            $cell['watchtower'] ? ['watchtower', 'Watchtower', 'left: 2%; top: 4%; width: 20%'] : null,
+                            $cell['silo'] ? ['silo', 'Silo', 'left: '.($cell['mill'] ? 14 : 66).'%; top: 4%; width: 30%'] : null,
+                            $cell['mill'] ? ['mill', 'Mill', 'right: 7%; top: 5%; width: 20%'] : null,
+                            $cell['mill'] ? ['mill-blades', '', 'right: 2%; top: 1%; width: 30%'] : null,
+                            $cell['field'] ? [$cell['field'] === 'mature' ? 'field-ripe' : 'field-plowed', 'Field', 'right: 2%; bottom: 2%; width: 34%'] : null,
+                            $cell['field'] === 'sprouts' ? ['sprout', '', 'right: 10%; bottom: 10%; width: 18%'] : null,
+                            $cell['npc'] === 'swamp_person' ? ['swamp-person', 'Swamp person', 'right: 2%; top: 34%; width: 28%'] : null,
+                            $cell['npc'] === 'tax_collector' ? ['tax-collector', 'Tax collector', 'right: 2%; top: 34%; width: 28%'] : null,
+                            $cell['rivals'] ? ['player-red', 'Rival', 'left: 2%; bottom: 10%; width: 24%'] : null,
+                            $cell['teammates'] ? ['player-blue', 'Teammate', 'left: '.($cell['rivals'] ? 12 : 4).'%; bottom: 3%; width: 24%'] : null,
+                            $cell['is_here'] ? ['leader-blue', 'You', 'left: 35%; top: 27%; width: 30%; z-index: 5'] : null,
                         ]);
                         $badges = array_filter([
                             $cell['field'] === 'mature' ? ['🌾', 'farm-emoji', 'right: 12%; bottom: 8%'] : null,
-                            $npc_emoji($cell) ? [$npc_emoji($cell), 'farm-emoji', 'left: 62%; top: 4%'] : null,
+                            $npc_emoji($cell) ? [$npc_emoji($cell), 'farm-emoji', $cell['npc'] === 'crier' ? 'left: 4%; top: 4%' : 'right: 2%; top: 2%'] : null,
                             $cell['is_here'] ? ['', 'farm-halo', ''] : null,
                         ]);
                     @endphp
@@ -387,6 +387,7 @@
                         style="grid-area: {{ $cell['y'] + 2 }} / {{ $cell['x'] + 2 }}"
                         @class([
                             'farm-cell',
+                            'is-here' => $cell['is_here'],
                             'is-unknown' => ! $name,
                             'farm-'.$cell['type'] => $name,
                             'is-'.$cell['npc'] => $cell['npc'],
