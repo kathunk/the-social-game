@@ -66,7 +66,10 @@ class GameTheme
         // Guests who follow a "Play now" link land on the sign up page
         $key = self::current()?->key ?? self::invitedTo();
 
-        return asset($key ? "images/previews/$key.jpg" : 'images/OG.png');
+        $path = $key ? "images/previews/$key.jpg" : 'images/OG.png';
+
+        // A redrawn picture gets a new address, or Cloudflare and chat apps would keep showing the old one
+        return asset($path).'?v='.substr(md5_file(public_path($path)), 0, 8);
     }
 
     /**
