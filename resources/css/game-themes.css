@@ -1,0 +1,104 @@
+/*
+    Game pages take their background, cards and typeface from the game.
+    Only looks change here: every control keeps its place, size and wording.
+*/
+[data-game-theme] {
+    font-family: var(--font-sans);
+    font-synthesis: none;
+    background: var(--backdrop);
+}
+.game-backdrop { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+body[data-game-theme] { isolation: isolate; }
+
+[data-game-theme] [data-card] { background: var(--card); color: var(--ink); }
+[data-game-theme] :is([data-flux-heading], [data-card] :is(h1, h2, h3)) { font-family: var(--font-fredoka-one); font-weight: var(--heading-weight); color: var(--heading); }
+[data-game-theme] [data-card] :is([data-flux-text], td, [data-flux-subheading]) { color: var(--ink-soft); }
+[data-game-theme] [data-card] input:not([type="checkbox"]) { background: var(--field); border-color: var(--field-edge); color: var(--ink); }
+[data-game-theme] [data-card] input::placeholder { color: var(--ink-soft); opacity: .8; }
+[data-game-theme] [data-flux-header] { color: var(--on-backdrop); }
+[data-game-theme] [data-flux-header] > button :is(svg, [data-flux-icon]) { color: var(--on-backdrop); }
+[data-game-theme] [data-flux-header] [data-flux-profile] > svg { color: var(--on-backdrop); }
+
+/* The site's own menu stays as it is */
+[data-game-theme] [data-flux-sidebar] { font-family: "Fredoka", ui-sans-serif, system-ui, sans-serif; font-size-adjust: none; }
+
+/* What sits straight on the background, outside a card */
+[data-game-theme] [data-flux-main] :is(a, [data-flux-link]):not([data-card] *, dialog *, [data-flux-button]) { color: var(--on-backdrop); font-weight: 700; }
+[data-game-theme] [data-flux-main] > div > :not([data-card]) > [data-flux-text] { color: var(--on-backdrop); font-weight: 700; }
+[data-game-theme] [data-flux-main] > div > .text-red-600 { padding: .5rem .75rem; border-radius: .5rem; background: var(--card); font-weight: 700; }
+[data-game-theme] [data-flux-main] > div > [data-flux-button]:not([class*="--color-accent"]) { background: var(--card); color: var(--ink); }
+
+.game-nameplate { font-family: var(--font-masthead); color: var(--on-backdrop); line-height: 1; white-space: nowrap; }
+.game-masthead h1 { font-family: var(--font-masthead); line-height: 1; }
+
+/* ---- Hot Takes: the page is one big tier list, hottest at the top ---- */
+[data-game-theme="hot-takes"] {
+    --font-sans: "Archivo", ui-sans-serif, system-ui, sans-serif;
+    --font-fredoka-one: "Bowlby One", "Archivo", sans-serif;
+    --font-masthead: "Bowlby One", "Archivo", sans-serif;
+    --heading-weight: 400;
+    --backdrop: #ffb01f; --on-backdrop: #fff3d6;
+    --card: #fffaf0; --ink: #2e0a05; --ink-soft: #6b3a2c; --heading: #c81d0c;
+    --field: #fff; --field-edge: #e9bfa6;
+    --color-accent: #d6220e; --color-accent-content: #c81d0c; --color-accent-foreground: #fff;
+    --color-light-blue: #d6220e; --color-faded-gray: #86543f; --color-medium-orange: transparent;
+}
+[data-game-theme="hot-takes"] .game-backdrop { inset: -8vh -4vw; display: flex; flex-direction: column; transform: skewY(-5deg); }
+[data-game-theme="hot-takes"] .game-backdrop > div { flex: 1; display: flex; align-items: center; justify-content: flex-end; padding-right: 7vw; }
+[data-game-theme="hot-takes"] .game-backdrop > :nth-child(1) { flex: 1.5; background: #c5170c; }
+[data-game-theme="hot-takes"] .game-backdrop > :nth-child(2) { background: #e6330f; }
+[data-game-theme="hot-takes"] .game-backdrop > :nth-child(3) { background: #f75c12; }
+[data-game-theme="hot-takes"] .game-backdrop > :nth-child(4) { background: #ff8717; }
+[data-game-theme="hot-takes"] .game-backdrop > :nth-child(5) { flex: 1.5; background: #ffb01f; }
+[data-game-theme="hot-takes"] .game-backdrop span { font: 400 17vh/1 var(--font-masthead); color: rgb(255 255 255 / .2); transform: skewY(5deg) rotate(-5deg); }
+@media (width < 80rem) { .game-backdrop span { display: none; } }
+[data-game-theme="hot-takes"] .game-masthead { padding: .25rem 0 2rem; text-align: center; container-type: inline-size; }
+[data-game-theme="hot-takes"] .game-masthead h1 { font-size: min(21cqw, 7.5rem); line-height: .88; text-transform: uppercase; color: #fff3d6; transform: rotate(-5deg); }
+[data-game-theme="hot-takes"] .game-masthead span { display: block; }
+[data-game-theme="hot-takes"] .game-masthead span:last-child { color: #ffc22e; }
+[data-game-theme="hot-takes"] .game-nameplate { font-size: 1.375rem; text-transform: uppercase; }
+@media (width >= 64rem) { [data-game-theme="hot-takes"] .game-nameplate { font-size: 2.75rem; } }
+[data-game-theme="hot-takes"] [data-card] { border-width: 0; border-radius: 1.25rem; }
+[data-game-theme="hot-takes"] [data-card] h2 { font-size: 1.5rem; line-height: 1.15; }
+[data-game-theme="hot-takes"] [data-flux-button][class*="--color-accent"] { font-family: var(--font-masthead); font-weight: 400 !important; }
+/* the tier list itself, in the same heat */
+[data-game-theme="hot-takes"] .from-green-200 { background: linear-gradient(#c5170c, #e6330f 25%, #f75c12 50%, #ff8717 75%, #ffb01f); }
+[data-game-theme="hot-takes"] .ranked-list li { border-radius: .625rem; background: #fffaf0; font-weight: 700; }
+[data-game-theme="hot-takes"] .ranked-list li [data-flux-badge]:first-child { background: #2e0a05; color: #ffc22e; font-family: var(--font-masthead); font-weight: 400; }
+[data-game-theme="hot-takes"] .ranked-list li > [data-flux-badge] { background: #ffe3c2 !important; color: #6b3a2c !important; font-family: inherit !important; }
+
+/* ---- Commonwealths: parchment cards on a wood-paneled wall ---- */
+[data-game-theme="commonwealths"] {
+    --font-sans: "Alegreya Sans", ui-sans-serif, system-ui, sans-serif;
+    --font-fredoka-one: "Almendra", "Alegreya Sans", serif;
+    --font-masthead: "Grenze Gotisch", "Almendra", serif;
+    --heading-weight: 700;
+    --backdrop: #4a2b14; --on-backdrop: #fff0cf;
+    --card: #fdf5e1; --ink: #3f2a17; --ink-soft: #6b5138; --heading: #3f2a17;
+    --field: #fffdf6; --field-edge: #d9c08d;
+    --color-accent: #1d7d44; --color-accent-content: #125a2f; --color-accent-foreground: #fff;
+    --color-light-blue: #1d7d44; --color-faded-gray: #745a40; --color-medium-orange: #b97a3f;
+    /* this typeface is drawn small, and its numbers dip below the line unless told not to */
+    font-size-adjust: .5; font-variant-numeric: lining-nums;
+}
+/* planks, and wood grain that is drawn by a noise filter */
+[data-game-theme="commonwealths"] .game-backdrop {
+    background:
+        repeating-linear-gradient(90deg, rgb(0 0 0 / .5) 0 2px, rgb(255 214 150 / .13) 2px 4px, transparent 4px 104px, rgb(0 0 0 / .16) 104px 110px),
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='440' height='900'%3E%3Cfilter id='g' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.085 .004' numOctaves='4' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .16 0 0 0 0 .08 0 0 0 0 .03 1.9 0 0 0 -.62'/%3E%3C/filter%3E%3Crect width='440' height='900' filter='url(%23g)'/%3E%3C/svg%3E"),
+        #7a4b24;
+    box-shadow: inset 0 0 12rem rgb(30 14 4 / .55);
+}
+[data-game-theme="commonwealths"] .game-masthead { margin-bottom: 1rem; container-type: inline-size; }
+[data-game-theme="commonwealths"] :is(h1, h2, h3, .game-nameplate, .farm-title, [data-flux-heading]) { font-size-adjust: none; }
+[data-game-theme="commonwealths"] .game-masthead h1 { margin-bottom: .75rem; font-size: min(15cqw, 5.5rem); font-weight: 700; text-align: center; color: #fff0cf; text-shadow: 0 2px 0 #2c1607; }
+[data-game-theme="commonwealths"] .game-masthead-picture { border: 6px solid #59351a; border-radius: .75rem; box-shadow: 0 0 0 1px #c98e50, 0 .5rem 1.25rem rgb(20 8 0 / .5); }
+[data-game-theme="commonwealths"] .game-nameplate { font-size: 1.875rem; font-weight: 700; text-shadow: 0 1px 0 #2c1607; }
+@media (width >= 64rem) { [data-game-theme="commonwealths"] .game-nameplate { font-size: 3.25rem; } }
+[data-game-theme="commonwealths"] [data-card] { border: 2px solid #b97a3f !important; border-radius: .5rem; box-shadow: 0 .375rem 1rem rgb(20 8 0 / .45); }
+[data-game-theme="commonwealths"] [data-card] h2 { font-size: 1.625rem; line-height: 1.15; }
+[data-game-theme="commonwealths"] [data-flux-heading] { font-size: 1.1875rem; }
+/* the painted planks that the farm's own buttons look like */
+@layer base { [data-game-theme="commonwealths"] [data-flux-button][class*="--color-accent"] { box-shadow: 0 3px 0 #125a2f !important; } }
+[data-game-theme="commonwealths"] .farm :is(strong, small, output) { font-variant-numeric: lining-nums tabular-nums; }
+[data-game-theme="commonwealths"] .farm-title { font-size: 1.25rem; font-weight: 700; line-height: 1.15; }
