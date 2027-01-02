@@ -5,8 +5,8 @@
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
     <head>
         @include('partials.head')
-        @if ($theme || request()->routeIs('dashboard'))
-            <link href="{{ App\Support\GameTheme::fontUrl($theme?->key) }}" rel="stylesheet" />
+        @if (($theme || request()->routeIs('dashboard')) && $fonts = App\Support\GameTheme::fontUrl($theme?->key))
+            <link href="{{ $fonts }}" rel="stylesheet" />
         @endif
     </head>
     <body class="min-h-screen bg-light-orange" @if ($theme) data-game-theme="{{ $theme->key }}" @endif>
