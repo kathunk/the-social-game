@@ -15,6 +15,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&display=swap" rel="stylesheet">
+    <link href="https://fonts.bunny.net/css?family=grenze:700&display=swap" rel="stylesheet" />
     <link href="{{ App\Support\GameTheme::fontUrl() }}" rel="stylesheet" />
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
@@ -67,7 +68,8 @@
     <!-- HEADER -->
     <header class="absolute top-0 left-0 right-0 p-6 lg:p-8 text-sm z-20">
         @if (Route::has('login'))
-            <nav class="flex items-center justify-end gap-3">
+            <nav class="flex items-center justify-end gap-1 sm:gap-3">
+                <x-mailing-list-link class="inline-block px-3 sm:px-5 py-2 hover:bg-white/10 rounded-lg text-sm font-semibold transition-colors" />
                 @auth
                     <a href="{{ url('/dashboard') }}"
                        class="inline-block px-5 py-2 bg-white/10 hover:bg-white/20 backdrop-blur-sm rounded-lg text-sm font-semibold transition-colors">
@@ -75,7 +77,7 @@
                     </a>
                 @else
                     <a href="{{ route('login') }}"
-                       class="inline-block px-5 py-2 hover:bg-white/10 rounded-lg text-sm font-semibold transition-colors">
+                       class="inline-block px-3 sm:px-5 py-2 hover:bg-white/10 rounded-lg text-sm font-semibold transition-colors">
                         Log in
                     </a>
                     @if (Route::has('register'))
@@ -115,7 +117,7 @@
                     </h1>
 
                     <p class="text-lg md:text-xl opacity-90 max-w-xl md:max-w-none leading-relaxed mb-6 mx-auto md:mx-0 animate-fade-in-up delay-200">
-                        Free. Browser-based. Different lengths: 5-minute goofs to week-long campaigns.
+                        Like Jackbox, but smarter, free, and web-based
                     </p>
 
                     <div class="flex flex-col sm:flex-row gap-3 justify-center md:justify-start animate-fade-in-up delay-300">
@@ -138,7 +140,7 @@
 
                     <p class="mt-4 text-xs opacity-70 animate-fade-in-up delay-300">
                         made by
-                        <a href="https://catacombian.com" target="_blank" rel="noopener noreferrer" class="underline hover:opacity-100">Catacombian Games</a>
+                        <x-catacombian-link class="underline hover:opacity-100"> Games</x-catacombian-link>
                     </p>
                 </div>
             </div>
@@ -183,12 +185,16 @@
     <!-- FOOTER -->
     <footer class="bg-zinc-900 text-pale/70 py-8">
         <div class="max-w-3xl mx-auto px-6 text-xs leading-relaxed">
+            <div class="mb-8 flex flex-wrap items-center justify-between gap-x-8 gap-y-4 text-pale">
+                <x-catacombian-link class="text-4xl leading-none hover:opacity-80" />
+                <x-mailing-list-link class="inline-block rounded-xl bg-bold-orange px-6 py-3 text-base font-bold text-white hover:scale-105 transition-transform" />
+            </div>
             <h2 class="font-semibold tracking-wide uppercase text-[11px] mb-2">Privacy Policy</h2>
             <p class="mb-4">
-                We collect only the information needed to create your account and run the game.
-                We do not sell your data. We do not use cookies. Enjoy the game!
+                We collect the information needed to create your account and run the game.
+                We do not sell your data. Enjoy the game!
             </p>
-            <p class="text-[10px] opacity-60">© {{ date('Y') }} <a href="https://catacombian.com" target="_blank" rel="noopener noreferrer" class="underline hover:opacity-100">Catacombian Games</a>. The Social Game™.</p>
+            <p class="text-[10px] opacity-60">© {{ date('Y') }} <x-catacombian-link class="underline hover:opacity-100"> Games</x-catacombian-link>. The Social Game™.</p>
         </div>
     </footer>
 

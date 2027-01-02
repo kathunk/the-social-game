@@ -1,0 +1,1 @@
+<a href="https://catacombian.com" target="_blank" rel="noopener noreferrer" {{ $attributes }}><x-catacombian />{{ $slot }}</a>

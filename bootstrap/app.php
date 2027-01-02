@@ -3,6 +3,7 @@
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Request;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -13,7 +14,12 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware) {
-        //
+        // Invite links point at the game itself: show guests what they were invited to
+        $middleware->redirectGuestsTo(fn (Request $request) => match (true) {
+            $request->routeIs('game-dashboard') => route('pre-game-lobby', $request->route()->originalParameter('game')),
+            $request->routeIs('play') => route('register'),
+            default => route('login'),
+        });
     })
     ->withExceptions(function (Exceptions $exceptions) {
         //

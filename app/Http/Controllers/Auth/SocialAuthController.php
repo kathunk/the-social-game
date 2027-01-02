@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Events\UserCreated;
-use App\Events\UserSubscribedToNewsletter;
+use App\Events\UserUnsubscribedFromNewsletter;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Auth\Events\Registered;
@@ -93,8 +93,10 @@ class SocialAuthController extends Controller
 
                 event(new Registered($user));
 
-                // Subscribe to newsletter by default for social signups
-                UserSubscribedToNewsletter::fire(user_id: $user->id);
+                // Off the list until they answer on the next page
+                UserUnsubscribedFromNewsletter::fire(user_id: $user->id);
+
+                $is_new_user = true;
             }
         }
 
@@ -109,18 +111,12 @@ class SocialAuthController extends Controller
         }
 
         if ($game) {
-            return redirect()->route('pre-game-lobby', ['game' => $game]);
+            redirect()->setIntendedUrl(route('pre-game-lobby', ['game' => $game]));
         }
 
-        // Use Laravel's intended URL system like regular auth
-        // Check for games URLs and redirect to dashboard instead (matches login.blade.php logic)
-        if (
-            session()->has('url.intended') &&
-            str_contains(session()->get('url.intended'), '/games/')
-        ) {
-            session()->forget('url.intended');
-
-            return redirect()->route('dashboard');
+        // The mailing list question sends them on to the same place
+        if ($is_new_user ?? false) {
+            return redirect()->route('newsletter-choice');
         }
 
         return redirect()->intended(route('dashboard'));

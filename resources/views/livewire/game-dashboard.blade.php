@@ -89,6 +89,16 @@
         @endif
     @endif
 
+    @if ($this->game->status === 'ended')
+        <x-card class="text-center">
+            <p class="text-sm">made by</p>
+            <x-catacombian-link class="text-3xl leading-none hover:opacity-80" />
+            <div class="mt-4">
+                <x-mailing-list-link class="text-sm underline" />
+            </div>
+        </x-card>
+    @endif
+
     @if ($this->footerMessage)
         <x-card>
             {!! $this->footerMessage !!}

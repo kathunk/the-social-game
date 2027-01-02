@@ -9,13 +9,13 @@ use Livewire\Attributes\Layout;
 use Livewire\Volt\Component;
 use App\Events\UserCreated;
 use App\Events\UserSubscribedToNewsletter;
+use App\Events\UserUnsubscribedFromNewsletter;
 use Thunk\Verbs\Facades\Verbs;
 
 new #[Layout("components.layouts.auth")] class extends Component {
     public string $name = "";
     public string $email = "";
     public string $password = "";
-    public string $password_confirmation = "";
     public bool $subscribed_to_newsletter = true;
 
     public ?string $game = null;
@@ -40,12 +40,7 @@ new #[Layout("components.layouts.auth")] class extends Component {
                 "max:255",
                 "unique:" . User::class,
             ],
-            "password" => [
-                "required",
-                "string",
-                "confirmed",
-                Rules\Password::defaults(),
-            ],
+            "password" => ["required", "string", Rules\Password::defaults()],
         ]);
 
         $user_id = UserCreated::fire(
@@ -62,9 +57,9 @@ new #[Layout("components.layouts.auth")] class extends Component {
 
         Auth::login($user);
 
-        if ($this->subscribed_to_newsletter) {
-            UserSubscribedToNewsletter::fire(user_id: $user->id);
-        }
+        $this->subscribed_to_newsletter
+            ? UserSubscribedToNewsletter::fire(user_id: $user->id)
+            : UserUnsubscribedFromNewsletter::fire(user_id: $user->id);
 
         if ($this->game) {
             $this->redirect(
@@ -86,13 +81,15 @@ new #[Layout("components.layouts.auth")] class extends Component {
 ?>
 
 <div class="flex flex-col gap-6">
-    <x-auth-header :title="__('Create an account')" :description="__('Enter your details below to create your account')" />
+    <x-auth-header :title="__('Create an account')" />
 
     <!-- Session Status -->
     <x-auth-session-status class="text-center" :status="session('status')" />
 
     <!-- Social Auth Errors -->
     <x-social-auth-errors />
+
+    <x-social-login-buttons />
 
     <form wire:submit="register" class="flex flex-col gap-6">
         <!-- Name -->
@@ -101,9 +98,7 @@ new #[Layout("components.layouts.auth")] class extends Component {
             :label="__('Name')"
             type="text"
             required
-            autofocus
             autocomplete="name"
-            :placeholder="__('Full name')"
         />
 
         <!-- Email Address -->
@@ -124,23 +119,11 @@ new #[Layout("components.layouts.auth")] class extends Component {
             required
             autocomplete="new-password"
             :placeholder="__('Password')"
-        />
-
-        <!-- Confirm Password -->
-        <flux:input
-            wire:model="password_confirmation"
-            :label="__('Confirm password')"
-            type="password"
-            required
-            autocomplete="new-password"
-            :placeholder="__('Confirm password')"
+            viewable
         />
 
         <div class="flex items-center justify-between">
-            <flux:checkbox
-                wire:model="subscribed_to_newsletter"
-                :label="__('Let me know when Catacombian releases a new game')"
-            />
+            <x-newsletter-checkbox wire:model="subscribed_to_newsletter" />
         </div>
 
         <div class="flex items-center justify-end">
@@ -150,10 +133,8 @@ new #[Layout("components.layouts.auth")] class extends Component {
         </div>
     </form>
 
-    <x-social-login-buttons />
-
     <div class="space-x-1 rtl:space-x-reverse text-center text-sm text-zinc-600 dark:text-zinc-400">
         {{ __('Already have an account?') }}
-        <flux:link :href="route('login')" wire:navigate>{{ __('Log in') }}</flux:link>
+        <flux:link :href="route('login', array_filter(['game' => $game]))" wire:navigate>{{ __('Log in') }}</flux:link>
     </div>
 </div>

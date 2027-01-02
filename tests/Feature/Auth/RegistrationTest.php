@@ -18,7 +18,6 @@ test('new users can register', function () {
         ->set('name', 'Test User')
         ->set('email', 'test@example.com')
         ->set('password', 'password')
-        ->set('password_confirmation', 'password')
         ->call('register');
 
     $response
@@ -35,7 +34,6 @@ test('replays do not change passwords', function () {
         ->set('name', 'Test User')
         ->set('email', 'test@example.com')
         ->set('password', 'password')
-        ->set('password_confirmation', 'password')
         ->call('register');
 
     Artisan::call('db:reset-data');
