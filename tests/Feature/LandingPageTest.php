@@ -65,10 +65,12 @@ it('puts the most popular game first and keeps alternating backgrounds', functio
 
     $html = $this->get('/')->assertOk()->getContent();
 
-    preg_match_all('/<section class="[^"]*(bg-pale|bg-bold-orange)[^"]*" data-landing-game="([^"]+)"/', $html, $sections);
+    preg_match_all('/<section\s+class="[^"]*(bg-pale|bg-bold-orange|game-surface)[^"]*"\s+data-landing-game="([^"]+)"/', $html, $sections);
 
     expect($sections[2])->toBe(['Pecking Order', 'Hot Takes', 'Elephant in the Room', 'Commonwealths']);
-    expect($sections[1])->toBe(['bg-pale', 'bg-bold-orange', 'bg-pale', 'bg-bold-orange']);
+    // Hot Takes and Commonwealths wear their own look, and the rest alternate
+    expect($sections[1])->toBe(['bg-pale', 'game-surface', 'bg-bold-orange', 'game-surface']);
+    expect($html)->toContain('data-game-theme="hot-takes"')->toContain('data-game-theme="commonwealths"');
 });
 
 it('only shows bot matches that are legal and end in a win', function () {

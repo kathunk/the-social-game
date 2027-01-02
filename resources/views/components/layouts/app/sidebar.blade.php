@@ -5,13 +5,13 @@
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
     <head>
         @include('partials.head')
-        @if ($theme)
-            <link href="{{ $theme->fontUrl() }}" rel="stylesheet" />
+        @if ($theme || request()->routeIs('dashboard'))
+            <link href="{{ App\Support\GameTheme::fontUrl($theme?->key) }}" rel="stylesheet" />
         @endif
     </head>
     <body class="min-h-screen bg-light-orange" @if ($theme) data-game-theme="{{ $theme->key }}" @endif>
         @if ($theme)
-            <x-game-themes.backdrop :theme="$theme" />
+            <x-game-themes.backdrop :look="$theme->key" />
         @endif
 
         @php

@@ -28,8 +28,15 @@ body[data-game-theme] { isolation: isolate; }
 [data-game-theme] [data-flux-main] > div > .text-red-600 { padding: .5rem .75rem; border-radius: .5rem; background: var(--card); font-weight: 700; }
 [data-game-theme] [data-flux-main] > div > [data-flux-button]:not([class*="--color-accent"]) { background: var(--card); color: var(--ink); }
 
+/* A block that stands for a game, on a page that isn't the game's own */
+.game-surface { position: relative; isolation: isolate; overflow: hidden; container-type: inline-size; color: var(--on-backdrop); }
+.game-surface > .game-backdrop { position: absolute; }
+.game-pill { background: var(--pill); color: var(--ink); }
+.game-button { background: var(--color-accent); color: #fff; font-weight: 700; }
+.game-plaque { container-type: normal; padding: .375rem .75rem; border-radius: .5rem; font-family: var(--font-masthead); font-size: 1rem; line-height: 1.1; }
+
 .game-nameplate { font-family: var(--font-masthead); color: var(--on-backdrop); line-height: 1; white-space: nowrap; }
-.game-masthead h1 { font-family: var(--font-masthead); line-height: 1; }
+.game-title { font-family: var(--font-masthead); line-height: 1; }
 
 /* ---- Hot Takes: the page is one big tier list, hottest at the top ---- */
 [data-game-theme="hot-takes"] {
@@ -39,7 +46,7 @@ body[data-game-theme] { isolation: isolate; }
     --heading-weight: 400;
     --backdrop: #ffb01f; --on-backdrop: #fff3d6;
     --card: #fffaf0; --ink: #2e0a05; --ink-soft: #6b3a2c; --heading: #c81d0c;
-    --field: #fff; --field-edge: #e9bfa6;
+    --pill: #ffe3c2; --field: #fff; --field-edge: #e9bfa6;
     --color-accent: #d6220e; --color-accent-content: #c81d0c; --color-accent-foreground: #fff;
     --color-light-blue: #d6220e; --color-faded-gray: #86543f; --color-medium-orange: transparent;
 }
@@ -53,16 +60,27 @@ body[data-game-theme] { isolation: isolate; }
 [data-game-theme="hot-takes"] .game-backdrop span { font: 400 17vh/1 var(--font-masthead); color: rgb(255 255 255 / .2); transform: skewY(5deg) rotate(-5deg); }
 @media (width < 80rem) { .game-backdrop span { display: none; } }
 [data-game-theme="hot-takes"] .game-masthead { padding: .25rem 0 2rem; text-align: center; container-type: inline-size; }
-[data-game-theme="hot-takes"] .game-masthead h1 { font-size: min(21cqw, 7.5rem); line-height: .88; text-transform: uppercase; color: #fff3d6; transform: rotate(-5deg); }
-[data-game-theme="hot-takes"] .game-masthead span { display: block; }
-[data-game-theme="hot-takes"] .game-masthead span:last-child { color: #ffc22e; }
+[data-game-theme="hot-takes"] .game-title { font-size: min(21cqw, 7.5rem); line-height: .88; text-transform: uppercase; color: #fff3d6; transform: rotate(-5deg); }
+[data-game-theme="hot-takes"] .game-title span { display: block; }
+[data-game-theme="hot-takes"] .game-title span:last-child { color: #ffc22e; }
 [data-game-theme="hot-takes"] .game-nameplate { font-size: 1.375rem; text-transform: uppercase; }
 @media (width >= 64rem) { [data-game-theme="hot-takes"] .game-nameplate { font-size: 2.75rem; } }
 [data-game-theme="hot-takes"] [data-card] { border-width: 0; border-radius: 1.25rem; }
 [data-game-theme="hot-takes"] [data-card] h2 { font-size: 1.5rem; line-height: 1.15; }
 [data-game-theme="hot-takes"] [data-flux-button][class*="--color-accent"] { font-family: var(--font-masthead); font-weight: 400 !important; }
+/* in a block, the slant depends on how wide the block is */
+[data-game-theme="hot-takes"].game-surface > .game-backdrop { inset: -5cqw 0; }
+[data-game-theme="hot-takes"].game-surface > .game-backdrop span { font-size: 6rem; }
+[data-game-theme="hot-takes"].game-surface:not(section) > .game-backdrop span { display: none; }
+[data-game-theme="hot-takes"] .is-one-line { padding: 0 0 .875rem; text-align: left; }
+[data-game-theme="hot-takes"] .is-one-line .game-title { font-size: min(10cqw, 2.5rem); transform: none; }
+[data-game-theme="hot-takes"] .is-one-line .game-title span { display: inline; }
+[data-game-theme="hot-takes"] .game-button { font-family: var(--font-masthead); font-weight: 400; }
+[data-game-theme="hot-takes"].game-plaque { text-transform: uppercase; }
 /* the tier list itself, in the same heat */
 [data-game-theme="hot-takes"] .from-green-200 { background: linear-gradient(#c5170c, #e6330f 25%, #f75c12 50%, #ff8717 75%, #ffb01f); }
+[data-game-theme="hot-takes"] .from-green-200 .bg-zinc-800 { background: #2e0a05; color: #ffc22e; }
+[data-game-theme="hot-takes"] .from-green-200 .bg-white\/70 { background: #fffaf0; }
 [data-game-theme="hot-takes"] .ranked-list li { border-radius: .625rem; background: #fffaf0; font-weight: 700; }
 [data-game-theme="hot-takes"] .ranked-list li [data-flux-badge]:first-child { background: #2e0a05; color: #ffc22e; font-family: var(--font-masthead); font-weight: 400; }
 [data-game-theme="hot-takes"] .ranked-list li > [data-flux-badge] { background: #ffe3c2 !important; color: #6b3a2c !important; font-family: inherit !important; }
@@ -75,7 +93,7 @@ body[data-game-theme] { isolation: isolate; }
     --heading-weight: 700;
     --backdrop: #4a2b14; --on-backdrop: #fff0cf;
     --card: #fdf5e1; --ink: #3f2a17; --ink-soft: #6b5138; --heading: #3f2a17;
-    --field: #fffdf6; --field-edge: #d9c08d;
+    --pill: #efdcb0; --field: #fffdf6; --field-edge: #d9c08d;
     --color-accent: #1d7d44; --color-accent-content: #125a2f; --color-accent-foreground: #fff;
     --color-light-blue: #1d7d44; --color-faded-gray: #745a40; --color-medium-orange: #b97a3f;
     /* this typeface is drawn small, and its numbers dip below the line unless told not to */
@@ -91,13 +109,16 @@ body[data-game-theme] { isolation: isolate; }
 }
 [data-game-theme="commonwealths"] .game-masthead { margin-bottom: 1rem; container-type: inline-size; }
 [data-game-theme="commonwealths"] :is(h1, h2, h3, .game-nameplate, .farm-title, [data-flux-heading]) { font-size-adjust: none; }
-[data-game-theme="commonwealths"] .game-masthead h1 { margin-bottom: .75rem; font-size: min(15cqw, 5.5rem); font-weight: 700; text-align: center; color: #fff0cf; text-shadow: 0 2px 0 #2c1607; }
+[data-game-theme="commonwealths"] .game-title { margin-bottom: .75rem; font-size: min(15cqw, 5.5rem); font-weight: 700; text-align: center; color: #fff0cf; text-shadow: 0 2px 0 #2c1607; }
 [data-game-theme="commonwealths"] .game-masthead-picture { border: 6px solid #59351a; border-radius: .75rem; box-shadow: 0 0 0 1px #c98e50, 0 .5rem 1.25rem rgb(20 8 0 / .5); }
 [data-game-theme="commonwealths"] .game-nameplate { font-size: 1.875rem; font-weight: 700; text-shadow: 0 1px 0 #2c1607; }
 @media (width >= 64rem) { [data-game-theme="commonwealths"] .game-nameplate { font-size: 3.25rem; } }
 [data-game-theme="commonwealths"] [data-card] { border: 2px solid #b97a3f !important; border-radius: .5rem; box-shadow: 0 .375rem 1rem rgb(20 8 0 / .45); }
 [data-game-theme="commonwealths"] [data-card] h2 { font-size: 1.625rem; line-height: 1.15; }
 [data-game-theme="commonwealths"] [data-flux-heading] { font-size: 1.1875rem; }
+[data-game-theme="commonwealths"].game-surface > .game-backdrop { box-shadow: none; }
+[data-game-theme="commonwealths"] .game-button { box-shadow: 0 3px 0 #125a2f; }
+[data-game-theme="commonwealths"].game-plaque { font-size: 1.25rem; line-height: 1; font-weight: 700; font-size-adjust: none; }
 /* the painted planks that the farm's own buttons look like */
 @layer base { [data-game-theme="commonwealths"] [data-flux-button][class*="--color-accent"] { box-shadow: 0 3px 0 #125a2f !important; } }
 [data-game-theme="commonwealths"] .farm :is(strong, small, output) { font-variant-numeric: lining-nums tabular-nums; }

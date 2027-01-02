@@ -3,6 +3,8 @@
 namespace App\Support;
 
 use App\Models\Game;
+use App\Models\GameMode;
+use Illuminate\Support\Str;
 
 /**
  * Which game's look the current page should wear, if any. The look itself is CSS, in
@@ -19,6 +21,24 @@ class GameTheme
 
     public function __construct(public string $key, public string $name, public bool $is_lobby) {}
 
+    public static function exists(string $key): bool
+    {
+        return isset(self::FONTS[$key]);
+    }
+
+    /** The look of the game that a list mentions, if it has one */
+    public static function keyFor(?GameMode $mode): ?string
+    {
+        if (! $mode) {
+            return null;
+        }
+
+        $card = GameModeCardRegistry::groupForDisplay(collect([$mode]))->first()['component'];
+        $key = Str::afterLast($card, '.');
+
+        return self::exists($key) ? $key : null;
+    }
+
     public static function current(): ?self
     {
         $game = request()->route('game');
@@ -29,18 +49,14 @@ class GameTheme
 
         $mode = ($game instanceof Game ? $game : Game::find($game))?->gameMode;
 
-        if (! $mode) {
-            return null;
-        }
+        $key = self::keyFor($mode);
 
-        $card = GameModeCardRegistry::groupForDisplay(collect([$mode]))->first()['component'];
-        $key = str($card)->afterLast('.')->value();
-
-        return isset(self::FONTS[$key]) ? new self($key, $mode->name, request()->routeIs('pre-game-lobby')) : null;
+        return $key ? new self($key, $mode->name, request()->routeIs('pre-game-lobby')) : null;
     }
 
-    public function fontUrl(): string
+    /** One game's typefaces, or those of every game */
+    public static function fontUrl(?string $key = null): string
     {
-        return 'https://fonts.bunny.net/css?family='.self::FONTS[$this->key].'&display=swap';
+        return 'https://fonts.bunny.net/css?family='.($key ? self::FONTS[$key] : implode('|', self::FONTS)).'&display=swap';
     }
 }
