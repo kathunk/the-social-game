@@ -4,9 +4,9 @@
 <title>{{ $title ?? config('app.name') }}</title>
 
 <x-meta-tags
-    :title="$title"
+    :title="$title ?? config('app.name')"
     description="Play The Social Game."
-    :url="request()->url()"
+    :url="($invited_to = App\Support\GameTheme::invitedTo()) ? route('register', ['play' => $invited_to]) : request()->url()"
 />
 
 <link rel="preconnect" href="https://fonts.bunny.net">

@@ -175,7 +175,7 @@ it('takes guests from Play now through signup to a lobby of that game', function
     $this->withoutVite();
 
     $this->get('/')->assertSee(route('play', 'pecking-order'))->assertDontSee(route('play', 'hot-takes'));
-    $this->get(route('play', 'pecking-order'))->assertRedirect(route('register'));
+    $this->get(route('play', 'pecking-order'))->assertRedirect(route('register', ['play' => 'pecking-order']));
 
     Volt::test('auth.register')
         ->set('name', 'Friend')

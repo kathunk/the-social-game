@@ -2,7 +2,7 @@
 
 @php
     $url = $url ?: request()->url();
-    $ogImageUrl = asset('images/OG.png');
+    $ogImageUrl = App\Support\GameTheme::previewImage();
 
     // Ensure we have absolute URLs for OG tags
     if (!str_starts_with($url, 'http')) {

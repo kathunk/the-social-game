@@ -57,6 +57,37 @@ class GameTheme
         return $key ? new self($key, $mode->name, request()->routeIs('pre-game-lobby')) : null;
     }
 
+    /**
+     * The picture that chat apps and social sites show for a link to this page. A mode with a picture of its own
+     * (Blood Oaths) gets that, and others get their family's. Pages that aren't about a game get the site's.
+     */
+    public static function previewImage(): string
+    {
+        $theme = self::current();
+
+        // Guests who follow a "Play now" link land on the sign up page
+        $keys = $theme ? [Str::slug($theme->name), $theme->key] : [self::invitedTo()];
+
+        foreach (array_filter($keys) as $key) {
+            if (is_file(public_path("images/previews/$key.jpg"))) {
+                return asset("images/previews/$key.jpg");
+            }
+        }
+
+        return asset('images/OG.png');
+    }
+
+    /**
+     * The game that a guest was on their way to play when they were sent to sign up. It's in the address, because
+     * the apps that fetch link previews keep no session. ("game" is taken: it's the id of a game to join.)
+     */
+    public static function invitedTo(): ?string
+    {
+        $key = request()->routeIs('register') ? request()->query('play') : null;
+
+        return is_string($key) && self::exists($key) ? $key : null;
+    }
+
     /** One game's typefaces, or those of every game */
     public static function fontUrl(?string $key = null): ?string
     {
