@@ -181,7 +181,7 @@
     <div class="relative">
         <div class="flex items-start justify-between gap-3 mb-3">
             <div>
-                <h3 class="font-bold text-xl">Elephant in the Room</h3>
+                <h3 class="elephant-type font-bold text-xl">Elephant in the Room</h3>
                 <p class="text-xs opacity-80 leading-relaxed mt-1">
                     Slide tiles, block with the elephant, and be the first to make your shape.
                 </p>

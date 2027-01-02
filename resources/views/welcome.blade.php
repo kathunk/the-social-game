@@ -145,19 +145,13 @@
         </div>
     </section>
 
-    <!-- GAMES, most popular first. Those without a look of their own are on alternating backgrounds. -->
-    @php($on_orange = false)
+    <!-- GAMES, most popular first -->
     @foreach ($games as $game)
-        @if (App\Support\GameTheme::exists(Str::afterLast($game, '.')))
-            <x-dynamic-component :component="$game" :phone-first="$loop->even" />
-        @else
-            <x-dynamic-component :component="$game" :phone-first="$loop->even" :on-orange="$on_orange" />
-            @php($on_orange = ! $on_orange)
-        @endif
+        <x-dynamic-component :component="$game" :phone-first="$loop->even" />
     @endforeach
 
     <!-- "MORE COMING" + FINAL CTA -->
-    <section class="py-16 lg:py-24 {{ $on_orange ? 'bg-bold-orange text-pale' : 'bg-pale text-zinc-900' }}">
+    <section class="py-16 lg:py-24 bg-bold-orange text-pale">
         <div class="max-w-3xl mx-auto px-6 text-center">
             <h2 class="text-2xl md:text-3xl font-bold mb-3">And there's more cooking.</h2>
             <p class="text-base md:text-lg opacity-90 mb-8 leading-relaxed">
@@ -167,12 +161,12 @@
 
             @auth
                 <a href="{{ url('/dashboard') }}"
-                   class="inline-block {{ $on_orange ? 'bg-white text-bold-orange' : 'bg-bold-orange text-white' }} font-bold py-4 px-8 rounded-xl hover:scale-105 transition-transform">
+                   class="inline-block bg-white text-bold-orange font-bold py-4 px-8 rounded-xl hover:scale-105 transition-transform">
                     Open dashboard →
                 </a>
             @else
                 <a href="{{ route('register') }}"
-                   class="inline-block {{ $on_orange ? 'bg-white text-bold-orange' : 'bg-bold-orange text-white' }} font-bold py-4 px-8 rounded-xl hover:scale-105 transition-transform">
+                   class="inline-block bg-white text-bold-orange font-bold py-4 px-8 rounded-xl hover:scale-105 transition-transform">
                     Create a free account →
                 </a>
                 <p class="mt-4 text-xs opacity-80">No credit card. No app. No nonsense.</p>
