@@ -3,7 +3,7 @@
 {{-- A game's name, drawn the way the game would. It scales with the space it gets. --}}
 <div {{ $attributes->class('game-masthead') }}>
     <{{ $tag }} class="game-title">
-        @foreach ($look === 'hot-takes' ? explode(' ', $name) : [$name] as $word)
+        @foreach (in_array($look, ['hot-takes', 'pecking-order']) ? explode(' ', $name) : [$name] as $word)
             <span>{{ $word }}</span>
         @endforeach
     </{{ $tag }}>

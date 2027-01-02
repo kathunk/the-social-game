@@ -68,8 +68,8 @@ it('puts the most popular game first and keeps alternating backgrounds', functio
     preg_match_all('/<section\s+class="[^"]*(bg-pale|bg-bold-orange|game-surface)[^"]*"\s+data-landing-game="([^"]+)"/', $html, $sections);
 
     expect($sections[2])->toBe(['Pecking Order', 'Hot Takes', 'Elephant in the Room', 'Commonwealths']);
-    // Hot Takes and Commonwealths wear their own look, and the rest alternate
-    expect($sections[1])->toBe(['bg-pale', 'game-surface', 'bg-bold-orange', 'game-surface']);
+    // Elephant in the Room is the only one without a look of its own
+    expect($sections[1])->toBe(['game-surface', 'game-surface', 'bg-pale', 'game-surface']);
     expect($html)->toContain('data-game-theme="hot-takes"')->toContain('data-game-theme="commonwealths"');
 });
 

@@ -1,6 +1,6 @@
-@props(['onOrange' => false, 'phoneFirst' => false])
+@props(['phoneFirst' => false])
 
-<x-landing.game name="Pecking Order" :pills="['4–12 players', '~30 minutes']" :on-orange="$onOrange" :phone-first="$phoneFirst">
+<x-landing.game name="Pecking Order" :pills="['4–12 players', '~30 minutes']" look="pecking-order" :phone-first="$phoneFirst">
     <x-slot:phone>
         <div class="p-3 bg-white text-zinc-900">
             <div class="text-center mb-3">
