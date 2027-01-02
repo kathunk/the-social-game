@@ -204,8 +204,9 @@ class TierListConstructionPhase extends BaseChallengeClass
             ->title(self::NAME)
             ->when(
                 $next_category === null,
-                fn ($form) => $form->subtitle(
-                    'Waiting for other players to submit their lists...',
+                fn ($form) => $form->tierListWaitingOn(
+                    players: $this->challenge->game->players,
+                    done_player_ids: $this->challenge->challenge_data['has_submitted'],
                 ),
             )
             ->when(

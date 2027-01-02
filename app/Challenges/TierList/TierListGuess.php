@@ -95,14 +95,18 @@ class TierListGuess extends BaseChallengeClass
             ->title(self::NAME)
             ->when(! $has_submitted, fn ($form) => $form
                 ->subtitle($help_text)
-                ->tierListGuess($answers, $type)
+                // The opponent or category has to come last. MySQL happens to store it that way, but SQLite doesn't.
+                ->tierListGuess(collect($answers)->sortKeys()->all(), $type)
                 ->buttonGroup()
                 ->button('Submit', 'submitTierList')
                 ->endGroup()
             )
             ->when($has_submitted, fn ($form) => $form
                 ->when(! $all_players_have_submitted, fn ($form) => $form
-                    ->subtitle('Waiting for everyone to submit...')
+                    ->tierListWaitingOn(
+                        players: $this->challenge->game->players,
+                        done_player_ids: $this->challenge->challenge_data['has_submitted'],
+                    )
                 )
                 ->when($all_players_have_submitted, fn ($form) => $form
                     ->table(headers: ['Guess', 'Correct Tier', 'Points', 'Item'], rows: $results_table)
@@ -113,7 +117,10 @@ class TierListGuess extends BaseChallengeClass
                     )
                     ->when($has_readied_up, fn ($form) => $form
                         ->divider()
-                        ->subtitle($is_final_round ? 'Waiting for everyone to finish...' : 'Waiting for everyone to ready up...')
+                        ->tierListWaitingOn(
+                            players: $this->challenge->game->players,
+                            done_player_ids: $this->challenge->challenge_data['has_readied_up'],
+                        )
                     )
                 )
             )

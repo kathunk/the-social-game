@@ -782,7 +782,74 @@ it('handles 2 player games', function () {
     }
 });
 
-function submitTierLists(Game $game, Challenge $construction_challenge)
+it('names who has not submitted their lists, and updates while you wait', function () {
+    [$you, $katrina, $mark, $sally, $other] = namedHotTakesPlayers($this);
+    $visit = fn ($player) => Livewire::actingAs($player->user)->test(GameDashboard::class, ['game' => $this->game->fresh()]);
+
+    submitTierLists($this->game, $this->construction_challenge, [$other, $you]);
+
+    $visit($sally)->assertDontSee('Waiting on')->assertDontSeeHtml('refreshGame');
+
+    $waiting = $visit($you)
+        ->assertSee('Waiting on Katrina, Mark, and Sally...')
+        ->assertSeeHtml('wire:poll.3s="refreshGame"');
+
+    submitTierLists($this->game, $this->construction_challenge, [$katrina]);
+    $waiting->call('refreshGame')->assertSee('Waiting on Mark and Sally...');
+
+    submitTierLists($this->game, $this->construction_challenge, [$mark]);
+    $waiting->call('refreshGame')->assertSee('Waiting on Sally...');
+});
+
+it('names who has not guessed or readied up, and moves on without a broadcast', function () {
+    [$you, $katrina, $mark, $sally, $other] = namedHotTakesPlayers($this);
+    submitTierLists($this->game, $this->construction_challenge);
+
+    $round = $this->game->fresh()->currentChallenge;
+    $key = TierListGuess::key();
+    $guesses = collect(['A', 'B', 'C', 'D', 'F'])->map(fn ($tier) => ['guessed_tier' => $tier, 'actual_tier' => $tier])->all();
+    $submit = fn ($player) => (new TierListGuess($round->fresh()))->submitTierList($player, ['guesses_array' => $guesses]);
+    $ready = fn ($player) => (new TierListGuess($round->fresh()))->readyUp($player, []);
+
+    $submit($other);
+
+    $waiting = Livewire::actingAs($you->user)
+        ->test(GameDashboard::class, ['game' => $this->game->fresh()])
+        ->assertDontSee('Waiting on')
+        ->set("round_properties.$key.guesses_array", $guesses)
+        ->call('callClassAction', 'submitTierList', 'challenge', $key)
+        ->call('refreshGame') // submitting reloads the page
+        ->assertSee('Waiting on Katrina, Mark, and Sally...');
+
+    collect([$katrina, $mark, $sally])->each($submit);
+    $ready($other);
+
+    $waiting->call('refreshGame')
+        ->assertDontSee('Waiting on')
+        ->assertSee('Ready for next round')
+        ->call('callClassAction', 'readyUp', 'challenge', $key)
+        ->call('refreshGame') // submitting reloads the page
+        ->assertSee('Waiting on Katrina, Mark, and Sally...');
+
+    collect([$katrina, $mark, $sally])->each($ready);
+
+    $waiting->call('refreshGame')
+        ->assertDontSee('Waiting on')
+        ->assertSee('Drag and drop the items from best to worst');
+});
+
+function namedHotTakesPlayers($test): array
+{
+    // whoever created the game is playing too
+    $creator = $test->game->players()->firstWhere('user_id', $test->game_admin->id);
+
+    return collect([$creator, $test->player_1, $test->player_2, $test->player_3, $test->player_4])
+        ->zip(['Ana', 'Katrina', 'Mark', 'Sally', 'Zoe'])
+        ->map(fn ($pair) => tap($pair[0])->update(['name' => $pair[1]]))
+        ->all();
+}
+
+function submitTierLists(Game $game, Challenge $construction_challenge, ?array $players = null)
 {
     // Construction here is setup, not the thing under test - the Livewire
     // construction-form flow is covered by the submission tests above. Call
@@ -791,7 +858,7 @@ function submitTierLists(Game $game, Challenge $construction_challenge)
     // pure re-rendering per test.
     $categories = array_slice($construction_challenge->challenge_data['categories'], 0, 3);
 
-    $game->players->each(function ($player) use ($construction_challenge, $categories) {
+    collect($players ?? $game->players)->each(function ($player) use ($construction_challenge, $categories) {
         $challenge_class = new TierListConstructionPhase($construction_challenge->fresh());
 
         foreach ($categories as $category) {

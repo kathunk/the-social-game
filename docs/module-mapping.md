@@ -43,7 +43,7 @@ Players construct and guess tier lists.
 - Challenges: `app/Challenges/TierList/` (TierListConstructionPhase, TierListGuess)
 - Modifiers: `app/Modifiers/TierList/` (TierListModifier)
 - Events: `app/Events/TierList/`
-- Custom UI: `app/Support/FormBuilderElements/TierList/TierListFormElements.php` → `resources/views/components/game-components/custom-form-elements/tier-list-guess.blade.php`
+- Custom UI: `app/Support/FormBuilderElements/TierList/TierListFormElements.php` → `resources/views/components/game-components/custom-form-elements/tier-list-guess.blade.php` and `tier-list-waiting-on.blade.php`
 - Seeder: `database/seeders/TierListSeeder.php`
 
 ### Farm (`Farm`)
