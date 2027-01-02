@@ -35,6 +35,7 @@ it('shows the animated commonwealths card on the home page', function () {
     Livewire::test(Home::class)
         ->assertSee('Commonwealths')
         ->assertSee('5–100 players')
+        ->assertSee('5 days')
         ->assertSee('Start a game')
         ->assertDontSee('Hidden')
         ->assertSeeHtml('data-commonwealths-journey')

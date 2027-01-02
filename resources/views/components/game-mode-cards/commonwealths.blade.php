@@ -31,7 +31,7 @@
 
         <div class="flex gap-1.5 flex-wrap mb-4">
             <span class="text-[10px] font-semibold bg-black/25 rounded-full px-2 py-0.5">{{ $player_range }}</span>
-            <span class="text-[10px] font-semibold bg-black/25 rounded-full px-2 py-0.5">Play at your own pace</span>
+            <span class="text-[10px] font-semibold bg-black/25 rounded-full px-2 py-0.5">5 days</span>
             @if (! $mode->is_public)
                 <span class="text-[10px] font-bold uppercase tracking-wide bg-black/40 rounded-full px-2 py-0.5">
                     Hidden · admin only
