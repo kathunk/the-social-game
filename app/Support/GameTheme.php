@@ -14,10 +14,11 @@ class GameTheme
 {
     const PAGES = ['pre-game-lobby', 'game-dashboard', 'teams.show', 'players.show', 'games.mods', 'games.modifier-configurations'];
 
+    /** Typefaces to fetch from Bunny Fonts. Elephant in the Room's is loaded by the CSS. */
     const FONTS = [
         'hot-takes' => 'bowlby-one:400|archivo:400,500,700',
         'commonwealths' => 'grenze-gotisch:700|almendra:400,700|alegreya-sans:400,500,700',
-        'elephant' => 'dela-gothic-one:400',
+        'elephant' => '',
         'pecking-order' => 'shrikhand:400|jost:400,500,700',
     ];
 
@@ -57,8 +58,10 @@ class GameTheme
     }
 
     /** One game's typefaces, or those of every game */
-    public static function fontUrl(?string $key = null): string
+    public static function fontUrl(?string $key = null): ?string
     {
-        return 'https://fonts.bunny.net/css?family='.($key ? self::FONTS[$key] : implode('|', self::FONTS)).'&display=swap';
+        $families = $key ? self::FONTS[$key] : implode('|', array_filter(self::FONTS));
+
+        return $families ? 'https://fonts.bunny.net/css?family='.$families.'&display=swap' : null;
     }
 }

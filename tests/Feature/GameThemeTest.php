@@ -4,6 +4,7 @@ use App\Challenges\PeckingOrder\IndividualLowScoreQuiz;
 use App\Models\Game;
 use App\Models\GameMode;
 use App\Models\GameTemplate;
+use App\Support\GameTheme;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Thunk\Verbs\Facades\Verbs;
 
@@ -57,6 +58,14 @@ it('wears the look on the home page, in the list of games and on the card', func
 
     expect(substr_count($html, 'data-game-theme="'.$theme.'"'))->toBe(2);
 })->with([['Hot Takes', 'hot-takes'], ['Pecking Order', 'pecking-order'], ['Elephant in the Room', 'elephant']]);
+
+it('asks Bunny Fonts for no empty families, and leaves the Elephant typeface to the CSS', function () {
+    $this->get('/')->assertOk()->assertSee(GameTheme::fontUrl())->assertDontSee('dela-gothic-one');
+
+    expect(GameTheme::fontUrl())->not->toContain('||');
+    expect(GameTheme::fontUrl('elephant'))->toBeNull();
+    expect(file_get_contents(resource_path('css/game-themes.css')))->toContain('dela-gothic-one-latin-400-normal.woff2');
+});
 
 it('leaves other games alone', function () {
     $this->get(route('pre-game-lobby', gameOfMode('Some Other Game')))
