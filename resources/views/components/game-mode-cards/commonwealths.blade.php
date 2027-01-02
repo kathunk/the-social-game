@@ -26,7 +26,7 @@
     <div class="p-5 pt-4">
         <h3 class="font-bold text-xl">{{ $mode->name }}</h3>
         <p class="text-xs leading-relaxed mt-1 mb-3">
-            Grow grain, build with your team, and watch your back. Alliances can break at any moment.
+            An asynchronous online board game that 100 people can play together.
         </p>
 
         <div class="flex gap-1.5 flex-wrap mb-4">

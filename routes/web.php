@@ -17,11 +17,12 @@ use App\Livewire\PlayerPage;
 use App\Livewire\PreGameLobby;
 use App\Livewire\SecretsPage;
 use App\Livewire\TeamPage;
+use App\Support\GameModeCardRegistry;
 use Illuminate\Support\Facades\Route;
 use Livewire\Volt\Volt;
 
 Route::get('/', function () {
-    return view('welcome');
+    return view('welcome', ['games' => GameModeCardRegistry::landingComponents()]);
 })->name('dashboard');
 
 Route::redirect('/marketing-page', '/dashboard');

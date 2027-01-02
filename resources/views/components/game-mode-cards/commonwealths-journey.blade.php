@@ -1,9 +1,14 @@
+@props(['tall' => false])
+
 {{--
     One player wandering the farm forever. They stay in the middle and the land slides by under them, like in the game.
 
     The spaces are drawn by the game's own farm-space component, so this keeps looking like the game. The land is
     4 spaces wide and 3 tall, and wraps around at its edges. The stops below visit each space once, each one step
     from the last, and the last is one step from the first.
+
+    "tall" fills a phone screen. That shows some of the spaces above and below, so the land is drawn twice, one copy
+    under the other, or it would run out while the player walks up or down.
 --}}
 @php
     $blue = ['name' => '', 'image' => 'player-blue', 'is_viewer' => false];
@@ -44,6 +49,7 @@
         .journey { position: relative; overflow: hidden; container-type: inline-size; pointer-events: none; user-select: none; }
         /* the land is 4 spaces wide, and one of them may be on its way in, so at most 3 fit in the picture */
         .journey-scene { --tile: max(15rem, 34cqw); position: relative; height: calc(var(--tile) * .87); background: #27ae60; }
+        .journey-scene.is-tall { --tile: 15rem; height: 24rem; }
         .journey-land, .journey-space { position: absolute; width: var(--tile); height: var(--tile); }
         .journey-land { left: calc(50% - var(--tile) / 2); top: calc(50% - var(--tile) / 2); will-change: transform; }
         .journey-land.is-walking { transition: transform 1.1s ease-in-out; }
@@ -160,25 +166,26 @@
                     const is_harvest = stops[i].effect === 'harvest';
 
                     stops[i].changes.forEach((part) => {
-                        this.part(i, part).classList.toggle('is-missing', is_done === is_harvest);
+                        this.toggle(i, part, is_done === is_harvest);
 
                         // the far end of the bridge is drawn on the next space
                         if (part === 'bridge-east') {
-                            this.part(i + 1, 'bridge-west').classList.toggle('is-missing', ! is_done);
+                            this.toggle(i + 1, 'bridge-west', ! is_done);
                         }
                     });
                 },
 
-                part(i, name) {
-                    return this.$root.querySelector(`[data-stop="${i}"] [data-farm="${name}"]`);
+                toggle(i, part, is_missing) {
+                    this.$root.querySelectorAll(`[data-stop="${i}"] [data-farm="${part}"]`)
+                        .forEach((element) => element.classList.toggle('is-missing', is_missing));
                 },
 
                 place(x, y) {
                     return `transform: translate(calc(var(--tile) * ${x}), calc(var(--tile) * ${y}))`;
                 },
 
-                placeStop(i) {
-                    return this.place(wrap(stops[i].x, this.left, COLUMNS), wrap(stops[i].y, this.top, ROWS));
+                placeStop(i, copy) {
+                    return this.place(wrap(stops[i].x, this.left, COLUMNS), wrap(stops[i].y, this.top, ROWS) + copy * ROWS);
                 },
             };
         };
@@ -192,21 +199,23 @@
     aria-hidden="true"
     data-commonwealths-journey
 >
-    <div class="journey-scene">
+    <div @class(['journey-scene', 'is-tall' => $tall])>
         <div class="journey-land" :class="{ 'is-walking': is_walking, 'is-rumbling': is_acting && stops[current].effect === 'erupt' }" :style="place(-x, -y)">
-            @foreach ($stops as $i => $stop)
-                <div
-                    class="journey-space has-{{ $stop['effect'] ?? 'nothing' }}"
-                    :class="{ 'is-active': is_acting && current === {{ $i }} }"
-                    :style="placeStop({{ $i }})"
-                    data-stop="{{ $i }}"
-                >
-                    <x-game-components.custom-form-elements.farm-space
-                        :space="[...$empty_space, ...$stop['space']]"
-                        :label="'journey-'.$i"
-                        :players="$stop['players'] ?? []"
-                    />
-                </div>
+            @foreach ($tall ? [0, 1] : [0] as $copy)
+                @foreach ($stops as $i => $stop)
+                    <div
+                        class="journey-space has-{{ $stop['effect'] ?? 'nothing' }}"
+                        :class="{ 'is-active': is_acting && current === {{ $i }} }"
+                        :style="placeStop({{ $i }}, {{ $copy }})"
+                        data-stop="{{ $i }}"
+                    >
+                        <x-game-components.custom-form-elements.farm-space
+                            :space="[...$empty_space, ...$stop['space']]"
+                            :label="'journey-'.$copy.'-'.$i"
+                            :players="$stop['players'] ?? []"
+                        />
+                    </div>
+                @endforeach
             @endforeach
         </div>
 
