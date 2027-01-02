@@ -224,7 +224,14 @@ it('only moves diagonally out of the secret tunnel, and says why a move was refu
 
     $page = ($this->look)(['type' => 'tunnel'])->assertSee('leads anywhere');
     expect($reachable($page))->toBe(3);
+
+    // and every way out is free, even into land that costs extra
+    $costs = collect($page->get('modifier_components.'.FarmActions::key().'.elements'))->pluck('cells')->filter()->first();
+    expect(collect($costs)->where('is_here', false)->pluck('cost')->unique()->all())->toBe([0]);
+    $actions = fn () => $this->game->fresh()->modifiers->firstWhere('class_key', FarmActions::key())->modifier_data[$this->viewer->id]['actions_spent'];
+    $spent = $actions();
     $move($page, 'B2')->assertHasNoErrors()->assertSeeHtml('data-farm-here="B2"');
+    expect($actions())->toBe($spent);
 });
 
 it('offers skills that the player can afford, and locks the rest after two', function () {

@@ -482,7 +482,7 @@
     <div x-show="problem" x-cloak x-text="problem" role="status" class="farm-chosen mt-3 p-2.5 text-sm font-medium" data-farm-problem></div>
 
     @if ($space['type'] === 'tunnel')
-        <div class="farm-note mt-2">The secret tunnel leads anywhere, even diagonally.</div>
+        <div class="farm-note mt-2">The secret tunnel leads anywhere, for free.</div>
     @endif
 
     {{-- The chosen space --}}

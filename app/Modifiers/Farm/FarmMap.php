@@ -698,7 +698,7 @@ class FarmMap extends BaseModifierClass
 
     public static function costToMove(?array $origin_space, array $destination_space, ?int $team_id)
     {
-        if ($origin_space === null || $destination_space['type'] === 'town') {
+        if ($origin_space === null || $origin_space['type'] === 'tunnel' || $destination_space['type'] === 'town') {
             return 0;
         }
 
