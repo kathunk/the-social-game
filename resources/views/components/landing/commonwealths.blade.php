@@ -10,4 +10,5 @@
     </x-slot:phone>
 
     <p>An asynchronous online board game that 100 people can play together.</p>
+    <p>Build an empire. Specialize your skills. Coordinate, betray, and steal.</p>
 </x-landing.game>
