@@ -57,7 +57,6 @@
 .farm-cell > img { position: absolute; pointer-events: none; user-select: none; }
 /* land the player remembers, but can't see right now */
 .farm-cell.is-memory::after { content: ''; position: absolute; inset: 0; background: rgb(240 226 192 / .36); pointer-events: none; }
-.farm-cell.is-reachable::before { content: ''; position: absolute; inset: 3px; z-index: 4; border: 2px dashed #fff; border-radius: 5px; filter: drop-shadow(0 0 1px rgb(0 0 0 / .8)); pointer-events: none; }
 .farm-chosen-cell { z-index: 6; margin: -1px; border: 4px solid var(--sun); border-radius: 5px; filter: drop-shadow(0 0 2px rgb(0 0 0 / .9)); pointer-events: none; }
 .farm-cell:focus-visible { outline: 3px solid #016fbc; outline-offset: -3px; }
 
@@ -87,7 +86,6 @@
 .farm-step { position: absolute; z-index: 5; right: 5px; bottom: 5px; padding: 0 .3125rem; border-radius: 99px; font-size: .6875rem; line-height: 1.125rem; font-weight: 700; color: #fff; background: rgb(40 24 10 / .78); pointer-events: none; }
 .farm-nearby .farm-step { left: 7px; right: auto; bottom: 7px; } .farm-nearby .farm-step.is-label { top: 7px; bottom: auto; background: rgb(40 24 10 / .5); }
 .farm-step.is-too-far { background: var(--brick); }
-.farm-grid .farm-cell.is-reachable::before { inset: 1px; }
 .farm-emoji { position: absolute; font-size: calc(var(--cell) * .24); line-height: 1; pointer-events: none; }
 .farm-no-bridge { display: none; }
 .farm-halo { position: absolute; z-index: 4; left: 20%; right: 20%; bottom: 14%; height: 24%; border-radius: 50%; background: var(--sun); border: 1.5px solid #a16207; pointer-events: none; }
@@ -105,7 +103,7 @@
 .farm-nearby { --cell: calc((100cqw - 12px) / 3); display: grid; grid-template-columns: repeat(3, var(--cell)); transition: transform .3s ease-out; }
 .farm-nearby.is-close { transform: scale(3); }
 .farm-announcer { z-index: 5; right: 6%; top: 6%; }
-.farm-nearby.is-close .farm-step, .farm-nearby.is-close .farm-announcer, .farm-nearby.is-close .is-reachable::before { display: none; }
+.farm-nearby.is-close .farm-step, .farm-nearby.is-close .farm-announcer { display: none; }
 .farm-nearby > .farm-cell { overflow: hidden; transition: visibility .3s; } .farm-nearby.is-close > :not(.is-here) { visibility: hidden; }
 .farm-nearby:not(.is-close) .is-reachable:active { filter: brightness(1.15); }
 .farm-edge { background: var(--wood-dark); }
@@ -113,7 +111,7 @@
 .farm-walk { position: absolute; inset: 0; pointer-events: none; } .farm-walk > * { position: absolute; inset: 0; z-index: 3; }
 .is-walking > .farm-nearby { position: relative; z-index: 2; } .farm-walk > .is-behind { z-index: 1; }
 .farm-walk > .farm-walker { z-index: 4; grid-template-rows: repeat(3, var(--cell)); } .farm-walker > svg { grid-area: 2 / 2; }
-.is-walking .farm-nearby:not(.farm-walker) .farm-viewer, .is-walking .farm-step:not(.is-label), .is-walking .is-reachable::before { visibility: hidden; }
+.is-walking .farm-nearby:not(.farm-walker) .farm-viewer, .is-walking .farm-step:not(.is-label) { visibility: hidden; }
 /* fewer trees and rocks from up here, and people would be tiny */
 .farm-detail { transition: opacity .3s; } .farm-nearby:not(.is-close) .farm-detail { opacity: 0; }
 .farm-viewer, .farm-other { transition: transform .3s ease-out; transform-box: fill-box; transform-origin: 50% 100%; }
