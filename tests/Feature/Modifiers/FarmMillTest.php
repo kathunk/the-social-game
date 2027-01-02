@@ -270,6 +270,12 @@ it('tells builders which teammate they are missing', function () {
         ->assertSeeHtml('data-farm="road"')
         ->assertDontSee('Build road');
 
+    // the secret tunnel is always free to leave, so a road there would be a waste
+    foreach ([$this->miller, $this->rival] as $player) {
+        ($this->place)($player, ($this->space)('tunnel'));
+    }
+    ($this->dashboard)($this->miller)->assertDontSee('Build road');
+
     // and town has no room for any of them
     ($this->place)($this->miller, ($this->space)('town'));
     ($this->dashboard)($this->miller)->assertDontSee('Needs a');
