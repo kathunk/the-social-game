@@ -5,13 +5,6 @@
     if (! $mode) {
         return;
     }
-
-    $player_range = match (true) {
-        $mode->min_players && $mode->max_players => "{$mode->min_players}–{$mode->max_players} players",
-        (bool) $mode->min_players => "{$mode->min_players}+ players",
-        (bool) $mode->max_players => "Up to {$mode->max_players} players",
-        default => 'Any size',
-    };
 @endphp
 
 <x-game-themes.surface look="commonwealths" class="rounded-2xl p-5">
@@ -23,7 +16,7 @@
         </p>
 
         <div class="flex gap-1.5 flex-wrap mb-4">
-            <span class="text-[10px] font-semibold game-pill rounded-full px-2 py-0.5">{{ $player_range }}</span>
+            <span class="text-[10px] font-semibold game-pill rounded-full px-2 py-0.5">Up to 100 players</span>
             <span class="text-[10px] font-semibold game-pill rounded-full px-2 py-0.5">5 days</span>
             @if (! $mode->is_public)
                 <span class="text-[10px] font-bold uppercase tracking-wide game-pill rounded-full px-2 py-0.5">

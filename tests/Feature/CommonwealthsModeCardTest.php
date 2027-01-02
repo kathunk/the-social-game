@@ -20,7 +20,7 @@ function addCommonwealthsMode(string $name = 'Commonwealths', bool $is_public = 
         pre_game_lobby_message: 'welcome',
         type: 'team',
         min_players: 5,
-        max_players: 100,
+        max_players: 1000,
         is_public: $is_public,
         players_can_join_late: false,
         scoreboard_type: 'none',
@@ -34,7 +34,7 @@ it('shows the animated commonwealths card on the home page', function () {
 
     Livewire::test(Home::class)
         ->assertSee('Commonwealths')
-        ->assertSee('5–100 players')
+        ->assertSee('Up to 100 players')
         ->assertSee('5 days')
         ->assertSee('Start a game')
         ->assertDontSee('Hidden')
