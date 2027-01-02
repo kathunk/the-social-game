@@ -58,23 +58,15 @@ class GameTheme
     }
 
     /**
-     * The picture that chat apps and social sites show for a link to this page. A mode with a picture of its own
-     * (Blood Oaths) gets that, and others get their family's. Pages that aren't about a game get the site's.
+     * The picture that chat apps and social sites show for a link to this page. Every kind of Pecking Order shares one.
+     * Pages that aren't about a game, or are about one without a look, get the site's.
      */
     public static function previewImage(): string
     {
-        $theme = self::current();
-
         // Guests who follow a "Play now" link land on the sign up page
-        $keys = $theme ? [Str::slug($theme->name), $theme->key] : [self::invitedTo()];
+        $key = self::current()?->key ?? self::invitedTo();
 
-        foreach (array_filter($keys) as $key) {
-            if (is_file(public_path("images/previews/$key.jpg"))) {
-                return asset("images/previews/$key.jpg");
-            }
-        }
-
-        return asset('images/OG.png');
+        return asset($key ? "images/previews/$key.jpg" : 'images/OG.png');
     }
 
     /**

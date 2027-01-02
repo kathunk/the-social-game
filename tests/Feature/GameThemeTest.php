@@ -108,8 +108,8 @@ it('shows the picture of the game in previews of an invite link, which are fetch
     ['Elephant in the Room', 'elephant.jpg'],
     ['Elephant in the Room (vs Bot)', 'elephant.jpg'],
     ['Pecking Order', 'pecking-order.jpg'],
-    ['Blood Oaths', 'blood-oaths.jpg'],
-    ['King Maker', 'king-maker.jpg'],
+    ['Blood Oaths', 'pecking-order.jpg'],
+    ['King Maker', 'pecking-order.jpg'],
     ['Pyramid Scheme', 'pecking-order.jpg'],
     ['Some Other Game', 'OG.png'],
 ]);
