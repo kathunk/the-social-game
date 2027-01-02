@@ -173,7 +173,7 @@
     </div>
 
     <div class="grid grid-cols-2 gap-2 mb-3">
-        @foreach (['The Bot' => '#FF6857', 'Other Bot' => '#007393'] as $name => $color)
+        @foreach (['Hiron' => '#FF6857', 'Ivan' => '#007393'] as $name => $color)
             <div
                 class="flex items-center gap-1.5 rounded-lg bg-slate-100 p-1.5 ring-2 transition-shadow"
                 :class="winner === {{ $loop->index }} ? 'ring-yellow-400' : (bot === {{ $loop->index }} ? 'ring-slate-400' : 'ring-transparent')"
@@ -188,10 +188,10 @@
         @endforeach
     </div>
 
-    <div class="relative aspect-square overflow-hidden">
+    <div class="relative mx-4 aspect-square overflow-hidden">
         <div class="grid h-full grid-cols-4 grid-rows-4">
             @for ($i = 0; $i < 16; $i++)
-                <div class="p-0.5"><div class="h-full rounded-lg bg-zinc-100"></div></div>
+                <div class="p-1"><div class="h-full rounded-lg bg-zinc-100"></div></div>
             @endfor
         </div>
 
@@ -201,7 +201,7 @@
                 :class="{ 'opacity-0': tile.is_gone }"
                 :style="place(tile.column, tile.row)"
             >
-                <div class="bot-match-tile h-full p-0.5" :style="`--enter-x: ${tile.from[0]}%; --enter-y: ${tile.from[1]}%;`">
+                <div class="bot-match-tile h-full p-1" :style="`--enter-x: ${tile.from[0]}%; --enter-y: ${tile.from[1]}%;`">
                     <div
                         class="h-full rounded-lg"
                         :class="{ 'ring-4 ring-inset ring-yellow-400': isWinning(tile) }"
@@ -212,12 +212,12 @@
         </template>
 
         <div
-            class="absolute left-0 top-0 flex h-1/4 w-1/4 items-center justify-center text-4xl transition-transform duration-700 ease-in-out"
+            class="absolute left-0 top-0 flex h-1/4 w-1/4 items-center justify-center text-3xl transition-transform duration-700 ease-in-out"
             :style="place((elephant - 1) % 4, Math.floor((elephant - 1) / 4))"
         >🐘</div>
     </div>
 
     <div class="mt-2 h-5 text-center text-xs font-medium text-zinc-600">
-        <span x-text="winner === null ? `${['The Bot', 'Other Bot'][bot]} is thinking…` : `${['The Bot', 'Other Bot'][winner]} wins!`"></span>
+        <span x-text="winner === null ? `${['Hiron', 'Ivan'][bot]} is thinking…` : `${['Hiron', 'Ivan'][winner]} wins!`"></span>
     </div>
 </div>

@@ -62,8 +62,8 @@
         <template x-for="item in items" :key="item.id">
             <div
                 @class([
-                    'absolute right-0 top-0 flex items-center bg-white/70 rounded transition-transform duration-500 ease-in-out',
-                    $large ? 'left-8 h-[38px] px-3 shadow-sm' : 'left-5 h-5 px-1.5',
+                    'absolute right-0 top-0 flex items-center rounded transition-transform duration-500 ease-in-out',
+                    $large ? 'left-8 h-[38px] px-3 bg-white shadow-sm' : 'left-5 h-5 px-1.5 bg-white/70',
                 ])
                 :style="styleFor(item)"
             >
