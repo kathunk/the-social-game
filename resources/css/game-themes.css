@@ -126,8 +126,8 @@ body[data-game-theme] { isolation: isolate; }
 [data-game-theme="commonwealths"] .farm-title { font-size: 1.25rem; font-weight: 700; line-height: 1.15; }
 
 /* ---- Elephant in the Room: clean and flat, in elephant gray, with a typeface that carries some weight ---- */
-/* Our own copy: Bunny's makes browsers fetch 900 KB of Japanese characters before the letters */
-@font-face { font-family: "Dela Gothic One"; src: url("/fonts/dela-gothic-one.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+/* Just the letters: Bunny's own stylesheet makes browsers fetch 900 KB of Japanese characters first */
+@font-face { font-family: "Dela Gothic One"; src: url("https://fonts.bunny.net/dela-gothic-one/files/dela-gothic-one-latin-400-normal.woff2") format("woff2"); font-weight: 400; font-display: swap; }
 .elephant-type { font-family: "Dela Gothic One", sans-serif; font-weight: 400; font-synthesis: none; }
 [data-game-theme="elephant"] {
     --font-fredoka-one: "Dela Gothic One", sans-serif;

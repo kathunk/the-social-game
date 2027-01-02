@@ -14,7 +14,7 @@ class GameTheme
 {
     const PAGES = ['pre-game-lobby', 'game-dashboard', 'teams.show', 'players.show', 'games.mods', 'games.modifier-configurations'];
 
-    /** Typefaces to fetch from Bunny Fonts. Elephant in the Room's is in public/fonts, loaded by the CSS. */
+    /** Typefaces to fetch from Bunny Fonts. Elephant in the Room's is loaded by the CSS. */
     const FONTS = [
         'hot-takes' => 'bowlby-one:400|archivo:400,500,700',
         'commonwealths' => 'grenze-gotisch:700|almendra:400,700|alegreya-sans:400,500,700',
