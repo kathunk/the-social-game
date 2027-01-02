@@ -1,6 +1,6 @@
-@props(['onOrange' => false, 'phoneFirst' => false])
+@props(['phoneFirst' => false])
 
-<x-landing.game name="Elephant in the Room" slug="elephant" :pills="['1–2 players', '~3 minutes']" :on-orange="$onOrange" :phone-first="$phoneFirst">
+<x-landing.game name="Elephant in the Room" slug="elephant" :pills="['1–2 players', '~3 minutes']" look="elephant" :phone-first="$phoneFirst">
     <x-slot:phone>
         <x-landing.elephant-bot-match />
     </x-slot:phone>

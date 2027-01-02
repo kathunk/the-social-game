@@ -28,7 +28,7 @@ it('shows every game to guests, even before any has been played', function () {
         ->assertSee('livewire.', false);
 });
 
-it('puts the most popular game first and keeps alternating backgrounds', function () {
+it('puts the most popular game first, each game in its own look', function () {
     Verbs::commitImmediately();
 
     $mode_id = GameModeAdded::fire(
@@ -68,9 +68,8 @@ it('puts the most popular game first and keeps alternating backgrounds', functio
     preg_match_all('/<section\s+class="[^"]*(bg-pale|bg-bold-orange|game-surface)[^"]*"\s+data-landing-game="([^"]+)"/', $html, $sections);
 
     expect($sections[2])->toBe(['Pecking Order', 'Hot Takes', 'Elephant in the Room', 'Commonwealths']);
-    // Elephant in the Room is the only one without a look of its own
-    expect($sections[1])->toBe(['game-surface', 'game-surface', 'bg-pale', 'game-surface']);
-    expect($html)->toContain('data-game-theme="hot-takes"')->toContain('data-game-theme="commonwealths"');
+    expect($sections[1])->each->toBe('game-surface');
+    expect($html)->toContain('data-game-theme="hot-takes"')->toContain('data-game-theme="commonwealths"')->toContain('data-game-theme="elephant"');
 });
 
 it('only shows bot matches that are legal and end in a win', function () {

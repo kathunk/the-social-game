@@ -1,15 +1,11 @@
-@props(['name', 'slug', 'pills', 'look' => null, 'onOrange' => false, 'phoneFirst' => false])
-
-@php
-    $background = $onOrange ? 'bg-bold-orange text-pale' : 'bg-pale text-zinc-900';
-@endphp
+@props(['name', 'slug', 'pills', 'look' => null, 'phoneFirst' => false])
 
 {{--
     One game on the landing page: a hovering phone beside the pitch. Sides alternate down the page. A game with a look
-    of its own wears it here too, name first on a phone. The backgrounds of the others alternate.
+    of its own wears it here too, name first on a phone.
 --}}
 <section
-    class="relative py-16 lg:py-24 {{ $look ? 'game-surface' : $background }}"
+    class="relative py-16 lg:py-24 {{ $look ? 'game-surface' : 'bg-pale text-zinc-900' }}"
     data-landing-game="{{ $name }}"
     @if ($look) data-game-theme="{{ $look }}" @endif
 >
@@ -37,12 +33,12 @@
                 </div>
                 <div class="mt-6 flex gap-2 flex-wrap">
                     @foreach ($pills as $pill)
-                        <span class="text-xs font-semibold rounded-full px-3 py-1 {{ $look ? 'game-pill' : ($onOrange ? 'bg-white/15' : 'bg-white') }}">{{ $pill }}</span>
+                        <span class="text-xs font-semibold rounded-full px-3 py-1 {{ $look ? 'game-pill' : 'bg-white' }}">{{ $pill }}</span>
                     @endforeach
                 </div>
                 @if (App\Support\GameModeCardRegistry::modeToPlay($slug))
                     <a href="{{ route('play', $slug) }}" rel="nofollow"
-                       class="mt-6 inline-block font-bold py-3 px-6 rounded-xl hover:scale-105 transition-transform {{ $look ? 'game-button' : ($onOrange ? 'bg-white text-bold-orange' : 'bg-bold-orange text-white') }}">
+                       class="mt-6 inline-block font-bold py-3 px-6 rounded-xl hover:scale-105 transition-transform {{ $look ? 'game-button' : 'bg-bold-orange text-white' }}">
                         Play now
                     </a>
                 @endif

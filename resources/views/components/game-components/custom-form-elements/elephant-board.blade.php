@@ -665,7 +665,7 @@
             <div class="absolute inset-0 z-40 flex items-center justify-center bg-white/90 rounded-xl">
                 <div class="w-full max-w-[280px] space-y-3 text-center px-4">
                     <div>
-                        <p class="font-bold text-lg text-slate-900">Choose your opponent</p>
+                        <p class="elephant-type font-bold text-lg text-slate-900">Choose your opponent</p>
                         <p class="text-xs text-slate-500 mt-1">How hard should The Bot try?</p>
                     </div>
                     <button
@@ -724,7 +724,7 @@
                                 class="w-6 h-6 rounded-lg flex items-center justify-center"
                                 :style="`background-color: ${colorFor(actorId)}`"
                             >
-                                <p class="font-bold text-white text-sm" x-text="hands[actorId] ?? 0"></p>
+                                <p class="elephant-type font-bold text-white text-sm" x-text="hands[actorId] ?? 0"></p>
                             </div>
                             <p class="text-sm font-medium text-zinc-800">
                                 <span x-text="names[actorId] ?? 'Player'"></span>

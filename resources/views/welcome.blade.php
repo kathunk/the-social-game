@@ -146,15 +146,9 @@
         </div>
     </section>
 
-    <!-- GAMES, most popular first. Those without a look of their own are on alternating backgrounds. -->
-    @php($on_orange = false)
+    <!-- GAMES, most popular first -->
     @foreach ($games as $game)
-        @if (App\Support\GameTheme::exists(Str::afterLast($game, '.')))
-            <x-dynamic-component :component="$game" :phone-first="$loop->even" />
-        @else
-            <x-dynamic-component :component="$game" :phone-first="$loop->even" :on-orange="$on_orange" />
-            @php($on_orange = ! $on_orange)
-        @endif
+        <x-dynamic-component :component="$game" :phone-first="$loop->even" />
     @endforeach
 
     <!-- FOOTER -->
