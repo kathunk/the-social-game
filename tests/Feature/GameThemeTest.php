@@ -56,7 +56,7 @@ it('wears the look on the home page, in the list of games and on the card', func
     $html = $this->get('/dashboard')->assertOk()->assertSee('game-plaque')->getContent();
 
     expect(substr_count($html, 'data-game-theme="'.$theme.'"'))->toBe(2);
-})->with([['Hot Takes', 'hot-takes'], ['Pecking Order', 'pecking-order']]);
+})->with([['Hot Takes', 'hot-takes'], ['Pecking Order', 'pecking-order'], ['Elephant in the Room', 'elephant']]);
 
 it('leaves other games alone', function () {
     $this->get(route('pre-game-lobby', gameOfMode('Some Other Game')))
