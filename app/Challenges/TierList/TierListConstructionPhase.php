@@ -3,6 +3,7 @@
 namespace App\Challenges\TierList;
 
 use App\Challenges\BaseChallengeClass;
+use App\Challenges\Support\TierList\WaitsForEveryone;
 use App\Events\GameUpdatedForReverb;
 use App\Events\TierList\TierListSubmitted;
 use App\Models\Player;
@@ -14,6 +15,8 @@ use Thunk\Verbs\Facades\Verbs;
 
 class TierListConstructionPhase extends BaseChallengeClass
 {
+    use WaitsForEveryone;
+
     const NAME = 'Build 3 tier lists';
 
     const DESCRIPTION = 'Add a submission for each tier in each category below.';
@@ -200,12 +203,26 @@ class TierListConstructionPhase extends BaseChallengeClass
             'Rock bottom F-tier '.$formatted,
         ])->random();
 
+        // Each answer has to differ from the ones above it. TierListSubmitted checks this
+        // too, but by then the error clears everything the player typed.
+        $rules = fn (string $tier) => collect(['A', 'B', 'C', 'D', 'F'])
+            ->takeUntil($tier)
+            ->map(fn ($other) => 'different:round_properties.'.self::key().'.'.$next_category.'-'.$other)
+            ->prepend('required|string|min:1|max:100')
+            ->join('|');
+
+        $messages = [
+            'required' => 'Submisions are required',
+            'max' => 'Submissions must be less than 100 characters',
+            'different' => 'Submissions must each be unique',
+        ];
+
         return $this->form()
             ->title(self::NAME)
             ->when(
                 $next_category === null,
                 fn ($form) => $form->tierListWaitingOn(
-                    players: $this->challenge->game->players,
+                    players: $this->activePlayers(),
                     done_player_ids: $this->challenge->challenge_data['has_submitted'],
                 ),
             )
@@ -221,47 +238,37 @@ class TierListConstructionPhase extends BaseChallengeClass
                     )
                     ->input(
                         property_name: $next_category.'-A',
-                        validation_rules: 'required|string|min:1|max:100',
-                        validation_messages: [
-                            'required' => 'Submisions are required',
-                            'max' => 'Submissions must be less than 100 characters',
-                        ],
+                        label: 'A',
+                        validation_rules: $rules('A'),
+                        validation_messages: $messages,
                         placeholder: $a_placeholder,
                     )
                     ->input(
                         property_name: $next_category.'-B',
-                        validation_rules: 'required|string|min:1|max:100',
-                        validation_messages: [
-                            'required' => 'Submisions are required',
-                            'max' => 'Submissions must be less than 100 characters',
-                        ],
+                        label: 'B',
+                        validation_rules: $rules('B'),
+                        validation_messages: $messages,
                         placeholder: $b_placeholder,
                     )
                     ->input(
                         property_name: $next_category.'-C',
-                        validation_rules: 'required|string|min:1|max:100',
-                        validation_messages: [
-                            'required' => 'Submisions are required',
-                            'max' => 'Submissions must be less than 100 characters',
-                        ],
+                        label: 'C',
+                        validation_rules: $rules('C'),
+                        validation_messages: $messages,
                         placeholder: $c_placeholder,
                     )
                     ->input(
                         property_name: $next_category.'-D',
-                        validation_rules: 'required|string|min:1|max:100',
-                        validation_messages: [
-                            'required' => 'Submisions are required',
-                            'max' => 'Submissions must be less than 100 characters',
-                        ],
+                        label: 'D',
+                        validation_rules: $rules('D'),
+                        validation_messages: $messages,
                         placeholder: $d_placeholder,
                     )
                     ->input(
                         property_name: $next_category.'-F',
-                        validation_rules: 'required|string|min:1|max:100',
-                        validation_messages: [
-                            'required' => 'Submisions are required',
-                            'max' => 'Submissions must be less than 100 characters',
-                        ],
+                        label: 'F',
+                        validation_rules: $rules('F'),
+                        validation_messages: $messages,
                         placeholder: $f_placeholder,
                     )
                     ->buttonGroup()
@@ -279,14 +286,6 @@ class TierListConstructionPhase extends BaseChallengeClass
                     ->endGroup(),
             )
             ->build();
-    }
-
-    public function modifier()
-    {
-        return $this->challenge->game->modifiers->firstWhere(
-            'class_key',
-            TierListModifier::key(),
-        );
     }
 
     public function categoriesSubmitted(Player $player): array
@@ -324,30 +323,38 @@ class TierListConstructionPhase extends BaseChallengeClass
 
         Verbs::commit();
 
-        if (
-            count(
-                $this->challenge->fresh()->challenge_data['has_submitted'],
-            ) === $player->game->players->count()
-        ) {
-            $this->challenge->fresh()->end();
-            Verbs::commit();
-            $this->challenge->fresh()->next()->start();
-
-            event(new GameUpdatedForReverb($player->game->fresh()));
-        }
+        $this->moveOnIfEveryoneIsDone();
 
         return redirect()->route('game-dashboard', ['game' => $player->game]);
+    }
+
+    protected function moveOnIfEveryoneIsDone(): void
+    {
+        // guessing takes at least two people
+        if ($this->activePlayers()->count() < 2 || ! $this->everyoneIsIn('has_submitted')) {
+            return;
+        }
+
+        $this->challenge->fresh()->end();
+        Verbs::commit();
+        $this->challenge->fresh()->next()->start();
+        Verbs::commit();
+
+        event(new GameUpdatedForReverb($this->challenge->game->fresh()));
     }
 
     public function onChallengeEnded(GameState $game_state)
     {
         try {
-            $players = $game_state->players();
+            $players = $game_state->players()->filter(fn ($player) => $player->status === 'active');
             $categories = $this->challenge_state->challenge_data['categories'];
             $modifier = $game_state
                 ->modifiers()
                 ->firstWhere('class_key', TierListModifier::key());
-            $submissions = $modifier->modifier_data['submissions'];
+            $submissions = collect($modifier->modifier_data['submissions'])
+                ->whereIn('player_id', $players->pluck('id'))
+                ->values()
+                ->toArray();
             $answer_keys = $modifier->modifier_data['answer_keys'];
 
             $categories_used = collect($categories)
