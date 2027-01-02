@@ -392,7 +392,6 @@
                             'is-'.$cell['npc'] => $cell['npc'],
                             'is-memory' => $name && ! $cell['in_view'] && $cell['type'] !== 'town',
                             ...array_map(fn ($side) => 'has-edge-'.$side, $cell['town_edges']),
-                            'is-reachable' => $cell['can_move'],
                         ])
                     >@foreach ($cell['rivers'] as $side => $crossing)<div class="farm-river farm-bank is-{{ $side }}"></div><div class="farm-river is-{{ $side }}" data-river="{{ $cell['label'] }}-{{ $side }}{{ $crossing === 'bridge' ? '-bridge' : '' }}"></div><div class="farm-{{ $crossing === 'bridge' ? 'bridge' : 'no-bridge' }} is-{{ $side }}"></div>@endforeach
                     @foreach ($sprites as [$image, $description, $style])<img src="{{ $art($image) }}" @class(['farm-you' => $description === 'You']) alt="{{ $description }}" title="{{ $description }}" style="{{ $style }}">@endforeach
@@ -445,7 +444,6 @@
         @if ($sides->contains('bridge'))
             <div class="flex items-center gap-2"><span class="relative h-4 w-9"><span class="farm-bridge" style="inset: 0"></span></span>Bridge</div>
         @endif
-        <div class="flex items-center gap-2"><span class="w-9 h-9 rounded border-2 border-dashed" style="border-color: #7a4b24"></span>You can move here</div>
         <div class="col-span-full farm-note">Faded land is land you remember but can't see right now.</div>
     </div>
 
