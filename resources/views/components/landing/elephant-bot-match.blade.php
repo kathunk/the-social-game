@@ -197,7 +197,7 @@
     <div @class(['@container relative aspect-square overflow-hidden', 'mx-4' => ! $boardOnly])>
         <div class="grid h-full grid-cols-4 grid-rows-4">
             @for ($i = 0; $i < 16; $i++)
-                <div class="p-1"><div class="h-full rounded-[3.5cqw] bg-zinc-100"></div></div>
+                <div class="p-1"><div @class(['h-full rounded-[3.5cqw]', $boardOnly ? 'bg-white/15' : 'bg-zinc-100'])></div></div>
             @endfor
         </div>
 
