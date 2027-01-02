@@ -1,6 +1,6 @@
-@props(['onOrange' => false])
+@props(['phoneFirst' => false])
 
-<x-landing.game name="Hot Takes" :pills="['2–10 players', '~15 minutes']" :on-orange="$onOrange">
+<x-landing.game name="Hot Takes" :pills="['2–10 players', '~15 minutes']" look="hot-takes" :phone-first="$phoneFirst">
     <x-slot:phone>
         <div class="p-3 bg-white">
             <div class="text-center mb-3">

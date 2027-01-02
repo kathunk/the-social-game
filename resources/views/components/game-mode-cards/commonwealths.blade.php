@@ -14,26 +14,19 @@
     };
 @endphp
 
-{{-- Wood, like the frame around the farm in the game itself --}}
-<div
-    class="overflow-hidden rounded-2xl text-[#fff6e0] shadow-sm"
-    style="background: repeating-linear-gradient(0deg, transparent 0 22px, rgb(0 0 0 / .14) 22px 24px), #7a4b24;"
->
-    <div class="p-1.5 pb-0">
-        <x-game-mode-cards.commonwealths-journey class="rounded-xl" />
-    </div>
+<x-game-themes.surface look="commonwealths" class="rounded-2xl p-5">
+    <x-game-themes.masthead look="commonwealths" :name="$mode->name" tag="h3" picture />
 
-    <div class="p-5 pt-4">
-        <h3 class="font-bold text-xl">{{ $mode->name }}</h3>
-        <p class="text-xs leading-relaxed mt-1 mb-3">
+    <div data-card class="p-4">
+        <p class="text-sm leading-relaxed mb-3">
             An asynchronous online board game that 100 people can play together.
         </p>
 
         <div class="flex gap-1.5 flex-wrap mb-4">
-            <span class="text-[10px] font-semibold bg-black/25 rounded-full px-2 py-0.5">{{ $player_range }}</span>
-            <span class="text-[10px] font-semibold bg-black/25 rounded-full px-2 py-0.5">5 days</span>
+            <span class="text-[10px] font-semibold game-pill rounded-full px-2 py-0.5">{{ $player_range }}</span>
+            <span class="text-[10px] font-semibold game-pill rounded-full px-2 py-0.5">5 days</span>
             @if (! $mode->is_public)
-                <span class="text-[10px] font-bold uppercase tracking-wide bg-black/40 rounded-full px-2 py-0.5">
+                <span class="text-[10px] font-bold uppercase tracking-wide game-pill rounded-full px-2 py-0.5">
                     Hidden · admin only
                 </span>
             @endif
@@ -44,11 +37,11 @@
                 <button
                     wire:click="startGameFromMode('{{ $option->id }}')"
                     wire:loading.attr="disabled"
-                    class="w-full rounded-lg bg-[#1d7d44] text-white font-bold py-2.5 px-4 text-sm hover:scale-[1.02] transition-transform"
+                    class="w-full rounded-lg game-button py-2.5 px-4 text-sm hover:scale-[1.02] transition-transform"
                 >
                     {{ $modes->count() > 1 ? "Start {$option->name}" : 'Start a game' }}
                 </button>
             @endforeach
         </div>
     </div>
-</div>
+</x-game-themes.surface>

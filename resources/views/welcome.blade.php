@@ -15,6 +15,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&display=swap" rel="stylesheet">
+    <link href="{{ App\Support\GameTheme::fontUrl() }}" rel="stylesheet" />
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 
@@ -144,13 +145,18 @@
         </div>
     </section>
 
-    <!-- GAMES, most popular first, on alternating backgrounds -->
+    <!-- GAMES, most popular first. Those without a look of their own are on alternating backgrounds. -->
+    @php($on_orange = false)
     @foreach ($games as $game)
-        <x-dynamic-component :component="$game" :on-orange="$loop->even" />
+        @if (App\Support\GameTheme::exists(Str::afterLast($game, '.')))
+            <x-dynamic-component :component="$game" :phone-first="$loop->even" />
+        @else
+            <x-dynamic-component :component="$game" :phone-first="$loop->even" :on-orange="$on_orange" />
+            @php($on_orange = ! $on_orange)
+        @endif
     @endforeach
 
     <!-- "MORE COMING" + FINAL CTA -->
-    @php($on_orange = $games->count() % 2 === 1)
     <section class="py-16 lg:py-24 {{ $on_orange ? 'bg-bold-orange text-pale' : 'bg-pale text-zinc-900' }}">
         <div class="max-w-3xl mx-auto px-6 text-center">
             <h2 class="text-2xl md:text-3xl font-bold mb-3">And there's more cooking.</h2>

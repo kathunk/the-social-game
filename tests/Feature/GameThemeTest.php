@@ -50,6 +50,14 @@ it('dresses the lobby and the game like the game', function (string $name, strin
     $this->get(route('settings.profile'))->assertOk()->assertDontSee('data-game-theme');
 })->with([['Hot Takes', 'hot-takes'], ['Commonwealths', 'commonwealths']]);
 
+it('wears the look on the home page, in the list of games and on the card', function () {
+    gameOfMode('Hot Takes');
+
+    $html = $this->get('/dashboard')->assertOk()->assertSee('game-plaque')->getContent();
+
+    expect(substr_count($html, 'data-game-theme="hot-takes"'))->toBe(2);
+});
+
 it('leaves other games alone', function () {
     $this->get(route('pre-game-lobby', gameOfMode('Pecking Order')))
         ->assertOk()
