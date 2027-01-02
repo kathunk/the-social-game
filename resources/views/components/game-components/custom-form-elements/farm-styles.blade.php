@@ -64,7 +64,7 @@
 .farm-grass { background-image: {!! $art('tile-grass') !!}; background-size: 100% 100%; }
 .farm-desert { background-image: {!! $art('tile-sand') !!}; background-size: 100% 100%; }
 .farm-mountain { background-image: {!! $art('rocks') !!}, {!! $art('tile-stone') !!}; background-size: 62% auto, 100% 100%; }
-.farm-swamp { background-image: radial-gradient(ellipse at 50% 55%, #3f6b58 0 32%, #55793f 33% 40%, transparent 41%), linear-gradient(rgb(88 98 32 / .62), rgb(88 98 32 / .62)), {!! $art('tile-grass') !!}; background-size: 100% 100%; }
+.farm-swamp { background-image: radial-gradient(ellipse at 20% 22%, #22525a 0 18%, #14200f 19% 21%, transparent 22%), radial-gradient(ellipse at 80% 24%, #22525a 0 18%, #14200f 19% 21%, transparent 22%), radial-gradient(ellipse at 22% 80%, #22525a 0 18%, #14200f 19% 21%, transparent 22%), radial-gradient(ellipse at 78% 82%, #22525a 0 18%, #14200f 19% 21%, transparent 22%), linear-gradient(rgb(31 42 18 / .68), rgb(31 42 18 / .68)), {!! $art('tile-grass') !!}; background-size: 100% 100%; }
 .farm-fertile_ashland { background-image: {!! $art('berry-bush') !!}, linear-gradient(rgb(43 26 18 / .5), rgb(43 26 18 / .5)), {!! $art('tile-dirt') !!}; background-size: 34% auto, 100% 100%, 100% 100%; }
 .farm-ash_heap { background-image: {!! $art('rock-small') !!}, linear-gradient(rgb(38 36 36 / .72), rgb(38 36 36 / .72)), {!! $art('tile-dirt') !!}; background-size: 30% auto, 100% 100%, 100% 100%; }
 .farm-volcano { background-image: {!! $art('fire') !!}, {!! $art('red-rocks') !!}, linear-gradient(rgb(59 20 16 / .6), rgb(59 20 16 / .6)), {!! $art('tile-dirt') !!}; background-size: 30% auto, 70% auto, 100% 100%, 100% 100%; background-position: 50% 4%, 50% 80%, 0 0, 0 0; }
@@ -72,6 +72,10 @@
 /* the town's 4 spaces share paving and a border, and each has its own landmark */
 .farm-town { --landmark: {!! $art('church') !!}; background: var(--landmark) 50% 40% / auto 72% no-repeat #dfc39a; }
 .farm-town.is-professor { --landmark: {!! $art('school') !!}; } .farm-town.is-broker { --landmark: {!! $art('market-stall-red') !!}; } .farm-town.is-crier { --landmark: {!! $art('inn-gold') !!}; }
+/* the player stands in the middle of their space, so move what's behind them aside */
+.farm-grid .farm-town.is-here { background-position: 100% 0; background-size: auto 62%; }
+.farm-grid .farm-mountain.is-here { background-position: 0 100%, 0 0; background-size: 45% auto, 100% 100%; }
+.farm-grid .farm-volcano.is-here { background-position: 100% 0, 0 100%, 0 0, 0 0; background-size: 30% auto, 45% auto, 100% 100%, 100% 100%; }
 .farm-cell.farm-town { --n: 0px; --e: 0px; --s: 0px; --w: 0px; box-shadow: inset 0 var(--n) #8f5a3c, inset calc(var(--e) * -1) 0 #8f5a3c, inset 0 calc(var(--s) * -1) #8f5a3c, inset var(--w) 0 #8f5a3c; }
 .has-edge-north { --n: 2px !important; } .has-edge-east { --e: 2px !important; } .has-edge-south { --s: 2px !important; } .has-edge-west { --w: 2px !important; }
 
@@ -88,7 +92,7 @@
 .farm-step.is-too-far { background: var(--brick); }
 .farm-emoji { position: absolute; font-size: calc(var(--cell) * .24); line-height: 1; pointer-events: none; }
 .farm-no-bridge { display: none; }
-.farm-halo { position: absolute; z-index: 4; left: 20%; right: 20%; bottom: 14%; height: 24%; border-radius: 50%; background: var(--sun); border: 1.5px solid #a16207; pointer-events: none; }
+.farm-halo { position: absolute; z-index: 4; left: 27%; right: 27%; bottom: 20%; height: 17%; border-radius: 50%; background: var(--sun); border: 1.5px solid #a16207; pointer-events: none; }
 
 /* The picture. Your own space is the middle of the nearby ones, close up. */
 .farm-stage { position: relative; container-type: inline-size; background: var(--wood); border-radius: 0 0 .75rem .75rem; }
@@ -100,9 +104,9 @@
 .farm-stage.is-zooming::after { content: ''; position: absolute; inset: 0; z-index: 2; border: 6px solid var(--wood); }
 .farm-stage.is-moving { cursor: progress; } .farm-stage.is-moving .farm-cell { pointer-events: none; }
 .farm-scene { position: relative; overflow: hidden; border: 6px solid var(--wood); border-radius: .75rem; aspect-ratio: 1; }
-.farm-nearby { --cell: calc((100cqw - 12px) / 3); display: grid; grid-template-columns: repeat(3, var(--cell)); transition: transform .3s ease-out; }
+.farm-nearby { --cell: calc((100cqw - 12px) / 3); display: grid; grid-template: repeat(3, var(--cell)) / repeat(3, var(--cell)); transition: transform .3s ease-out; }
 .farm-nearby.is-close { transform: scale(3); }
-.farm-announcer { z-index: 5; right: 6%; top: 6%; }
+.farm-announcer { z-index: 5; right: 6%; top: 6%; } .farm-announcer.is-crier { right: 40%; top: 3%; }
 .farm-nearby.is-close .farm-step, .farm-nearby.is-close .farm-announcer { display: none; }
 .farm-nearby > .farm-cell { overflow: hidden; transition: visibility .3s; } .farm-nearby.is-close > :not(.is-here) { visibility: hidden; }
 .farm-nearby:not(.is-close) .is-reachable:active { filter: brightness(1.15); }
@@ -110,12 +114,12 @@
 /* Walking: the player in the middle of a copy of the land they're leaving, while the new land slides in */
 .farm-walk { position: absolute; inset: 0; pointer-events: none; } .farm-walk > * { position: absolute; inset: 0; z-index: 3; }
 .is-walking > .farm-nearby { position: relative; z-index: 2; } .farm-walk > .is-behind { z-index: 1; }
-.farm-walk > .farm-walker { z-index: 4; grid-template-rows: repeat(3, var(--cell)); } .farm-walker > svg { grid-area: 2 / 2; }
+.farm-walk > .farm-walker { z-index: 4; } .farm-walker > svg { grid-area: 2 / 2; }
 .is-walking .farm-nearby:not(.farm-walker) .farm-viewer, .is-walking .farm-step:not(.is-label) { visibility: hidden; }
 /* fewer trees and rocks from up here, and people would be tiny */
 .farm-detail { transition: opacity .3s; } .farm-nearby:not(.is-close) .farm-detail { opacity: 0; }
-.farm-viewer, .farm-other { transition: transform .3s ease-out; transform-box: fill-box; transform-origin: 50% 100%; }
-.farm-nearby:not(.is-close) .farm-viewer { transform: scale(1.9); } .farm-nearby:not(.is-close) .farm-other { transform: scale(1.5); }
+.farm-viewer-figure, .farm-viewer-name, .farm-other { transition: transform .3s ease-out; transform-box: fill-box; transform-origin: 50% 100%; }
+.farm-viewer-name { transform-origin: 50% 0; } .farm-nearby:not(.is-close) .farm-viewer-name { transform: scale(2); } .farm-nearby:not(.is-close) :is(.farm-viewer-figure, .farm-other) { transform: scale(1.5); }
 .farm-controls-rail { position: absolute; inset: .75rem; z-index: 8; display: flex; align-items: flex-end; pointer-events: none; }
 .farm-controls { position: sticky; bottom: .75rem; flex: 1; display: flex; align-items: flex-end; justify-content: space-between; } .farm-controls > * { pointer-events: auto; }
 .farm-controls.is-raised { bottom: 5.5rem; }
