@@ -3,6 +3,7 @@
 namespace App\Challenges\TierList;
 
 use App\Challenges\BaseChallengeClass;
+use App\Challenges\Support\TierList\WaitsForEveryone;
 use App\Events\GameUpdatedForReverb;
 use App\Events\PlayerReadiedUp;
 use App\Events\TierList\PlayerSubmittedTierListGuess;
@@ -13,11 +14,16 @@ use Thunk\Verbs\Facades\Verbs;
 
 class TierListGuess extends BaseChallengeClass
 {
+    use WaitsForEveryone;
+
     const NAME = 'Guess the tiers';
 
     const DESCRIPTION = 'description';
 
     const TYPE = 'individual';
+
+    // John's words, with the points from PlayerSubmittedTierListGuess
+    const SCORING = 'Get 2 points when you correctly match an item to its tier. Get 1 point when someone else correctly guesses yours.';
 
     public static function key(): string
     {
@@ -54,14 +60,16 @@ class TierListGuess extends BaseChallengeClass
     public function answerKeysForRound(): array
     {
         $current_round_number = $this->challenge->round_number;
+        $answer_keys = $this->modifier()->modifier_data['answer_keys'];
 
         $target_round_array_key = match ($current_round_number) {
             2 => 'single_opponent_round_1',
             3 => 'single_opponent_round_2',
-            4 => $this->challenge->game->players->count() === 2 ? 'single_opponent_round_3' : 'single_category',
+            // only dealt when two people are left after the lists are in
+            4 => isset($answer_keys['single_opponent_round_3']) ? 'single_opponent_round_3' : 'single_category',
         };
 
-        return $this->modifier()->modifier_data['answer_keys'][$target_round_array_key];
+        return $answer_keys[$target_round_array_key];
     }
 
     public function frontendComponent(Player $player): array
@@ -69,32 +77,22 @@ class TierListGuess extends BaseChallengeClass
         $answers = $this->challenge->challenge_data['assignments'][$player->id];
         $type = $this->challenge->challenge_data['type'];
         $has_submitted = in_array($player->id, $this->challenge->challenge_data['has_submitted']);
-        $all_players_have_submitted = count($this->challenge->challenge_data['has_submitted']) === $this->challenge->game->players->count();
         $has_readied_up = in_array($player->id, $this->challenge->challenge_data['has_readied_up']);
-        $is_final_round = $this->challenge->game->challenges->where('status', 'upcoming')->count() === 0;
 
         $help_text = match ($type) {
             'opponent' => 'Below are 5 items submitted by '.$answers['opponent'].', in no particular order. Drag and drop the items from best to worst.',
             'category' => 'Below are 5 items submitted for '.Str::title(Str::replace('_', ' ', $answers['category'])).', in no particular order. Drag and drop the items from best to worst.',
         };
 
-        if ($has_submitted) {
-            $results = $this->challenge->fresh()->challenge_data['results'][$player->id] ?? [];
-
-            $results_table = collect($results)->map(function ($result) {
-                return [
-                    'guessed_tier' => $result['guessed_tier'],
-                    'correct_tier' => $result['correct_tier'],
-                    'points' => $result['points'] > -1 ? '+'.$result['points'] : $result['points'],
-                    'item' => $result['original_submission_value'],
-                ];
-            })->toArray();
-        }
+        // The last round has nothing to get ready for, so it ends once everyone has guessed
+        $is_final_round = $this->isFinalRound();
+        $is_waiting = $has_submitted && ($is_final_round || $has_readied_up);
 
         return $this->form()
             ->title(self::NAME)
             ->when(! $has_submitted, fn ($form) => $form
                 ->subtitle($help_text)
+                ->subtitle(self::SCORING)
                 // The opponent or category has to come last. MySQL happens to store it that way, but SQLite doesn't.
                 ->tierListGuess(collect($answers)->sortKeys()->all(), $type)
                 ->buttonGroup()
@@ -102,34 +100,27 @@ class TierListGuess extends BaseChallengeClass
                 ->endGroup()
             )
             ->when($has_submitted, fn ($form) => $form
-                ->when(! $all_players_have_submitted, fn ($form) => $form
+                ->tierListResults($this->challenge->challenge_data['results'][$player->id] ?? [])
+                ->when(! $is_waiting, fn ($form) => $form
+                    ->buttonGroup()
+                    ->button('Ready for next round', 'readyUp')
+                    ->endGroup()
+                )
+                ->when($is_waiting, fn ($form) => $form
+                    ->divider()
                     ->tierListWaitingOn(
-                        players: $this->challenge->game->players,
-                        done_player_ids: $this->challenge->challenge_data['has_submitted'],
+                        players: $this->activePlayers(),
+                        done_player_ids: $this->challenge->challenge_data[$is_final_round ? 'has_submitted' : 'has_readied_up'],
                     )
                 )
-                ->when($all_players_have_submitted, fn ($form) => $form
-                    ->table(headers: ['Guess', 'Correct Tier', 'Points', 'Item'], rows: $results_table)
-                    ->when(! $has_readied_up, fn ($form) => $form
-                        ->buttonGroup()
-                        ->button($is_final_round ? 'End game' : 'Ready for next round', 'readyUp')
-                        ->endGroup()
-                    )
-                    ->when($has_readied_up, fn ($form) => $form
-                        ->divider()
-                        ->tierListWaitingOn(
-                            players: $this->challenge->game->players,
-                            done_player_ids: $this->challenge->challenge_data['has_readied_up'],
-                        )
-                    )
-                )
+                ->tierListReactions($player, $this->challenge, polls: ! $is_waiting)
             )
             ->build();
     }
 
-    public function modifier()
+    protected function isFinalRound(): bool
     {
-        return $this->challenge->game->modifiers->firstWhere('class_key', TierListModifier::key());
+        return $this->challenge->next() === null;
     }
 
     public function submitTierList(Player $player, array $params)
@@ -145,38 +136,44 @@ class TierListGuess extends BaseChallengeClass
 
         Verbs::commit();
 
-        if (count($this->challenge->fresh()->challenge_data['has_submitted']) === $this->challenge->game->players->count()) {
-            event(new GameUpdatedForReverb($player->game->fresh()));
-        }
+        $this->moveOnIfEveryoneIsDone();
 
         return redirect()->route('game-dashboard', ['game' => $player->game]);
-    }
-
-    public function allPlayersHaveReadiedUp(): bool
-    {
-        return count($this->challenge->fresh()->challenge_data['has_readied_up']) === $this->challenge->game->players->count();
     }
 
     public function readyUp(Player $player, array $params)
     {
-        PlayerReadiedUp::fire(
-            player_id: $player->id,
-            game_id: $player->game_id,
-            challenge_id: $this->challenge->id,
-        );
+        $data = $this->challenge->fresh()->challenge_data;
 
-        Verbs::commit();
-
-        if ($this->allPlayersHaveReadiedUp()) {
-            $this->challenge->fresh()->end();
-            $this->challenge->next()
-                ? $this->challenge->next()->start()
-                : $this->challenge->game->end();
+        if (in_array($player->id, $data['has_submitted']) && ! in_array($player->id, $data['has_readied_up'])) {
+            PlayerReadiedUp::fire(
+                player_id: $player->id,
+                game_id: $player->game_id,
+                challenge_id: $this->challenge->id,
+            );
 
             Verbs::commit();
-            event(new GameUpdatedForReverb($player->game->fresh()));
+
+            $this->moveOnIfEveryoneIsDone();
         }
 
         return redirect()->route('game-dashboard', ['game' => $player->game]);
+    }
+
+    protected function moveOnIfEveryoneIsDone(): void
+    {
+        if (! $this->everyoneIsIn($this->isFinalRound() ? 'has_submitted' : 'has_readied_up')) {
+            return;
+        }
+
+        $this->challenge->fresh()->end();
+        Verbs::commit();
+
+        $this->isFinalRound()
+            ? $this->challenge->game->end()
+            : $this->challenge->next()->start();
+        Verbs::commit();
+
+        event(new GameUpdatedForReverb($this->challenge->game->fresh()));
     }
 }

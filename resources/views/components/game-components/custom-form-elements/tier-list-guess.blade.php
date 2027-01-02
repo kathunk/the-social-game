@@ -2,6 +2,7 @@
 
 <div
   class="rounded-lg p-3 md:p-4 bg-gradient-to-b from-green-200 via-yellow-100 to-red-100"
+  wire:key="tier-list-guess-{{ $this->challenge->id }}" {{-- or a refresh can reuse another element here and leave the list empty --}}
   wire:ignore
   x-data="{
     path: 'round_properties.{{ App\Challenges\TierList\TierListGuess::key() }}.{{ $element['property_name'] }}',

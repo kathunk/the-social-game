@@ -2,6 +2,7 @@
 
 use App\Challenges\TierList\TierListConstructionPhase;
 use App\Challenges\TierList\TierListGuess;
+use App\Events\PlayerRemovedFromGame;
 use App\Livewire\GameDashboard;
 use App\Models\Challenge;
 use App\Models\Game;
@@ -801,42 +802,202 @@ it('names who has not submitted their lists, and updates while you wait', functi
     $waiting->call('refreshGame')->assertSee('Waiting on Sally...');
 });
 
-it('names who has not guessed or readied up, and moves on without a broadcast', function () {
+it('shows your results right away, then names who has not readied up', function () {
     [$you, $katrina, $mark, $sally, $other] = namedHotTakesPlayers($this);
     submitTierLists($this->game, $this->construction_challenge);
 
     $round = $this->game->fresh()->currentChallenge;
     $key = TierListGuess::key();
-    $guesses = collect(['A', 'B', 'C', 'D', 'F'])->map(fn ($tier) => ['guessed_tier' => $tier, 'actual_tier' => $tier])->all();
-    $submit = fn ($player) => (new TierListGuess($round->fresh()))->submitTierList($player, ['guesses_array' => $guesses]);
-    $ready = fn ($player) => (new TierListGuess($round->fresh()))->readyUp($player, []);
 
-    $submit($other);
+    guessTiers($round, [$other]);
+    readyUpTiers($round, [$other]);
 
     $waiting = Livewire::actingAs($you->user)
         ->test(GameDashboard::class, ['game' => $this->game->fresh()])
+        ->assertSee('Get 2 points when you correctly match an item to its tier. Get 1 point when someone else correctly guesses yours.')
         ->assertDontSee('Waiting on')
-        ->set("round_properties.$key.guesses_array", $guesses)
+        ->set("round_properties.$key.guesses_array", perfectGuesses())
         ->call('callClassAction', 'submitTierList', 'challenge', $key)
         ->call('refreshGame') // submitting reloads the page
-        ->assertSee('Waiting on Katrina, Mark, and Sally...');
-
-    collect([$katrina, $mark, $sally])->each($submit);
-    $ready($other);
-
-    $waiting->call('refreshGame')
+        ->assertSee(['Correct Tier', '+2', 'Ready for next round'])
         ->assertDontSee('Waiting on')
-        ->assertSee('Ready for next round')
         ->call('callClassAction', 'readyUp', 'challenge', $key)
-        ->call('refreshGame') // submitting reloads the page
-        ->assertSee('Waiting on Katrina, Mark, and Sally...');
+        ->call('refreshGame')
+        ->assertSee(['Correct Tier', 'Waiting on Katrina, Mark, and Sally...']);
 
-    collect([$katrina, $mark, $sally])->each($ready);
+    guessTiers($round, [$katrina, $mark, $sally]);
+    $waiting->call('refreshGame')->assertSee('Waiting on Katrina, Mark, and Sally...');
 
+    readyUpTiers($round, [$katrina, $mark, $sally]);
     $waiting->call('refreshGame')
         ->assertDontSee('Waiting on')
+        ->assertSeeHtml('wire:key="tier-list-guess-'.$this->game->fresh()->current_challenge_id.'"')
         ->assertSee('Drag and drop the items from best to worst');
 });
+
+it('does not let you ready up before guessing', function () {
+    submitTierLists($this->game, $this->construction_challenge);
+    $round = $this->game->fresh()->currentChallenge;
+
+    readyUpTiers($round, $this->game->players);
+
+    expect($round->fresh()->challenge_data['has_readied_up'])->toBe([]);
+    expect($round->fresh()->status)->toBe('active');
+});
+
+it('shows how others guessed your list', function () {
+    [$you] = namedHotTakesPlayers($this);
+    submitTierLists($this->game, $this->construction_challenge);
+    $round = $this->game->fresh()->currentChallenge;
+
+    $guesser_id = collect($round->challenge_data['assignments'])->search(fn ($a) => (string) $a['A']['player_id'] === (string) $you->id);
+    $guesser = $this->game->players()->find($guesser_id);
+    $item = $round->challenge_data['assignments'][$guesser_id]['A']['value'];
+    $line = "guessed that $item was A-tier (you ranked it as A-tier)";
+
+    guessTiers($round, [$guesser]);
+
+    $page = Livewire::actingAs($you->user)
+        ->test(GameDashboard::class, ['game' => $this->game->fresh()])
+        ->assertDontSee($line); // not until you've guessed too
+
+    guessTiers($round, [$you]);
+    $page->call('refreshGame')->assertSee($line)->assertSeeHtml('wire:poll.3s="refreshGame"');
+});
+
+it('ends the game with the last guess and still shows everyone their results', function () {
+    [$you, $katrina, $mark, $sally, $other] = namedHotTakesPlayers($this);
+    submitTierLists($this->game, $this->construction_challenge);
+
+    foreach ([2, 3] as $number) {
+        $round = $this->game->fresh()->challenges->firstWhere('round_number', $number);
+        guessTiers($round, $this->game->players);
+        readyUpTiers($round, $this->game->players);
+    }
+
+    $round = $this->game->fresh()->currentChallenge;
+    guessTiers($round, [$katrina, $mark, $sally]);
+
+    Livewire::actingAs($katrina->user)
+        ->test(GameDashboard::class, ['game' => $this->game->fresh()])
+        ->assertSee(['Correct Tier', 'Waiting on Ana and Zoe...'])
+        ->assertDontSee('End game');
+
+    guessTiers($round, [$other, $you]);
+    expect($this->game->fresh()->status)->toBe('ended');
+
+    $page = Livewire::actingAs($you->user)
+        ->test(GameDashboard::class, ['game' => $this->game->fresh()])
+        ->assertSee(['Scoreboard', 'Correct Tier'])
+        ->assertDontSeeHtml('wire:poll');
+
+    // just the last round, so the scoreboard isn't pushed far down
+    expect(substr_count($page->html(stripInitialData: true), '(you ranked it as'))->toBe(5);
+});
+
+it('keeps what you typed when two answers match', function () {
+    $key = TierListConstructionPhase::key();
+    $category = $this->construction_challenge->challenge_data['categories'][0];
+    $page = Livewire::actingAs($this->player_1->user)->test(GameDashboard::class, ['game' => $this->game->fresh()]);
+
+    foreach (['A' => 'Same', 'B' => 'Two', 'C' => 'Three', 'D' => 'Four', 'F' => 'Same'] as $tier => $answer) {
+        $page->set("round_properties.$key.$category-$tier", $answer);
+    }
+
+    $page->call('callClassAction', 'submitTierList', 'challenge', $key)
+        ->assertHasErrors("round_properties.$key.$category-F")
+        ->assertSee('Submissions must each be unique')
+        ->assertSet("round_properties.$key.$category-A", 'Same')
+        ->assertSet("round_properties.$key.$category-B", 'Two')
+        ->set("round_properties.$key.$category-F", 'Five')
+        ->call('callClassAction', 'submitTierList', 'challenge', $key)
+        ->assertHasNoErrors();
+});
+
+it('moves on when the player everyone was waiting on is removed', function () {
+    [$you, $katrina, $mark, $sally, $other] = namedHotTakesPlayers($this);
+
+    // Sally leaves with one list done
+    (new TierListConstructionPhase($this->construction_challenge->fresh()))->submitTierList(
+        $sally,
+        collect(['A', 'B', 'C', 'D', 'F'])->mapWithKeys(fn ($tier) => [$this->construction_challenge->challenge_data['categories'][0]."-$tier" => "Sally $tier"])->all(),
+    );
+    submitTierLists($this->game, $this->construction_challenge, [$you, $katrina, $mark, $other]);
+
+    $page = Livewire::actingAs($you->user)
+        ->test(GameDashboard::class, ['game' => $this->game->fresh()])
+        ->assertSee('Waiting on Sally...');
+
+    removeFromHotTakes($this, $sally);
+    $this->artisan('app:progress-games');
+    $page->call('refreshGame')->assertSee('Drag and drop the items from best to worst');
+
+    $round = $this->game->fresh()->currentChallenge;
+    expect($round->round_number)->toBe(2);
+    expect(collect($round->challenge_data['assignments'])->whereNotNull('A')->keys()->all())
+        ->toEqualCanonicalizing([$you->id, $katrina->id, $mark->id, $other->id]);
+
+    // Mark goes mid-round, and whoever has his list can still guess it
+    guessTiers($round, [$you, $katrina, $other]);
+    readyUpTiers($round, [$you, $katrina, $other]);
+    removeFromHotTakes($this, $mark);
+    $this->artisan('app:progress-games');
+
+    foreach ([3, 4] as $number) {
+        $round = $this->game->fresh()->currentChallenge;
+        expect($round->round_number)->toBe($number);
+        guessTiers($round, [$you, $katrina, $other]);
+        readyUpTiers($round, [$you, $katrina, $other]);
+    }
+
+    expect($this->game->fresh()->status)->toBe('ended');
+});
+
+it('deals a third opponent round when removals leave two players', function () {
+    [$you, $katrina, $mark, $sally, $other] = namedHotTakesPlayers($this);
+    collect([$mark, $sally, $other])->each(fn ($player) => removeFromHotTakes($this, $player));
+    submitTierLists($this->game, $this->construction_challenge, [$you, $katrina]);
+
+    foreach ([2, 3, 4] as $number) {
+        $round = $this->game->fresh()->currentChallenge;
+        expect($round->round_number)->toBe($number);
+        expect($round->challenge_data['type'])->toBe('opponent');
+        guessTiers($round, [$you, $katrina]);
+        readyUpTiers($round, [$you, $katrina]);
+    }
+
+    expect($this->game->fresh()->status)->toBe('ended');
+});
+
+function perfectGuesses(): array
+{
+    return collect(['A', 'B', 'C', 'D', 'F'])->map(fn ($tier) => ['guessed_tier' => $tier, 'actual_tier' => $tier])->all();
+}
+
+function guessTiers(Challenge $round, iterable $players): void
+{
+    foreach ($players as $player) {
+        (new TierListGuess($round->fresh()))->submitTierList($player, ['guesses_array' => perfectGuesses()]);
+    }
+}
+
+function readyUpTiers(Challenge $round, iterable $players): void
+{
+    foreach ($players as $player) {
+        (new TierListGuess($round->fresh()))->readyUp($player, []);
+    }
+}
+
+function removeFromHotTakes($test, $player): void
+{
+    PlayerRemovedFromGame::fire(
+        player_id: $player->id,
+        user_id: $player->user_id,
+        game_id: $test->game->id,
+        admin_id: $test->game_admin->id,
+        application_id: $player->user->gameApplications->firstWhere('game_id', $test->game->id)->id,
+    );
+}
 
 function namedHotTakesPlayers($test): array
 {

@@ -2,8 +2,10 @@
 
 namespace App\Modifiers\TierList;
 
-use App\Modifiers\BaseModifierClass;
+use App\Challenges\TierList\TierListGuess;
 use App\Models\Game;
+use App\Models\Player;
+use App\Modifiers\BaseModifierClass;
 
 class TierListModifier extends BaseModifierClass
 {
@@ -77,5 +79,19 @@ class TierListModifier extends BaseModifierClass
                 ])->toArray(),
             ], $round_3_data),
         ];
+    }
+
+    /**
+     * The game ends with the last guess, so this is where that player sees how they did.
+     */
+    public function postGameComponent(Player $player): array
+    {
+        $last_round = $this->modifier->game->challenges->sortBy('round_number')->last();
+
+        return $this->form()
+            ->title(TierListGuess::NAME)
+            ->tierListResults($last_round->challenge_data['results'][$player->id] ?? [])
+            ->tierListReactions($player, $last_round)
+            ->build();
     }
 }

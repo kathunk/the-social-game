@@ -7,7 +7,6 @@ use App\Events\Traits\HasGame;
 use App\Events\Traits\HasModifier;
 use App\Events\Traits\HasPlayer;
 use App\States\ChallengeState;
-use App\States\GameState;
 use App\States\PlayerState;
 use Thunk\Verbs\Event;
 
@@ -27,10 +26,8 @@ class PlayerSubmittedTierListGuess extends Event
 
     public function applyToPlayer(PlayerState $player)
     {
-        $opponents = $player->game()->players()->where('id', '!=', $player->id);
-
         foreach ($this->results() as $result) {
-            $opponent = $opponents->firstWhere('id', $result['opponent_id']);
+            $opponent = PlayerState::load($result['opponent_id']);
             $player->addToScoreHistory($result['emoji'], $result['points'], $result['player_score_description']);
             $opponent->addToScoreHistory($result['emoji'], floor($result['points'] * 0.5), $result['opponent_score_description']);
         }
@@ -44,15 +41,14 @@ class PlayerSubmittedTierListGuess extends Event
 
     public function results()
     {
-        $opponents = $this->state(GameState::class)->players()->where('id', '!=', $this->player_id);
-
         $results = [];
 
         foreach ($this->guesses as $guess) {
             $guessed_tier = $guess['guessed_tier'];
             $correct_tier = $guess['actual_tier'];
             $original_submission = $this->answer_key[$guess['actual_tier']];
-            $opponent = $opponents->firstWhere('id', $original_submission['player_id']);
+            // they may have been removed from the game since
+            $opponent = PlayerState::load($original_submission['player_id']);
 
             $map = ['a' => 0, 'b' => 1, 'c' => 2, 'd' => 3, 'f' => 4];
             $distance = abs($map[strtolower($guessed_tier)] - $map[strtolower($correct_tier)]);
