@@ -22,8 +22,8 @@ class TierListGuess extends BaseChallengeClass
 
     const TYPE = 'individual';
 
-    // John's words, with the points from PlayerSubmittedTierListGuess
-    const SCORING = 'Get 2 points when you correctly match an item to its tier. Get 1 point when someone else correctly guesses yours.';
+    // Wording John approved. It has to match the points in PlayerSubmittedTierListGuess
+    const SCORING = 'Get 2 points when you correctly match an item to its tier, or 1 if you\'re one tier off. Get 1 point when someone else correctly guesses yours. If a guess is 3 or more tiers off, you both lose points.';
 
     public static function key(): string
     {
