@@ -158,12 +158,12 @@
     </script>
 @endonce
 
-<div class="relative overflow-hidden rounded-2xl bg-slate-900 text-white p-5 shadow-sm">
+<div data-game-theme="elephant" class="game-surface rounded-2xl p-5 shadow-sm">
     {{-- Sliding tile background: rows and columns snap one cell at a time,
          just like slides on the board --}}
     <div
         x-data="elephantCardTiles()"
-        class="absolute inset-0 pointer-events-none opacity-30"
+        class="absolute inset-0 pointer-events-none opacity-20"
         aria-hidden="true"
     >
         <template x-for="tile in tiles" :key="tile.id">
@@ -182,7 +182,7 @@
         <div class="flex items-start justify-between gap-3 mb-3">
             <div>
                 <h3 class="elephant-type font-bold text-xl">Elephant in the Room</h3>
-                <p class="text-xs opacity-80 leading-relaxed mt-1">
+                <p class="text-xs leading-relaxed mt-1">
                     Slide tiles, block with the elephant, and be the first to make your shape.
                 </p>
             </div>
@@ -190,10 +190,10 @@
         </div>
 
         <div class="flex gap-1.5 flex-wrap mb-3">
-            <span class="text-[10px] font-semibold bg-white/10 rounded-full px-2 py-0.5">1–2 players</span>
-            <span class="text-[10px] font-semibold bg-white/10 rounded-full px-2 py-0.5">~3 min</span>
+            <span class="text-[10px] font-semibold game-pill rounded-full px-2 py-0.5">1–2 players</span>
+            <span class="text-[10px] font-semibold game-pill rounded-full px-2 py-0.5">~3 min</span>
             @if ($any && ! $any->is_public)
-                <span class="text-[10px] font-bold uppercase tracking-wide text-purple-200 bg-purple-900/50 rounded-full px-2 py-0.5">Hidden</span>
+                <span class="text-[10px] font-bold uppercase tracking-wide game-pill rounded-full px-2 py-0.5">Hidden</span>
             @endif
         </div>
 
