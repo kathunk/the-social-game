@@ -1,10 +1,18 @@
 @props(['look', 'name', 'tag' => 'h1', 'picture' => false])
 
+@php
+    $lines = match ($look) {
+        'hot-takes', 'pecking-order' => explode(' ', $name),
+        'elephant' => explode(' ', $name, 2),
+        default => [$name],
+    };
+@endphp
+
 {{-- A game's name, drawn the way the game would. It scales with the space it gets. --}}
 <div {{ $attributes->class('game-masthead') }}>
     <{{ $tag }} class="game-title">
-        @foreach (in_array($look, ['hot-takes', 'pecking-order']) ? explode(' ', $name) : [$name] as $word)
-            <span>{{ $word }}</span>
+        @foreach ($lines as $line)
+            <span>{{ $line }}</span>
         @endforeach
     </{{ $tag }}>
 

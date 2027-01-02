@@ -125,6 +125,29 @@ body[data-game-theme] { isolation: isolate; }
 [data-game-theme="commonwealths"] .farm :is(strong, small, output) { font-variant-numeric: lining-nums tabular-nums; }
 [data-game-theme="commonwealths"] .farm-title { font-size: 1.25rem; font-weight: 700; line-height: 1.15; }
 
+/* ---- Elephant in the Room: the site's own clean look, with a typeface that carries some weight ---- */
+.elephant-type { font-family: "Dela Gothic One", sans-serif; font-weight: 400; font-synthesis: none; }
+[data-game-theme="elephant"] {
+    --font-fredoka-one: "Dela Gothic One", sans-serif;
+    --font-masthead: "Dela Gothic One", sans-serif;
+    --heading-weight: 400;
+    --backdrop: var(--color-light-orange); --on-backdrop: #0f172a;
+    --card: #fff; --ink: #262626; --ink-soft: #737373; --heading: #262626;
+    --pill: #fff; --field: #fff; --field-edge: #e5e5e5;
+}
+[data-game-theme="elephant"] .game-masthead { padding: 1rem 0 2rem; text-align: center; container-type: inline-size; }
+[data-game-theme="elephant"] .game-title { font-size: min(13.6cqw, 4.5rem); line-height: .98; }
+[data-game-theme="elephant"] .game-title span { display: block; text-wrap: balance; }
+[data-game-theme="elephant"] .game-nameplate { font-size: .9375rem; line-height: 1.1; white-space: normal; text-align: center; text-wrap: balance; }
+@media (width >= 64rem) { [data-game-theme="elephant"] .game-nameplate { font-size: 2.25rem; } }
+[data-game-theme="elephant"] [data-flux-main] > div > [data-flux-button]:not([class*="--color-accent"]) { background: rgb(23 23 23 / .05); }
+[data-game-theme="elephant"].game-plaque { padding: 0; background: none; font-size: .8125rem; line-height: 1.3; }
+[data-game-theme="elephant"].game-plaque > .game-backdrop { display: none; }
+section[data-game-theme="elephant"] { --backdrop: var(--color-pale); }
+section[data-game-theme="elephant"] .game-masthead { padding: 0 0 1.25rem; text-align: left; }
+section[data-game-theme="elephant"] .game-title { font-size: min(13cqw, 3.5rem); }
+section[data-game-theme="elephant"] [data-card] { padding: 0; background: none; }
+
 /* ---- Pecking Order: a late-night game show that has seen better days ---- */
 [data-game-theme="pecking-order"] {
     --font-sans: "Jost", ui-sans-serif, system-ui, sans-serif;
