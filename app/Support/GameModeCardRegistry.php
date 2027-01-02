@@ -48,6 +48,13 @@ class GameModeCardRegistry
                 'variants' => [],
             ],
             [
+                'slug' => 'commonwealths',
+                'keywords' => ['commonwealth'],
+                'component' => 'game-mode-cards.commonwealths',
+                'sort' => 17,
+                'variants' => [],
+            ],
+            [
                 'slug' => 'pecking-order',
                 'keywords' => ['peckingorder', 'bloodoath', 'kingmaker', 'pyramidscheme'],
                 'component' => 'game-mode-cards.pecking-order',
