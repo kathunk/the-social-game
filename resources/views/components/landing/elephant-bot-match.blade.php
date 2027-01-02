@@ -211,8 +211,10 @@
             </div>
         </template>
 
+        {{-- starts in its place, so that it doesn't slide there when the page loads --}}
         <div
             class="absolute left-0 top-0 flex h-1/4 w-1/4 items-center justify-center text-3xl transition-transform duration-700 ease-in-out"
+            style="transform: translate(100%, 100%);"
             :style="place((elephant - 1) % 4, Math.floor((elephant - 1) / 4))"
         >🐘</div>
     </div>
