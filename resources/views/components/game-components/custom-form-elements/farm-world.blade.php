@@ -49,6 +49,7 @@
     data-farm-wide
     data-farm-here="{{ $here['label'] }}"
     data-farm-opens-on="{{ $opens_on }}"
+    data-farm-refusal="{{ $errors->first('action_error') }}"
     x-data="{
         zoom: 'nearby',
         {{-- the last level they picked, to go back to when they leave a space that opened on another one --}}
@@ -60,6 +61,8 @@
         is_zooming: false,
         is_walking: false,
         when_refreshed: null,
+        {{-- why their last move didn't work, or is taking long --}}
+        problem: null,
         prefers_stillness: matchMedia('(prefers-reduced-motion: reduce)').matches,
         init() {
             this.here = this.$root.dataset.farmHere;
@@ -67,7 +70,7 @@
         },
         arrive() {
             this.here = this.$root.dataset.farmHere;
-            this.chosen = null;
+            this.chosen = this.problem = null;
             this.show(this.$root.dataset.farmOpensOn || this.picked);
         },
         {{-- the farm is re-rendered in place, so read what we need from it again --}}
@@ -97,8 +100,7 @@
         --}}
         async show(level) {
             const from = this.zoom;
-            const { stage, scene, nearby, grid } = this.$refs;
-            const old_height = stage.offsetHeight;
+            const old_height = this.$refs.stage.offsetHeight;
 
             this.zoom = level;
 
@@ -107,6 +109,21 @@
             }
 
             this.is_zooming = true;
+
+            try {
+                await this.animateZoom(from, level, old_height);
+            } finally {
+                this.is_zooming = false;
+            }
+
+            {{-- the picture is shorter than the map, so they may have scrolled past it --}}
+            if (level !== 'map') {
+                this.$refs.scene.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+            }
+        },
+        async animateZoom(from, level, old_height) {
+            const { stage, scene, nearby, grid } = this.$refs;
+
             await Alpine.nextTick();
 
             const box = (element) => {
@@ -137,13 +154,6 @@
                     { height: `${this.$refs[level === 'map' ? 'map' : 'picture'].offsetHeight}px` },
                 ], { ...timing, direction: 'normal' }),
             ].map((animation) => animation.finished));
-
-            this.is_zooming = false;
-
-            {{-- the picture is shorter than the map, so they may have scrolled past it --}}
-            if (level !== 'map') {
-                scene.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-            }
         },
         about(label) {
             const cell = this.$root.querySelector(`[data-space='${label}']`);
@@ -183,21 +193,42 @@
 
             const from = this.here;
             const refreshed = new Promise((resolve) => this.when_refreshed = resolve);
+            {{-- Livewire never settles a call whose request failed, which would leave them walking forever --}}
+            let stop_listening;
+            const lost = new Promise((resolve) => stop_listening = Livewire.hook('commit', ({ component, commit, fail }) => {
+                if (component.id === this.$wire.$id && commit.calls.some(({ method }) => method === 'callClassAction')) {
+                    fail(() => resolve('lost'));
+                }
+            }));
+            const slow = setTimeout(() => this.problem = `Still on the way to ${label}…`, 2500);
 
             this.is_moving = true;
-            this.startWalking();
-            this.$wire.set('round_properties.{{ $map_key }}.selected_space', label, false);
+            this.problem = null;
 
             try {
+                this.startWalking();
+                this.$wire.set('round_properties.{{ $map_key }}.selected_space', label, false);
+
                 {{-- FarmMap has no component of its own, and without one the action is ignored --}}
-                await this.$wire.callClassAction('move', 'modifier', '{{ $map_key }}', { elements: [] });
-                await refreshed;
+                const moved = this.$wire.callClassAction('move', 'modifier', '{{ $map_key }}', { elements: [] }).then(() => refreshed);
+                const outcome = await Promise.race([moved, lost]);
+
+                clearTimeout(slow);
+                this.problem = null;
 
                 if (this.$root.dataset.farmHere !== from) {
                     await this.walk(from, this.$root.dataset.farmHere);
                     this.arrive();
+                } else if (outcome === 'lost') {
+                    this.problem = 'The connection dropped. Check where you are, then try again.';
+                    {{-- they may have moved all the same --}}
+                    this.$wire.softRefresh();
+                } else {
+                    this.problem = this.$root.dataset.farmRefusal || null;
                 }
             } finally {
+                clearTimeout(slow);
+                stop_listening();
                 this.is_moving = this.is_walking = false;
                 this.$refs.walk.replaceChildren();
             }
@@ -447,6 +478,12 @@
         @endif
         <div class="col-span-full farm-note">Faded land is land you remember but can't see right now.</div>
     </div>
+
+    <div x-show="problem" x-cloak x-text="problem" role="status" class="farm-chosen mt-3 p-2.5 text-sm font-medium" data-farm-problem></div>
+
+    @if ($space['type'] === 'tunnel')
+        <div class="farm-note mt-2">The secret tunnel leads anywhere, even diagonally.</div>
+    @endif
 
     {{-- The chosen space --}}
     <template x-if="chosen">

@@ -803,7 +803,7 @@ class FarmActions extends BaseModifierClass
             return false;
         }
 
-        $acceptable_types = ['grass', 'fertile_ashland', 'mountain', 'desert'];
+        $acceptable_types = ['grass', 'fertile_ashland', 'mountain', 'desert', 'tunnel'];
 
         if (! in_array($player_space['type'], $acceptable_types)) {
             return false;

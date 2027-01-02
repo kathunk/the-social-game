@@ -51,7 +51,7 @@ class PlayerBuiltRoad extends Event
         );
 
         // Space was not swamp, mountain, volcano, or ash heap
-        $valid_types = ['grass', 'fertile_ashland', 'mountain', 'desert'];
+        $valid_types = ['grass', 'fertile_ashland', 'mountain', 'desert', 'tunnel'];
         $this->assert(
             in_array($player_space['type'], $valid_types),
             'Can only build road on '.implode(', ', $valid_types).', not '.$player_space['type'],

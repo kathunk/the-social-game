@@ -208,6 +208,25 @@ it('opens the whole map in the secret tunnel, since it leads anywhere', function
     ($this->look)(['type' => 'tunnel'])->assertSeeHtml('data-farm-opens-on="map"');
 });
 
+it('only moves diagonally out of the secret tunnel, and says why a move was refused', function () {
+    $move = fn ($page, $to) => $page
+        ->set('round_properties.'.FarmMap::key().'.selected_space', $to)
+        ->call('callClassAction', 'move', 'modifier', FarmMap::key(), ['elements' => []]);
+    $reachable = fn ($page) => preg_match_all('/data-nearby="[A-Z]\d+"[^>]*is-reachable/', $page->html());
+
+    // from A1, so there are 2 spaces next to it and 1 diagonal one
+    $page = ($this->look)([])->assertSeeHtml('data-farm-refusal=""')->assertDontSee('leads anywhere');
+    expect($reachable($page))->toBe(2);
+    $move($page, 'B2')
+        ->assertHasErrors('action_error')
+        ->assertSeeHtml('data-farm-here="A1"')
+        ->assertSeeHtml('data-farm-refusal="Origin space is not adjacent to destination space"');
+
+    $page = ($this->look)(['type' => 'tunnel'])->assertSee('leads anywhere');
+    expect($reachable($page))->toBe(3);
+    $move($page, 'B2')->assertHasNoErrors()->assertSeeHtml('data-farm-here="B2"');
+});
+
 it('offers skills that the player can afford, and locks the rest after two', function () {
     $skills = $this->game->fresh()->modifiers->firstWhere('class_key', FarmSkills::key());
     $page = fn () => Livewire::actingAs($this->viewer->user->fresh())
