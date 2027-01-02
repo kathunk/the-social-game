@@ -232,6 +232,22 @@ class GameModeCardRegistry
         return self::mostPopularFirst($families)->pluck('landing');
     }
 
+    /** The mode that a family's "Play now" button starts, if the public can play one */
+    public static function modeToPlay(string $familySlug): ?GameMode
+    {
+        $family = collect(self::families())->firstWhere('slug', $familySlug);
+
+        if (! $family) {
+            return null;
+        }
+
+        // Single-player modes have no lobby, so they come last
+        return GameMode::where('is_public', true)->get()
+            ->filter(fn (GameMode $mode) => self::belongsToFamily($mode, $family))
+            ->sortBy(fn (GameMode $mode) => ($mode->max_players === 1 ? 1000 : 0) + self::variantMetaForMode($familySlug, $mode)['sort'])
+            ->first();
+    }
+
     protected static function mostPopularFirst(Collection $items): Collection
     {
         return $items->sortBy([['popularity', 'desc'], ['sort', 'asc']])->values();

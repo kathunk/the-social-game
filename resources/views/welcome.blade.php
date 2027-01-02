@@ -15,6 +15,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&display=swap" rel="stylesheet">
+    <link href="https://fonts.bunny.net/css?family=grenze:700&display=swap" rel="stylesheet" />
     <link href="{{ App\Support\GameTheme::fontUrl() }}" rel="stylesheet" />
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
@@ -115,7 +116,7 @@
                     </h1>
 
                     <p class="text-lg md:text-xl opacity-90 max-w-xl md:max-w-none leading-relaxed mb-6 mx-auto md:mx-0 animate-fade-in-up delay-200">
-                        Free. Browser-based. Different lengths: 5-minute goofs to week-long campaigns.
+                        Like Jackbox, but smarter, free, and web-based
                     </p>
 
                     <div class="flex flex-col sm:flex-row gap-3 justify-center md:justify-start animate-fade-in-up delay-300">
@@ -138,7 +139,7 @@
 
                     <p class="mt-4 text-xs opacity-70 animate-fade-in-up delay-300">
                         made by
-                        <a href="https://catacombian.com" target="_blank" rel="noopener noreferrer" class="underline hover:opacity-100">Catacombian Games</a>
+                        <x-catacombian-link class="hover:opacity-80" />
                     </p>
                 </div>
             </div>
@@ -150,39 +151,18 @@
         <x-dynamic-component :component="$game" :phone-first="$loop->even" />
     @endforeach
 
-    <!-- "MORE COMING" + FINAL CTA -->
-    <section class="py-16 lg:py-24 bg-bold-orange text-pale">
-        <div class="max-w-3xl mx-auto px-6 text-center">
-            <h2 class="text-2xl md:text-3xl font-bold mb-3">And there's more cooking.</h2>
-            <p class="text-base md:text-lg opacity-90 mb-8 leading-relaxed">
-                We have a growing roster of game modes: short ones for parties, long ones for conferences,
-                and weird experiments in between. New games drop on a regular cadence.
-            </p>
-
-            @auth
-                <a href="{{ url('/dashboard') }}"
-                   class="inline-block bg-white text-bold-orange font-bold py-4 px-8 rounded-xl hover:scale-105 transition-transform">
-                    Open dashboard →
-                </a>
-            @else
-                <a href="{{ route('register') }}"
-                   class="inline-block bg-white text-bold-orange font-bold py-4 px-8 rounded-xl hover:scale-105 transition-transform">
-                    Create a free account →
-                </a>
-                <p class="mt-4 text-xs opacity-80">No credit card. No app. No nonsense.</p>
-            @endauth
-        </div>
-    </section>
-
     <!-- FOOTER -->
     <footer class="bg-zinc-900 text-pale/70 py-8">
         <div class="max-w-3xl mx-auto px-6 text-xs leading-relaxed">
+            <div class="mb-8 text-pale">
+                <x-catacombian-link class="text-4xl leading-none hover:opacity-80" />
+            </div>
             <h2 class="font-semibold tracking-wide uppercase text-[11px] mb-2">Privacy Policy</h2>
             <p class="mb-4">
-                We collect only the information needed to create your account and run the game.
-                We do not sell your data. We do not use cookies. Enjoy the game!
+                We collect the information needed to create your account and run the game.
+                We do not sell your data. Enjoy the game!
             </p>
-            <p class="text-[10px] opacity-60">© {{ date('Y') }} <a href="https://catacombian.com" target="_blank" rel="noopener noreferrer" class="underline hover:opacity-100">Catacombian Games</a>. The Social Game™.</p>
+            <p class="text-[10px] opacity-60">© {{ date('Y') }} <x-catacombian /> Games. The Social Game™.</p>
         </div>
     </footer>
 

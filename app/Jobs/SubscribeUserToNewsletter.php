@@ -13,9 +13,10 @@ class SubscribeUserToNewsletter implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
-    public int $tries = 3;
+    /** Seconds to wait after each failed try, up to a day in all */
+    public const RETRY_AFTER = [60, 600, 3600, 21600, 57600];
 
-    public int $backoff = 30;
+    public int $tries = 6;
 
     public function __construct(
         public string $email,
@@ -24,6 +25,14 @@ class SubscribeUserToNewsletter implements ShouldQueue
 
     public function handle(CatacombianNewsletterService $newsletter): void
     {
-        $newsletter->subscribe($this->email, $this->name);
+        if (! $newsletter->isConfigured() || $newsletter->subscribe($this->email, $this->name)) {
+            return;
+        }
+
+        $delay = self::RETRY_AFTER[$this->attempts() - 1] ?? null;
+
+        $delay
+            ? $this->release($delay)
+            : $this->fail('Catacombian did not accept the newsletter signup.');
     }
 }

@@ -1,4 +1,4 @@
-@props(['name', 'pills', 'look' => null, 'phoneFirst' => false])
+@props(['name', 'slug', 'pills', 'look' => null, 'phoneFirst' => false])
 
 {{--
     One game on the landing page: a hovering phone beside the pitch. Sides alternate down the page. A game with a look
@@ -36,6 +36,12 @@
                         <span class="text-xs font-semibold rounded-full px-3 py-1 {{ $look ? 'game-pill' : 'bg-white' }}">{{ $pill }}</span>
                     @endforeach
                 </div>
+                @if (App\Support\GameModeCardRegistry::modeToPlay($slug))
+                    <a href="{{ route('play', $slug) }}" rel="nofollow"
+                       class="mt-6 inline-block font-bold py-3 px-6 rounded-xl hover:scale-105 transition-transform {{ $look ? 'game-button' : 'bg-bold-orange text-white' }}">
+                        Play now
+                    </a>
+                @endif
             </div>
         </div>
     </div>

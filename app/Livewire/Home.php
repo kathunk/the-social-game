@@ -43,34 +43,15 @@ class Home extends Component
             return;
         }
 
-        $template = $mode->selectTemplateForUser($this->user);
+        $game = $mode->startGameFor($this->user);
 
-        if (! $template) {
+        if (! $game) {
             return;
         }
 
-        $game = Game::fromTemplate(
-            template: $template,
-            game_mode: $mode,
-            user: $this->user,
-            requires_admin_approval_to_join: false,
-            social_links: null,
-        );
-
-        // Instant-start modes skip the lobby entirely. Single-player modes
-        // (max_players 1) always do — there's nobody to wait for — so they
-        // don't depend on the flag being set. Guarded by min_players so a
-        // misconfigured flag falls back safely.
-        $skips_lobby = $mode->skips_pre_game_lobby || $mode->max_players === 1;
-
-        if ($skips_lobby && $game->players()->count() >= ($mode->min_players ?? 1)) {
-            $game->fresh()->start();
-            Verbs::commit();
-
-            return redirect()->route('game-dashboard', ['game' => $game->id]);
-        }
-
-        return redirect()->route('pre-game-lobby', $game);
+        return $game->status === 'active'
+            ? redirect()->route('game-dashboard', ['game' => $game->id])
+            : redirect()->route('pre-game-lobby', $game);
     }
 
     #[Computed]

@@ -1,0 +1,2 @@
+{{-- "Catacombian" is always written in bold Grenze, which is drawn smaller than our other typefaces --}}
+<span {{ $attributes->class('font-grenze font-bold text-[1.25em] leading-none') }}>Catacombian</span>

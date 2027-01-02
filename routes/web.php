@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\LaraconRedirectController;
+use App\Http\Controllers\PlayGameController;
 use App\Http\Controllers\SecretAllianceRedirectController;
 use App\Http\Controllers\SecretCodeRedirectController;
 use App\Http\Controllers\StripeWebhookController;
@@ -42,6 +43,7 @@ Route::middleware(['auth'])->group(function () {
     // Volt::route('settings/appearance', 'settings.appearance')->name('settings.appearance');
 
     Route::get('/dashboard', Home::class)->name('dashboard');
+    Route::get('/play/{slug}', PlayGameController::class)->name('play');
     Route::get('/create-game', CreateGame::class)->name('create-game');
 
     Route::missing(new MissingGameHandler)->group(function () {
