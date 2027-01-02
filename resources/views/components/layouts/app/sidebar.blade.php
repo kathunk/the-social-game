@@ -92,7 +92,7 @@
             <flux:spacer />
 
             @if ($theme && ! $theme->is_lobby)
-                <span class="game-nameplate">{{ $theme->name }}</span>
+                <span class="game-nameplate"><x-game-themes.name :look="$theme->key" :name="$theme->name" /></span>
                 <flux:spacer />
             @endif
 

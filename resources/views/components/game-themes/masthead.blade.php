@@ -12,7 +12,7 @@
 <div {{ $attributes->class('game-masthead') }}>
     <{{ $tag }} class="game-title">
         @foreach ($lines as $line)
-            <span>{{ $line }}</span>
+            <span><x-game-themes.name :look="$look" :name="$line" /></span>
         @endforeach
     </{{ $tag }}>
 

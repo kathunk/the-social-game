@@ -14,7 +14,7 @@
                             <flux:link variant="ghost" wire:click="goToGame('{{ $game->id }}')" class="cursor-pointer">
                                 <div class="flex flex-wrap items-center gap-1">
                                     @if ($look = App\Support\GameTheme::keyFor($game->gameMode))
-                                        <x-game-themes.surface :look="$look" class="game-plaque">{{ $game->name }}</x-game-themes.surface>
+                                        <x-game-themes.surface :look="$look" class="game-plaque"><x-game-themes.name :look="$look" :name="$game->name" /></x-game-themes.surface>
                                     @else
                                         <div>{{ $game->name }}</div>
                                     @endif
