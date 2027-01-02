@@ -6,4 +6,5 @@
     </x-slot:phone>
 
     <p>Slide tiles, block with the elephant, and be the first to make your shape.</p>
+    <p>Play against a friend, or test your skills against the bot.</p>
 </x-landing.game>
