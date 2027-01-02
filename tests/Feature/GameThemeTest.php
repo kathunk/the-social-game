@@ -72,3 +72,14 @@ it('leaves other games alone', function () {
         ->assertOk()
         ->assertDontSee('data-game-theme');
 });
+
+it('draws the Elephant name letter by letter, and still gives screen readers the whole name', function () {
+    $elephant = (string) $this->blade('<x-game-themes.name look="elephant" name="Elephant in the Room" />');
+
+    expect($elephant)
+        ->toContain('<span class="sr-only">Elephant in the Room</span>')
+        ->toContain('<span class="elephant-name" aria-hidden="true">')
+        ->and(substr_count($elephant, '<b data-letter='))->toBe(17);
+
+    expect(trim((string) $this->blade('<x-game-themes.name look="hot-takes" name="Hot Takes" />')))->toBe('Hot Takes');
+});

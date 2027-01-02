@@ -141,15 +141,24 @@ body[data-game-theme] { isolation: isolate; }
 }
 [data-game-theme="elephant"] .game-masthead { padding: 1rem 0 2rem; text-align: center; container-type: inline-size; }
 [data-game-theme="elephant"] .game-title { font-size: min(13.4cqw, 4.5rem); line-height: .98; color: var(--on-backdrop); }
-[data-game-theme="elephant"] .game-title span { display: block; text-wrap: balance; }
-[data-game-theme="elephant"] .game-nameplate { font-size: .9375rem; line-height: 1.1; white-space: normal; text-align: center; text-wrap: balance; }
+[data-game-theme="elephant"] .game-title > span { display: block; text-wrap: balance; }
+[data-game-theme="elephant"] .game-nameplate { font-size: .875rem; line-height: 1.1; white-space: normal; text-align: center; text-wrap: balance; }
 @media (width >= 64rem) { [data-game-theme="elephant"] .game-nameplate { font-size: 2.25rem; } }
 [data-game-theme="elephant"].game-plaque { padding: .3rem .5rem; font-size: .75rem; }
-/* the name is so heavy that its letters run into each other, but less so where it is small */
-[data-game-theme="elephant"] :is(.game-title, .game-nameplate), h3.elephant-type { -webkit-text-stroke: .08em currentColor; letter-spacing: -.022em; word-spacing: .06em; }
-[data-game-theme="elephant"] .game-title span:first-child::first-letter { letter-spacing: .012em; }
-[data-game-theme="elephant"].game-plaque { -webkit-text-stroke: .04em currentColor; letter-spacing: -.005em; }
-@media (width < 64rem) { [data-game-theme="elephant"] .game-nameplate { -webkit-text-stroke-width: .04em; letter-spacing: -.005em; } }
+/*
+    The name: letters fattened until they crash into each other, each with a hairline that keeps it apart from the one
+    before. Letters with small openings get less, so they stay readable. Small names get less of it all.
+*/
+.elephant-name { --heft: 1; --kern: -.08em; --hairline: .02em; display: inline; }
+.elephant-name > span { display: inline-block; white-space: nowrap; }
+.elephant-name b { --fat: .15em; position: relative; isolation: isolate; display: inline-block; margin-right: var(--kern); font-weight: inherit; }
+.elephant-name b:last-child { margin-right: 0; }
+.elephant-name b::before, .elephant-name b::after { content: attr(data-letter); -webkit-text-stroke: calc(var(--fat) * var(--heft)) currentColor; }
+.elephant-name b::before { position: absolute; z-index: -1; inset: 0 auto auto 0; color: var(--backdrop); -webkit-text-stroke-width: calc(var(--fat) * var(--heft) + 2 * var(--hairline)); }
+.elephant-name b:is([data-letter="E"], [data-letter="e"], [data-letter="s"], [data-letter="B"]) { --fat: .08em; }
+.elephant-name b:is([data-letter="a"], [data-letter="p"], [data-letter="R"]) { --fat: .115em; }
+.game-plaque .elephant-name, h3 .elephant-name { --heft: .7; --kern: -.06em; --hairline: .025em; }
+@media (width < 64rem) { .game-nameplate .elephant-name { --heft: .7; --kern: -.06em; --hairline: .025em; } }
 /* the board: near-white spaces, so the tiles and the elephant stand out */
 body[data-game-theme="elephant"] [data-card] :is(.bg-gray-100, .bg-gray-200) { background: #f1f2f5; }
 body[data-game-theme="elephant"] [data-card] .bg-slate-100 { background: var(--pill); border-color: transparent; }
