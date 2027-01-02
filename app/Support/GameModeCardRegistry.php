@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Models\Game;
 use App\Models\GameMode;
 use Illuminate\Support\Collection;
 
@@ -17,12 +18,18 @@ use Illuminate\Support\Collection;
  *                 the keyword "bloodoath". Pick keywords specific enough that
  *                 they won't accidentally match unrelated game modes.
  *  - component:   blade component name (under x-game-mode-cards.*) to render
- *  - sort:        display order (lower = first)
+ *  - landing:     blade component that showcases the family on the landing page
+ *  - sort:        breaks ties between equally popular families (lower = first)
  *
  * Modes that don't match any family render with the generic card.
+ *
+ * Families and unmatched modes are always shown most popular first, here and on
+ * the landing page. Popularity is how many of their games were completed lately.
  */
 class GameModeCardRegistry
 {
+    public const POPULARITY_WEEKS = 6;
+
     /**
      * Per-variant metadata for families that have multiple variants
      * (e.g. the pecking-order family). Each variant has its own keywords,
@@ -37,6 +44,7 @@ class GameModeCardRegistry
                 'slug' => 'hot-takes',
                 'keywords' => ['hottake', 'tierlist'],
                 'component' => 'game-mode-cards.hot-takes',
+                'landing' => 'landing.hot-takes',
                 'sort' => 10,
                 'variants' => [],
             ],
@@ -44,6 +52,7 @@ class GameModeCardRegistry
                 'slug' => 'elephant',
                 'keywords' => ['elephant'],
                 'component' => 'game-mode-cards.elephant',
+                'landing' => 'landing.elephant',
                 'sort' => 15,
                 'variants' => [],
             ],
@@ -51,6 +60,7 @@ class GameModeCardRegistry
                 'slug' => 'commonwealths',
                 'keywords' => ['commonwealth'],
                 'component' => 'game-mode-cards.commonwealths',
+                'landing' => 'landing.commonwealths',
                 'sort' => 17,
                 'variants' => [],
             ],
@@ -58,6 +68,7 @@ class GameModeCardRegistry
                 'slug' => 'pecking-order',
                 'keywords' => ['peckingorder', 'bloodoath', 'kingmaker', 'pyramidscheme'],
                 'component' => 'game-mode-cards.pecking-order',
+                'landing' => 'landing.pecking-order',
                 'sort' => 20,
                 // Variants are matched in array order, so put the most-specific
                 // ones FIRST. Any mode in this family that doesn't match a
@@ -155,28 +166,25 @@ class GameModeCardRegistry
      *  [
      *      'component' => 'game-mode-cards.foo',
      *      'modes'     => Collection<GameMode>,  // one or more
-     *      'sort'      => int,
+     *      'popularity' => int,                  // games completed lately
+     *      'sort'      => int,                   // breaks ties
      *  ]
      *
      * Modes not matched by any family are returned individually under the
      * generic component.
      *
      * @param  Collection<int, GameMode>  $modes
-     * @return Collection<int, array{component: string, modes: Collection<int, GameMode>, sort: int}>
+     * @return Collection<int, array{component: string, modes: Collection<int, GameMode>, popularity: int, sort: int}>
      */
     public static function groupForDisplay(Collection $modes): Collection
     {
         $payloads = collect();
         $unmatched = $modes->keyBy('id');
+        $completed = self::completedGamesByMode();
+        $popularity = self::popularityByFamily($completed);
 
         foreach (self::families() as $family) {
-            $matched = $modes->filter(function (GameMode $mode) use ($family) {
-                $normalizedName = self::normalize($mode->name);
-
-                return collect($family['keywords'])
-                    ->map(fn ($k) => self::normalize($k))
-                    ->contains(fn ($keyword) => str_contains($normalizedName, $keyword));
-            });
+            $matched = $modes->filter(fn (GameMode $mode) => self::belongsToFamily($mode, $family));
 
             if ($matched->isEmpty()) {
                 continue;
@@ -185,6 +193,7 @@ class GameModeCardRegistry
             $payloads->push([
                 'component' => $family['component'],
                 'modes' => $matched->values(),
+                'popularity' => $popularity[$family['slug']],
                 'sort' => $family['sort'],
             ]);
 
@@ -193,17 +202,83 @@ class GameModeCardRegistry
             }
         }
 
-        // Each unmatched mode renders as its own generic card,
-        // sorted to the end (preserving the modes' original order).
+        // Each unmatched mode renders as its own generic card. When tied,
+        // they go after the families (preserving the modes' original order).
         $unmatchedIndex = 100;
         foreach ($unmatched as $mode) {
             $payloads->push([
                 'component' => 'game-mode-cards.generic',
                 'modes' => collect([$mode]),
+                'popularity' => $completed[$mode->id] ?? 0,
                 'sort' => $unmatchedIndex++,
             ]);
         }
 
-        return $payloads->sortBy('sort')->values();
+        return self::mostPopularFirst($payloads);
+    }
+
+    /**
+     * The landing page component of every family, most popular first.
+     *
+     * @return Collection<int, string>
+     */
+    public static function landingComponents(): Collection
+    {
+        $popularity = self::popularityByFamily(self::completedGamesByMode());
+
+        $families = collect(self::families())
+            ->map(fn ($family) => [...$family, 'popularity' => $popularity[$family['slug']]]);
+
+        return self::mostPopularFirst($families)->pluck('landing');
+    }
+
+    protected static function mostPopularFirst(Collection $items): Collection
+    {
+        return $items->sortBy([['popularity', 'desc'], ['sort', 'asc']])->values();
+    }
+
+    protected static function belongsToFamily(GameMode $mode, array $family): bool
+    {
+        $normalizedName = self::normalize($mode->name);
+
+        return collect($family['keywords'])
+            ->contains(fn ($keyword) => str_contains($normalizedName, self::normalize($keyword)));
+    }
+
+    /**
+     * How many games each mode completed lately, by mode id. Games don't record
+     * when they ended, so this goes by their schedule. Games with no time limit
+     * have none, but ending is the last thing that updates them.
+     *
+     * @return Collection<int, int>
+     */
+    protected static function completedGamesByMode(): Collection
+    {
+        return Game::query()
+            ->where('status', 'ended')
+            ->whereNotNull('game_mode_id')
+            ->whereRaw('COALESCE(ends_at, updated_at) >= ?', [now()->subWeeks(self::POPULARITY_WEEKS)])
+            ->groupBy('game_mode_id')
+            ->selectRaw('game_mode_id, COUNT(*) as completed')
+            ->toBase()
+            ->pluck('completed', 'game_mode_id')
+            ->map(fn ($completed) => (int) $completed);
+    }
+
+    /**
+     * Archived and hidden modes count too: their games were still that game.
+     *
+     * @param  Collection<int, int>  $completed
+     * @return Collection<string, int>
+     */
+    protected static function popularityByFamily(Collection $completed): Collection
+    {
+        $modes = GameMode::withoutGlobalScope('not_archived')->findMany($completed->keys());
+
+        return collect(self::families())->mapWithKeys(fn ($family) => [
+            $family['slug'] => $modes
+                ->filter(fn (GameMode $mode) => self::belongsToFamily($mode, $family))
+                ->sum(fn (GameMode $mode) => $completed[$mode->id]),
+        ]);
     }
 }
