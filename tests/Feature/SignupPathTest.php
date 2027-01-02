@@ -209,7 +209,7 @@ it('plays a friend rather than the bot, and never a hidden game', function () {
 
 it('links to Catacombian on the landing page and after a game', function () {
     $this->withoutVite();
-    $this->get('/')->assertSee('https://catacombian.com/newsletter-signup')->assertSee('font-grenze');
+    $this->get('/')->assertSee('href="https://catacombian.com"', false)->assertSee('font-grenze');
 
     $game = hostedGame();
     $host = User::firstWhere('email', 'host@example.com');
@@ -217,11 +217,11 @@ it('links to Catacombian on the landing page and after a game', function () {
     $guest->requestToJoinGame($game);
     $game->fresh()->start();
 
-    Livewire::actingAs($host)->test(GameDashboard::class, ['game' => $game->fresh()])->assertDontSee('newsletter-signup');
+    Livewire::actingAs($host)->test(GameDashboard::class, ['game' => $game->fresh()])->assertDontSee('https://catacombian.com');
 
     $game->fresh()->end();
 
     Livewire::actingAs($host)->test(GameDashboard::class, ['game' => $game->fresh()])
-        ->assertSee('newsletter-signup')
+        ->assertSee('https://catacombian.com')
         ->assertSee('Catacombian');
 });
