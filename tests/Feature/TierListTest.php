@@ -814,7 +814,7 @@ it('shows your results right away, then names who has not readied up', function 
 
     $waiting = Livewire::actingAs($you->user)
         ->test(GameDashboard::class, ['game' => $this->game->fresh()])
-        ->assertSee('Get 2 points when you correctly match an item to its tier. Get 1 point when someone else correctly guesses yours.')
+        ->assertSee('Get 2 points when you correctly match an item to its tier, or 1 if you\'re one tier off. Get 1 point when someone else correctly guesses yours. If a guess is 3 or more tiers off, you both lose points.')
         ->assertDontSee('Waiting on')
         ->set("round_properties.$key.guesses_array", perfectGuesses())
         ->call('callClassAction', 'submitTierList', 'challenge', $key)
