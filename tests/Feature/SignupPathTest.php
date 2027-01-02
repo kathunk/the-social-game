@@ -209,7 +209,8 @@ it('plays a friend rather than the bot, and never a hidden game', function () {
 
 it('links to Catacombian on the landing page and after a game', function () {
     $this->withoutVite();
-    $this->get('/')->assertSee('href="https://catacombian.com"', false)->assertSee('font-grenze');
+    $this->get('/')->assertSee('href="https://catacombian.com"', false)->assertSee('font-grenze')
+        ->assertSee('your name and email are saved at catacombian.com');
 
     $game = hostedGame();
     $host = User::firstWhere('email', 'host@example.com');

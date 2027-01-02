@@ -160,6 +160,7 @@
             <h2 class="font-semibold tracking-wide uppercase text-[11px] mb-2">Privacy Policy</h2>
             <p class="mb-4">
                 We collect the information needed to create your account and run the game.
+                If you join the mailing list, your name and email are saved at catacombian.com, which manages our newsletter.
                 We do not sell your data. Enjoy the game!
             </p>
             <p class="text-[10px] opacity-60">© {{ date('Y') }} <x-catacombian /> Games. The Social Game™.</p>
