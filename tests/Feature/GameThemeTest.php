@@ -95,7 +95,11 @@ function previewOf(string $url): string
     // Slack reads whichever set of tags comes first, and only Twitter's asks for a large image
     expect(strpos($html, 'twitter:card'))->toBeLessThan(strpos($html, 'og:title'));
 
-    return basename($image[1]);
+    // the address changes when the picture does
+    [$address, $version] = explode('?v=', $image[1]);
+    expect(md5_file(public_path(parse_url($address, PHP_URL_PATH))))->toStartWith($version);
+
+    return basename($address);
 }
 
 it('shows the picture of the game in previews of an invite link, which are fetched by guests', function (string $name, string $image) {
