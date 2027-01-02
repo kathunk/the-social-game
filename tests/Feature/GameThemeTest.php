@@ -48,18 +48,18 @@ it('dresses the lobby and the game like the game', function (string $name, strin
         ->assertSee('game-nameplate');
 
     $this->get(route('settings.profile'))->assertOk()->assertDontSee('data-game-theme');
-})->with([['Hot Takes', 'hot-takes'], ['Commonwealths', 'commonwealths']]);
+})->with([['Hot Takes', 'hot-takes'], ['Commonwealths', 'commonwealths'], ['Pecking Order', 'pecking-order'], ['Blood Oaths', 'pecking-order']]);
 
-it('wears the look on the home page, in the list of games and on the card', function () {
-    gameOfMode('Hot Takes');
+it('wears the look on the home page, in the list of games and on the card', function (string $name, string $theme) {
+    gameOfMode($name);
 
     $html = $this->get('/dashboard')->assertOk()->assertSee('game-plaque')->getContent();
 
-    expect(substr_count($html, 'data-game-theme="hot-takes"'))->toBe(2);
-});
+    expect(substr_count($html, 'data-game-theme="'.$theme.'"'))->toBe(2);
+})->with([['Hot Takes', 'hot-takes'], ['Pecking Order', 'pecking-order']]);
 
 it('leaves other games alone', function () {
-    $this->get(route('pre-game-lobby', gameOfMode('Pecking Order')))
+    $this->get(route('pre-game-lobby', gameOfMode('Elephant in the Room')))
         ->assertOk()
         ->assertDontSee('data-game-theme');
 });

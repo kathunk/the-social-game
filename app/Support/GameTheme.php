@@ -17,6 +17,7 @@ class GameTheme
     const FONTS = [
         'hot-takes' => 'bowlby-one:400|archivo:400,500,700',
         'commonwealths' => 'grenze-gotisch:700|almendra:400,700|alegreya-sans:400,500,700',
+        'pecking-order' => 'shrikhand:400|jost:400,500,700',
     ];
 
     public function __construct(public string $key, public string $name, public bool $is_lobby) {}
