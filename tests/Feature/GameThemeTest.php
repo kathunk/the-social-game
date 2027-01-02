@@ -83,3 +83,45 @@ it('draws the Elephant name letter by letter, and still gives screen readers the
 
     expect(trim((string) $this->blade('<x-game-themes.name look="hot-takes" name="Hot Takes" />')))->toBe('Hot Takes');
 });
+
+function previewOf(string $url): string
+{
+    $html = test()->followingRedirects()->get($url)->assertOk()->getContent();
+
+    expect($html)->toMatch('/property="og:title" content="[^"]+"/');
+    preg_match('/property="og:image" content="([^"]+)"/', $html, $image);
+    expect($html)->toContain('name="twitter:image" content="'.$image[1].'"');
+
+    return basename($image[1]);
+}
+
+it('shows the picture of the game in previews of an invite link, which are fetched by guests', function (string $name, string $image) {
+    $game = gameOfMode($name);
+    auth()->logout();
+
+    expect(previewOf(route('pre-game-lobby', $game)))->toBe($image);
+    expect(previewOf(route('game-dashboard', $game)))->toBe($image);
+    expect(public_path('images/'.($image === 'OG.png' ? '' : 'previews/').$image))->toBeFile();
+})->with([
+    ['Hot Takes', 'hot-takes.jpg'],
+    ['Commonwealths', 'commonwealths.jpg'],
+    ['Elephant in the Room', 'elephant.jpg'],
+    ['Elephant in the Room (vs Bot)', 'elephant.jpg'],
+    ['Pecking Order', 'pecking-order.jpg'],
+    ['Blood Oaths', 'pecking-order.jpg'],
+    ['King Maker', 'pecking-order.jpg'],
+    ['Pyramid Scheme', 'pecking-order.jpg'],
+    ['Some Other Game', 'OG.png'],
+]);
+
+it('shows the picture of the game in previews of a Play now link, and the site\'s own elsewhere', function () {
+    $this->get(route('play', 'hot-takes'))->assertRedirect(route('register', ['play' => 'hot-takes']));
+    $this->get(route('register', ['play' => 'hot-takes']))
+        ->assertSee('property="og:url" content="'.route('register', ['play' => 'hot-takes']).'"', false);
+
+    expect(previewOf(route('play', 'hot-takes')))->toBe('hot-takes.jpg');
+    expect(previewOf(route('play', 'nonsense')))->toBe('OG.png');
+    expect(previewOf(route('register', ['play' => '../OG'])))->toBe('OG.png');
+    expect(previewOf(route('register', ['play' => ['a']])))->toBe('OG.png');
+    expect(previewOf('/'))->toBe('OG.png');
+});

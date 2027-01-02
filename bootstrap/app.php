@@ -17,7 +17,7 @@ return Application::configure(basePath: dirname(__DIR__))
         // Invite links point at the game itself: show guests what they were invited to
         $middleware->redirectGuestsTo(fn (Request $request) => match (true) {
             $request->routeIs('game-dashboard') => route('pre-game-lobby', $request->route()->originalParameter('game')),
-            $request->routeIs('play') => route('register'),
+            $request->routeIs('play') => route('register', ['play' => $request->route('slug')]),
             default => route('login'),
         });
     })

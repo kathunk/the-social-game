@@ -57,6 +57,29 @@ class GameTheme
         return $key ? new self($key, $mode->name, request()->routeIs('pre-game-lobby')) : null;
     }
 
+    /**
+     * The picture that chat apps and social sites show for a link to this page. Every kind of Pecking Order shares one.
+     * Pages that aren't about a game, or are about one without a look, get the site's.
+     */
+    public static function previewImage(): string
+    {
+        // Guests who follow a "Play now" link land on the sign up page
+        $key = self::current()?->key ?? self::invitedTo();
+
+        return asset($key ? "images/previews/$key.jpg" : 'images/OG.png');
+    }
+
+    /**
+     * The game that a guest was on their way to play when they were sent to sign up. It's in the address, because
+     * the apps that fetch link previews keep no session. ("game" is taken: it's the id of a game to join.)
+     */
+    public static function invitedTo(): ?string
+    {
+        $key = request()->routeIs('register') ? request()->query('play') : null;
+
+        return is_string($key) && self::exists($key) ? $key : null;
+    }
+
     /** One game's typefaces, or those of every game */
     public static function fontUrl(?string $key = null): ?string
     {
