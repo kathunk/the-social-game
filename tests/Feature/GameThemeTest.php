@@ -92,6 +92,9 @@ function previewOf(string $url): string
     preg_match('/property="og:image" content="([^"]+)"/', $html, $image);
     expect($html)->toContain('name="twitter:image" content="'.$image[1].'"');
 
+    // Slack reads whichever set of tags comes first, and only Twitter's asks for a large image
+    expect(strpos($html, 'twitter:card'))->toBeLessThan(strpos($html, 'og:title'));
+
     return basename($image[1]);
 }
 
