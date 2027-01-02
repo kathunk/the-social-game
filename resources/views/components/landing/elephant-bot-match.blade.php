@@ -218,6 +218,6 @@
     </div>
 
     <div class="mt-2 h-5 text-center text-xs font-medium text-zinc-600">
-        <span x-text="winner === null ? `${['Hiron', 'Ivan'][bot]} is thinking…` : `${['Hiron', 'Ivan'][winner]} wins!`"></span>
+        <span x-text="winner === null ? `${['Hiron', 'Ivan'][bot]} is thinking…` : ''"></span>
     </div>
 </div>

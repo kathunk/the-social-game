@@ -6,7 +6,7 @@
 
     <x-meta-tags
         title="The Social Game™: Brainy social games for groups of any size"
-        description="Like Jackbox, but smarter, free, and web-based. Play brainy social games with your friends, your party, or your whole conference."
+        description="Like Jackbox, but smarter, free, and web-based. Play smart social games with your friends, your party, or your whole conference."
         url="{{ request()->url() }}"
     />
 
@@ -114,7 +114,7 @@
                     </h1>
 
                     <p class="text-lg md:text-xl opacity-90 max-w-xl md:max-w-none leading-relaxed mb-6 mx-auto md:mx-0 animate-fade-in-up delay-200">
-                        Free. Browser-based. From 5-minute goofs to week-long campaigns.
+                        Free. Browser-based. Different lengths: 5-minute goofs to week-long campaigns.
                     </p>
 
                     <div class="flex flex-col sm:flex-row gap-3 justify-center md:justify-start animate-fade-in-up delay-300">

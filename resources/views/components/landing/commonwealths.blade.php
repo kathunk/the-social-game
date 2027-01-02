@@ -10,5 +10,4 @@
     </x-slot:phone>
 
     <p>An asynchronous online board game that 100 people can play together.</p>
-    <p>Grow grain, build with your team, and watch your back. Alliances can break at any moment.</p>
 </x-landing.game>
